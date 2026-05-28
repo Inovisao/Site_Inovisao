@@ -6,9 +6,17 @@
   "directories": {
     "doc": "docs"
   },
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "scripts": {
+    "dev": "concurrently \"npm --prefix frontend run dev\" \"npm --prefix backend run develop\"",
+    "dev:front": "npm --prefix frontend run dev",
+    "dev:back": "npm --prefix backend run develop",
+    "build:front": "npm --prefix frontend run build",
+    "build:back": "npm --prefix backend run build"
   },
+  "devDependencies": {
+    "concurrently": "^10.0.0"
+  },
+
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Inovisao/Site_Inovisao.git"
@@ -20,5 +28,8 @@
   "bugs": {
     "url": "https://github.com/Inovisao/Site_Inovisao/issues"
   },
-  "homepage": "https://github.com/Inovisao/Site_Inovisao#readme"
+  "homepage": "https://github.com/Inovisao/Site_Inovisao#readme",
+  "devDependencies": {
+    "concurrently": "^10.0.0"
+  }
 }
