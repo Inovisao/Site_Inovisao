@@ -1,21 +1,28 @@
 "use client";
 
+import logoInovisao from "@/components/img/logoInovisao.png";
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import logoInovisao from "@/components/img/logoInovisao.png";
 
 export function MenuPrincipal() {
   const [menuAberto, setMenuAberto] = useState(false);
 
   return (
-    <header id="Cabecalho-Principal" className="Cabecalho-Principal fixed left-0 top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md">
-      <nav id="Menu-Principal" className="Menu-Principal mx-auto flex h-16 w-[calc(100%-32px)] max-w-295 items-center justify-between gap-6" aria-label="Navegação principal">
+    <header
+      id="Cabecalho-Principal"
+      className="Cabecalho-Principal fixed left-0 top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md"
+    >
+      <nav
+        id="Menu-Principal"
+        className="Menu-Principal mx-auto flex h-16 w-[calc(100%-32px)] max-w-[1180px] items-center justify-between gap-6"
+        aria-label="Navegação principal"
+      >
         <Link id="Link-Logo-Inovisao" className="Marca-Inovisao" href="/">
           <Image
             src={logoInovisao}
-          alt="Logo Inovisão"
+            alt="Logo Inovisão"
             className="h-9 w-9 rounded-lg object-contain"
             priority
           />
@@ -34,7 +41,11 @@ export function MenuPrincipal() {
           </Link>
         </div>
 
-        <Link id="Btn-ComecarTrilha-Menu" className="Btn-Primario Btn-Menu-Desktop hidden min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg md:inline-flex" href="/trilha">
+        <Link
+          id="Btn-ComecarTrilha-Menu"
+          className="Btn-Primario Btn-Menu-Desktop hidden min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg md:inline-flex"
+          href="/trilha"
+        >
           Começar Trilha
         </Link>
 
@@ -51,7 +62,10 @@ export function MenuPrincipal() {
       </nav>
 
       {menuAberto && (
-        <div id="Menu-Mobile" className="Menu-Mobile mx-auto flex w-[calc(100%-32px)] max-w-295 flex-col gap-3 border-t border-slate-200 py-4 md:hidden">
+        <div
+          id="Menu-Mobile"
+          className="Menu-Mobile mx-auto flex w-[calc(100%-32px)] max-w-[1180px] flex-col gap-3 border-t border-slate-200 py-4 md:hidden"
+        >
           <Link className="Link-Navegacao-Mobile" href="/" onClick={() => setMenuAberto(false)}>
             Início
           </Link>
@@ -61,7 +75,12 @@ export function MenuPrincipal() {
           <Link className="Link-Navegacao-Mobile" href="/#sobre" onClick={() => setMenuAberto(false)}>
             Sobre
           </Link>
-          <Link id="Btn-ComecarTrilha-Mobile" className="Btn-Primario inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:bg-blue-700" href="/trilha" onClick={() => setMenuAberto(false)}>
+          <Link
+            id="Btn-ComecarTrilha-Mobile"
+            className="Btn-Primario inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:bg-blue-700"
+            href="/trilha"
+            onClick={() => setMenuAberto(false)}
+          >
             Começar Trilha
           </Link>
         </div>
