@@ -2,6 +2,8 @@ import { CardNivel } from "@/components/trilha/CardNivel";
 import { trilhas } from "@/data/trilhas";
 import { ArrowRight, BookOpen, Users, Zap } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
+import logoInovisao from "@/components/img/logoInovisao.png";
 
 export default function PaginaInicial() {
   return (
@@ -9,7 +11,7 @@ export default function PaginaInicial() {
       <section id="Area-Inicio" className="Secao-Hero">
         <div className="Container Grade-Hero grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)]">
           <div className="Texto-Hero">
-            <h1>Aprenda. Desenvolva. Pesquise. Inove.</h1>
+            <h1>Trilha de aprendizado para novos alunos do inovisao</h1>
             <p>
               Bem-vindo ao Inovisão, a plataforma de onboarding e aprendizado para o grupo de pesquisa.
               Siga uma trilha estruturada de estudos e prepare-se para contribuir em projetos inovadores.
@@ -27,14 +29,14 @@ export default function PaginaInicial() {
 
           <div id="Imagem-Hero-Pesquisa" className="Ilustracao-Hero" aria-hidden="true">
             <div className="Painel-Hero">
-              <span className="Selo-Hero">Pesquisa aplicada</span>
-              <div className="Orbita-Conhecimento">
-                <span>Python</span>
-                <span>Git</span>
-                <span>ML</span>
-              </div>
-              <strong>Inovisão</strong>
-              <p>Trilha guiada para novos integrantes</p>
+              <img
+                src ={logoInovisao.src}
+                alt ="Logo do Inovisão"
+                className = "h-90 object-contain">
+                </img>
+           <div className="Logo-Inovisao-Inicio"> </div>
+              
+              <p className ="px-10">Trilha guiada para novos integrantes</p>
             </div>
           </div>
         </div>
