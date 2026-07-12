@@ -11,7 +11,7 @@ export function MenuPrincipal() {
 
   return (
     <header id="Cabecalho-Principal" className="Cabecalho-Principal fixed left-0 top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md">
-      <nav id="Menu-Principal" className="Menu-Principal mx-auto flex h-16 w-[calc(100%-32px)] max-w-[1180px] items-center justify-between gap-6" aria-label="Navegação principal">
+      <nav id="Menu-Principal" className="Menu-Principal mx-auto flex h-16 w-[calc(100%-32px)] max-w-295 items-center justify-between gap-6" aria-label="Navegação principal">
         <Link id="Link-Logo-Inovisao" className="Marca-Inovisao" href="/">
           <Image
             src={logoInovisao}
@@ -51,7 +51,7 @@ export function MenuPrincipal() {
       </nav>
 
       {menuAberto && (
-        <div id="Menu-Mobile" className="Menu-Mobile mx-auto flex w-[calc(100%-32px)] max-w-[1180px] flex-col gap-3 border-t border-slate-200 py-4 md:hidden">
+        <div id="Menu-Mobile" className="Menu-Mobile mx-auto flex w-[calc(100%-32px)] max-w-295 flex-col gap-3 border-t border-slate-200 py-4 md:hidden">
           <Link className="Link-Navegacao-Mobile" href="/" onClick={() => setMenuAberto(false)}>
             Início
           </Link>
