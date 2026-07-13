@@ -6,10 +6,35 @@
   --cor-texto: #1e293b;
   --cor-texto-suave: #64748b;
   --cor-borda: #e2e8f0;
+  --cor-borda-destaque: #bfdbfe;
   --cor-fundo: #ffffff;
   --cor-fundo-suave: #f8fafc;
+  --cor-fundo-card: #ffffff;
+  --cor-fundo-cabecalho: rgba(255, 255, 255, 0.96);
+  --cor-fundo-destaque: #eff6ff;
+  --cor-fundo-hero: linear-gradient(140deg, #ffffff 0%, #ffffff 42%, #eff6ff 100%);
+  --cor-fundo-pagina: linear-gradient(140deg, #ffffff, #eff6ff);
   --cor-destaque: #dbeafe;
   --sombra-card: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+  --cor-primaria: #60a5fa;
+  --cor-primaria-escura: #3b82f6;
+  --cor-texto: #e5edf7;
+  --cor-texto-suave: #a8b3c5;
+  --cor-borda: #27364a;
+  --cor-borda-destaque: #345d95;
+  --cor-fundo: #0b1120;
+  --cor-fundo-suave: #101827;
+  --cor-fundo-card: #131c2e;
+  --cor-fundo-cabecalho: rgba(11, 17, 32, 0.94);
+  --cor-fundo-destaque: #17233a;
+  --cor-fundo-hero: linear-gradient(140deg, #0b1120 0%, #101827 50%, #13233c 100%);
+  --cor-fundo-pagina: linear-gradient(140deg, #0b1120, #13233c);
+  --cor-destaque: #172b4a;
+  --sombra-card: 0 18px 38px rgba(0, 0, 0, 0.36);
 }
 
 * {
@@ -31,6 +56,9 @@ body {
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 a {
@@ -64,7 +92,7 @@ button {
   left: 0;
   width: 100%;
   border-bottom: 1px solid var(--cor-borda);
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--cor-fundo-cabecalho);
   backdrop-filter: blur(14px);
 }
 
@@ -156,7 +184,7 @@ button {
 
 .Btn-Secundario {
   border: 1px solid var(--cor-borda);
-  background: #ffffff;
+  background: var(--cor-fundo-card);
   color: var(--cor-primaria);
   padding: 10px 18px;
   box-shadow:
@@ -166,7 +194,7 @@ button {
 
 .Btn-Secundario:hover {
   border-color: var(--cor-primaria);
-  background: #eff6ff;
+  background: var(--cor-fundo-destaque);
   box-shadow:
     0 3px 0 #bfdbfe,
     0 20px 30px rgba(37, 99, 235, 0.22) !important;
@@ -211,6 +239,31 @@ button {
   color: var(--cor-texto);
 }
 
+.ThemeToggle {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-fundo-card);
+  color: var(--cor-texto);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ThemeToggle:hover {
+  border-color: var(--cor-primaria);
+  background: var(--cor-fundo-destaque);
+  color: var(--cor-primaria);
+  transform: translateY(-1px);
+}
+
 .Menu-Mobile {
   display: flex;
   width: min(100% - 32px, 1180px);
@@ -223,7 +276,7 @@ button {
 
 .Secao-Hero {
   padding: 86px 0 92px;
-  background: linear-gradient(140deg, #ffffff 0%, #ffffff 42%, #eff6ff 100%);
+  background: var(--cor-fundo-hero);
 }
 
 .Grade-Hero {
@@ -274,11 +327,11 @@ button {
   place-items: center;
   position: relative;
   overflow: hidden;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--cor-borda-destaque);
   border-radius: 8px;
   background:
     linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(34, 197, 94, 0.11)),
-    #ffffff;
+    var(--cor-fundo-card);
   box-shadow: var(--sombra-card);
   text-align: center;
 }
@@ -309,7 +362,7 @@ button {
   top: 28px;
   left: 28px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--cor-fundo-card);
   color: var(--cor-primaria);
   padding: 8px 12px;
   font-size: 0.78rem;
@@ -326,7 +379,7 @@ button {
   position: absolute;
   border: 1px solid var(--cor-borda);
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--cor-fundo-card);
   color: var(--cor-texto);
   padding: 10px 14px;
   font-weight: 800;
@@ -394,7 +447,7 @@ button {
 .Card-Conteudo {
   border: 1px solid var(--cor-borda);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--cor-fundo-card);
 }
 
 .Card-Beneficio {
@@ -410,7 +463,7 @@ button {
 }
 
 .Card-Beneficio:hover {
-  border-color: #bfdbfe;
+  border-color: var(--cor-borda-destaque);
   box-shadow:
     0 7px 0 rgba(147, 197, 253, 1),
     0 34px 62px rgba(15, 23, 42, 0.28),
@@ -454,7 +507,7 @@ button {
 
 .Card-Nivel:hover,
 .Card-Topico:hover {
-  border-color: #bfdbfe;
+  border-color: var(--cor-borda-destaque);
   box-shadow:
     0 7px 0 rgba(147, 197, 253, 1),
     0 34px 62px rgba(15, 23, 42, 0.28),
@@ -543,7 +596,7 @@ button {
 .Cabecalho-Pagina {
   padding: 54px 0 64px;
   border-bottom: 1px solid var(--cor-borda);
-  background: linear-gradient(140deg, #ffffff, #eff6ff);
+  background: var(--cor-fundo-pagina);
 }
 
 .Btn-Voltar {
@@ -661,7 +714,7 @@ button {
 
 .Btn-Aba.Ativa {
   border-color: var(--cor-borda);
-  background: #ffffff;
+  background: var(--cor-fundo-card);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
 }
 
@@ -676,8 +729,8 @@ button {
 }
 
 .Card-Destaque {
-  border-color: #bfdbfe;
-  background: #eff6ff;
+  border-color: var(--cor-borda-destaque);
+  background: var(--cor-fundo-destaque);
 }
 
 .Titulo-CardConteudo {

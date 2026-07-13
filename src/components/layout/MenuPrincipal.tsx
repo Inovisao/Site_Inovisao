@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function MenuPrincipal() {
   const [menuAberto, setMenuAberto] = useState(false);
@@ -41,13 +42,16 @@ export function MenuPrincipal() {
           </Link>
         </div>
 
-        <Link
-          id="Btn-ComecarTrilha-Menu"
-          className="Btn-Primario Btn-Menu-Desktop hidden min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg md:inline-flex"
-          href="/trilha"
-        >
-          Começar Trilha
-        </Link>
+        <div className="Acoes-Menu-Desktop hidden items-center gap-3 md:flex">
+          <ThemeToggle />
+          <Link
+            id="Btn-ComecarTrilha-Menu"
+            className="Btn-Primario Btn-Menu-Desktop inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg"
+            href="/trilha"
+          >
+            Começar Trilha
+          </Link>
+        </div>
 
         <button
           id="Btn-AbrirMenu-Mobile"
@@ -75,6 +79,7 @@ export function MenuPrincipal() {
           <Link className="Link-Navegacao-Mobile" href="/#sobre" onClick={() => setMenuAberto(false)}>
             Sobre
           </Link>
+          <ThemeToggle />
           <Link
             id="Btn-ComecarTrilha-Mobile"
             className="Btn-Primario inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:bg-blue-700"
