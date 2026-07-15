@@ -920,6 +920,92 @@ button {
   line-height: 1.7;
 }
 
+.Formulario-Autenticacao {
+  max-width: 520px;
+  margin: 0 auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-fundo-card);
+  padding: 32px;
+  box-shadow: var(--sombra-card);
+}
+
+.Formulario-Autenticacao h1 {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.08;
+}
+
+.Formulario-Login {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.Formulario-Login label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--cor-texto);
+  font-weight: 700;
+}
+
+.Formulario-Login input,
+.Formulario-Login select {
+  min-height: 46px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  padding: 0 14px;
+  font: inherit;
+}
+
+.Formulario-Login input:focus,
+.Formulario-Login select:focus {
+  border-color: var(--cor-primaria);
+  outline: 3px solid var(--cor-destaque);
+}
+
+.Formulario-Login button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+}
+
+.Mensagem-Erro {
+  margin: 0;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+
+.Mensagem-Sucesso {
+  margin: 0;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #166534;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+
+.Texto-Alternancia-Auth {
+  margin: 18px 0 0;
+  color: var(--cor-texto-suave);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.Texto-Alternancia-Auth a {
+  color: var(--cor-primaria);
+  font-weight: 800;
+}
+
 @media (max-width: 980px) {
   .Grade-Hero,
   .Grade-DetalheTopico,
