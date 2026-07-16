@@ -2,15 +2,16 @@
 
 import logoInovisao from "@/components/img/logoInovisao.png";
 import type { UserRead } from "@/types/api";
-import { LogOut, Menu, Shield, X } from "lucide-react";
+import { BarChart3, CircleUserRound, LogOut, Menu, Shield, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function MenuPrincipal() {
   const router = useRouter();
+  const pathname = usePathname();
   const [menuAberto, setMenuAberto] = useState(false);
   const [user, setUser] = useState<UserRead | null>(null);
 
@@ -22,6 +23,9 @@ export function MenuPrincipal() {
         const response = await fetch("/api/auth/me", { cache: "no-store" });
 
         if (!response.ok) {
+          if (ativo) {
+            setUser(null);
+          }
           return;
         }
 
@@ -38,21 +42,27 @@ export function MenuPrincipal() {
     }
 
     carregarUsuario();
+    window.addEventListener("inowiki-auth-changed", carregarUsuario);
 
     return () => {
       ativo = false;
+      window.removeEventListener("inowiki-auth-changed", carregarUsuario);
     };
-  }, []);
+  }, [pathname]);
 
   async function sair() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
     setMenuAberto(false);
+    window.dispatchEvent(new Event("inowiki-auth-changed"));
     router.push("/login");
     router.refresh();
   }
 
   const usuarioEhAdmin = user?.role === "system_admin";
+  const podeVerRelatorios = user?.role === "system_admin" || user?.role === "professor";
+  const perfilUsuario =
+    user?.role === "system_admin" ? "Admin" : user?.role === "professor" ? "Professor" : "Usuario";
 
   return (
     <header
@@ -89,12 +99,24 @@ export function MenuPrincipal() {
               Admin
             </Link>
           )}
+          {podeVerRelatorios && (
+            <Link className="Link-Navegacao" href="/relatorios">
+              Relatorios
+            </Link>
+          )}
         </div>
 
         <div className="Acoes-Menu-Desktop hidden items-center gap-3 md:flex">
           <ThemeToggle />
           {user ? (
             <>
+              <div className="Usuario-Conectado" title={user.email}>
+                <CircleUserRound size={20} />
+                <span>
+                  <strong>{user.name}</strong>
+                  <small>{perfilUsuario}</small>
+                </span>
+              </div>
               {usuarioEhAdmin && (
                 <Link
                   id="Btn-Admin-Menu"
@@ -103,6 +125,16 @@ export function MenuPrincipal() {
                 >
                   <Shield size={17} />
                   Admin
+                </Link>
+              )}
+              {podeVerRelatorios && (
+                <Link
+                  id="Btn-Relatorios-Menu"
+                  className="Btn-Secundario Btn-Menu-Desktop inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 font-bold text-blue-600 transition hover:border-blue-600 hover:bg-blue-50"
+                  href="/relatorios"
+                >
+                  <BarChart3 size={17} />
+                  Relatorios
                 </Link>
               )}
               <button
@@ -178,17 +210,35 @@ export function MenuPrincipal() {
               Admin
             </Link>
           )}
+          {podeVerRelatorios && (
+            <Link
+              className="Link-Navegacao-Mobile"
+              href="/relatorios"
+              onClick={() => setMenuAberto(false)}
+            >
+              Relatorios
+            </Link>
+          )}
           <ThemeToggle />
           {user ? (
-            <button
-              id="Btn-Sair-Mobile"
-              className="Btn-Primario inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:bg-blue-700"
-              type="button"
-              onClick={sair}
-            >
-              <LogOut size={17} />
-              Sair
-            </button>
+            <>
+              <div className="Usuario-Conectado Usuario-Conectado-Mobile" title={user.email}>
+                <CircleUserRound size={20} />
+                <span>
+                  <strong>{user.name}</strong>
+                  <small>{perfilUsuario}</small>
+                </span>
+              </div>
+              <button
+                id="Btn-Sair-Mobile"
+                className="Btn-Primario inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-5 py-2.5 font-bold text-white transition hover:bg-blue-700"
+                type="button"
+                onClick={sair}
+              >
+                <LogOut size={17} />
+                Sair
+              </button>
+            </>
           ) : (
             <>
               <Link

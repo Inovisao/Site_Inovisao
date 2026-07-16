@@ -47,7 +47,8 @@ function ConteudoLogin() {
         return;
       }
 
-      router.push(searchParams.get("next") ?? getDestination(data.user));
+      window.dispatchEvent(new Event("inowiki-auth-changed"));
+      router.replace(searchParams.get("next") ?? getDestination(data.user));
       router.refresh();
     } catch {
       setErro("Nao foi possivel conectar com o servidor.");

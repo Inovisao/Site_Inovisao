@@ -264,6 +264,54 @@ button {
   transform: translateY(-1px);
 }
 
+.Usuario-Conectado {
+  display: inline-flex;
+  min-height: 42px;
+  max-width: 220px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-fundo-card);
+  padding: 7px 12px;
+  color: var(--cor-texto);
+}
+
+.Usuario-Conectado svg {
+  flex: 0 0 auto;
+  color: var(--cor-primaria);
+}
+
+.Usuario-Conectado span {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.Usuario-Conectado strong,
+.Usuario-Conectado small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.Usuario-Conectado strong {
+  color: var(--cor-texto);
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+
+.Usuario-Conectado small {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  line-height: 1.1;
+}
+
+.Usuario-Conectado-Mobile {
+  width: 100%;
+  max-width: none;
+}
+
 .Menu-Mobile {
   display: flex;
   width: min(100% - 32px, 1180px);
@@ -1006,10 +1054,309 @@ button {
   font-weight: 800;
 }
 
+.Pagina-Admin {
+  padding: 44px 0 78px;
+}
+
+.Pagina-Relatorios {
+  padding: 44px 0 78px;
+}
+
+.Cabecalho-Admin {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.Cabecalho-Admin h1 {
+  margin: 14px 0 10px;
+  color: var(--cor-texto);
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.05;
+}
+
+.Cabecalho-Admin p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.Etiqueta-Admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--cor-borda-destaque);
+  border-radius: 999px;
+  background: var(--cor-fundo-destaque);
+  color: var(--cor-primaria);
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.Grade-Metricas-Admin {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.Card-Metrica-Admin,
+.Area-Acoes-Admin,
+.Resumo-Admin {
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-fundo-card);
+}
+
+.Card-Metrica-Admin {
+  padding: 22px;
+}
+
+.Topo-Metrica-Admin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.Topo-Metrica-Admin svg {
+  color: #ca8a04;
+}
+
+.Card-Metrica-Admin strong {
+  display: block;
+  margin: 12px 0 8px;
+  color: var(--cor-texto);
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.Card-Metrica-Admin p,
+.Acao-Admin p,
+.Resumo-Admin li {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  line-height: 1.6;
+}
+
+.Grade-Painel-Admin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.Area-Acoes-Admin,
+.Resumo-Admin {
+  padding: 24px;
+}
+
+.Area-Acoes-Admin h2,
+.Resumo-Admin h2 {
+  margin: 0 0 18px;
+  color: var(--cor-texto);
+  font-size: 1.35rem;
+}
+
+.Lista-Acoes-Admin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Acao-Admin {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-fundo-suave);
+  padding: 16px;
+}
+
+.Link-Acao-Admin {
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.Link-Acao-Admin:hover {
+  border-color: var(--cor-borda-destaque);
+  background: var(--cor-fundo-destaque);
+  transform: translateY(-2px);
+}
+
+.Acao-Admin svg {
+  color: var(--cor-primaria);
+}
+
+.Acao-Admin h3 {
+  margin: 0 0 4px;
+  color: var(--cor-texto);
+  font-size: 1rem;
+}
+
+.Acao-Admin > span {
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-fundo-card);
+  color: var(--cor-texto-suave);
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.Resumo-Admin ol {
+  display: flex;
+  margin: 0;
+  padding-left: 22px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.Aviso-Relatorio {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 22px;
+  border: 1px solid var(--cor-borda-destaque);
+  border-radius: 8px;
+  background: var(--cor-fundo-destaque);
+  padding: 14px;
+}
+
+.Aviso-Relatorio svg {
+  flex: 0 0 auto;
+  color: var(--cor-primaria);
+}
+
+.Aviso-Relatorio p {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  line-height: 1.6;
+}
+
+.Painel-Usuarios-Admin {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.Lista-Usuarios-Admin {
+  overflow: hidden;
+}
+
+.Cabecalho-ListaUsuarios {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.Cabecalho-ListaUsuarios h2,
+.Cabecalho-ListaUsuarios p {
+  margin: 0;
+}
+
+.Cabecalho-ListaUsuarios p,
+.Texto-Apoio {
+  color: var(--cor-texto-suave);
+}
+
+.Tabela-Usuarios {
+  display: flex;
+  overflow: auto;
+  flex-direction: column;
+  margin-top: 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+}
+
+.Linha-Usuario {
+  display: grid;
+  min-width: 820px;
+  grid-template-columns: 1fr 1.45fr 0.9fr 0.7fr;
+  gap: 16px;
+  align-items: center;
+  border-top: 1px solid var(--cor-borda);
+  padding: 14px 16px;
+  color: var(--cor-texto);
+}
+
+.Linha-Usuario:first-child {
+  border-top: 0;
+}
+
+.Linha-Usuario-Cabecalho {
+  background: var(--cor-fundo-suave);
+  color: var(--cor-texto-suave);
+  font-weight: 800;
+}
+
+.Linha-Usuario span {
+  overflow-wrap: anywhere;
+}
+
+.Linha-Usuario small {
+  display: block;
+  margin-top: 4px;
+  color: var(--cor-primaria);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.Linha-Usuario select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-fundo-card);
+  color: var(--cor-texto);
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 700;
+}
+
+.Linha-Usuario select:focus {
+  border-color: var(--cor-primaria);
+  outline: 3px solid var(--cor-destaque);
+}
+
+.Status-Ativo,
+.Status-Inativo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.Status-Ativo {
+  color: #16a34a;
+}
+
+.Status-Inativo {
+  color: #ca8a04;
+}
+
 @media (max-width: 980px) {
   .Grade-Hero,
   .Grade-DetalheTopico,
-  .Grade-Rodape {
+  .Grade-Rodape,
+  .Grade-Painel-Admin {
     grid-template-columns: 1fr;
   }
 
@@ -1025,6 +1372,15 @@ button {
 
   .Card-Fixo {
     position: static;
+  }
+
+  .Cabecalho-Admin {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .Grade-Metricas-Admin {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1065,6 +1421,15 @@ button {
   .Texto-Hero h1,
   .Titulo-Pagina h1 {
     font-size: 2.55rem;
+  }
+
+  .Acao-Admin {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .Acao-Admin > span {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 

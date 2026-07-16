@@ -58,3 +58,7 @@ export function isProfessor(user: UserRead | null) {
 export function isParticipant(user: UserRead | null) {
   return user?.role === "participant";
 }
+
+export function canViewReports(user: UserRead | null) {
+  return user?.role === "system_admin" || user?.role === "professor";
+}

@@ -45,6 +45,7 @@ export default function PaginaCadastro() {
         return;
       }
 
+      window.dispatchEvent(new Event("inowiki-auth-changed"));
       router.replace("/trilha");
       router.refresh();
     } catch (error) {
