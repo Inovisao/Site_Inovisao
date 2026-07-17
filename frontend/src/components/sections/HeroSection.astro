@@ -1,0 +1,24 @@
+---
+// Imagem provisória da seção principal.
+// Substituir por uma fotografia oficial do INOVISÃO futuramente
+// (basta trocar o arquivo em src/assets/images/fundo.png, mantendo o nome,
+// ou atualizar o caminho do import abaixo).
+import fundoImage from '../../assets/images/fundo.png';
+---
+
+<!--
+  A imagem existe somente dentro desta seção: não é aplicada ao body, ao layout
+  global nem a nenhum outro elemento. Ela rola normalmente junto com a página
+  (sem background-attachment: fixed) e some da tela como qualquer seção comum
+  quando o usuário desce para o conteúdo seguinte.
+-->
+<section id="home" class="hero-min-h relative w-full overflow-hidden bg-inovisao-navy" aria-label="Seção de destaque">
+  <img
+    src={fundoImage.src}
+    alt=""
+    class="absolute inset-0 h-full w-full object-cover object-center"
+  />
+
+  <!-- Sentinela observada por Navigation.tsx para saber quando o hero deixa de estar atrás do header. -->
+  <div id="hero-sentinel" class="pointer-events-none absolute inset-x-0 bottom-0 h-px" aria-hidden="true"></div>
+</section>

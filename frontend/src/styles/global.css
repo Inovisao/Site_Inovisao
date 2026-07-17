@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@theme {
+  /* Azul institucional provisório, extraído da imagem fundo.png. */
+  --color-inovisao-navy: #232c60;
+}
+
+/*
+ * Altura do hero: usa 100svh (viewport visível real em navegadores móveis)
+ * com fallback para 100vh em navegadores que não suportam a unidade svh.
+ * A declaração inválida é ignorada, então a ordem abaixo garante o fallback correto.
+ */
+.hero-min-h {
+  min-height: 100vh;
+  min-height: 100svh;
+}
