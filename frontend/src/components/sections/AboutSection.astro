@@ -1,0 +1,21 @@
+---
+interface Props {
+  heading: string;
+  paragraph: string;
+}
+
+const { heading, paragraph } = Astro.props;
+---
+
+<!--
+  Conteúdo provisório para demonstrar o fluxo de rolagem abaixo do hero.
+  Será substituído/expandido futuramente com dados vindos do Strapi.
+  Textos recebidos via props para que a versão em inglês e a em português
+  reaproveitem exatamente o mesmo componente, sem duplicar HTML.
+-->
+<section id="sobre" class="scroll-mt-20 bg-white px-6 py-24">
+  <div class="mx-auto max-w-3xl text-center">
+    <h2 class="text-2xl font-semibold text-inovisao-navy sm:text-3xl">{heading}</h2>
+    <p class="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">{paragraph}</p>
+  </div>
+</section>

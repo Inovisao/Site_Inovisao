@@ -1,0 +1,17 @@
+---
+interface Props {
+  heading: string;
+  paragraph: string;
+}
+
+const { heading, paragraph } = Astro.props;
+---
+
+<!-- Conteúdo temporário, compartilhado pelas páginas People/Integrantes e Projects/Projetos nos dois idiomas. -->
+<!-- Substituir futuramente por dados vindos do Strapi. -->
+<main class="flex min-h-screen items-center justify-center px-6 pt-20">
+  <div class="mx-auto max-w-2xl py-16 text-center">
+    <h1 class="text-3xl font-semibold text-inovisao-navy sm:text-4xl">{heading}</h1>
+    <p class="mt-4 text-base text-slate-600">{paragraph}</p>
+  </div>
+</main>

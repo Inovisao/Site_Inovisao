@@ -1,18 +1,31 @@
 ---
 import Navigation from '../components/navigation/Navigation';
+import { ROUTES, type PageKey } from '../i18n/routes';
+import { getLocaleFromPath } from '../i18n/utils';
 import '../styles/global.css';
 
 interface Props {
   title: string;
+  description: string;
+  // Identifica a página para localizar suas versões alternativas (hreflang) nos dois idiomas.
+  pageKey: PageKey;
   // Indica se a página possui a seção hero (controla a navegação dinâmica). Só a Home usa true.
   hasHero?: boolean;
 }
 
-const { title, hasHero = false } = Astro.props;
+const { title, description, pageKey, hasHero = false } = Astro.props;
 const currentPath = Astro.url.pathname;
+// A URL é a fonte de verdade do idioma: rotas sob "/pt-br" usam português, as demais usam inglês.
+const locale = getLocaleFromPath(currentPath);
+
+// Caminhos (relativos) das versões equivalentes desta página nos dois idiomas.
+// Ficam relativos porque astro.config.mjs ainda não define "site" (domínio de
+// produção); ver README para como promovê-los a URLs absolutas futuramente.
+const enPath = ROUTES[pageKey].en;
+const ptBrPath = ROUTES[pageKey]['pt-BR'];
 ---
 
-<html lang="pt-BR">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -20,10 +33,15 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <!-- Versões alternativas de idioma para SEO: cada página aponta para sua equivalente em inglês e em português. -->
+    <link rel="alternate" hreflang="en" href={enPath} />
+    <link rel="alternate" hreflang="pt-BR" href={ptBrPath} />
+    <link rel="alternate" hreflang="x-default" href={enPath} />
   </head>
   <!-- Fundo global sempre branco. A cor navy fica restrita ao hero (ver HeroSection.astro). -->
   <body class="bg-white text-slate-900">
-    <Navigation client:load currentPath={currentPath} hasHero={hasHero} />
+    <Navigation client:load currentPath={currentPath} hasHero={hasHero} locale={locale} />
     <slot />
   </body>
 </html>

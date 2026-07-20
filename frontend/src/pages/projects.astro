@@ -1,15 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PlaceholderSection from '../components/sections/PlaceholderSection.astro';
+import { getTranslations } from '../i18n/utils';
+
+const t = getTranslations('en');
 ---
 
-<BaseLayout title="INOVISÃO — Projects">
-  <!-- Conteúdo temporário. Substituir futuramente por dados vindos do Strapi. -->
-  <main class="flex min-h-screen items-center justify-center px-6 pt-20">
-    <div class="mx-auto max-w-2xl py-16 text-center">
-      <h1 class="text-3xl font-semibold text-inovisao-navy sm:text-4xl">Projects</h1>
-      <p class="mt-4 text-base text-slate-600">
-        This page is under construction. You will soon find Inovisão's researchers and members here.
-      </p>
-    </div>
-  </main>
+<BaseLayout title={t.projects.meta.title} description={t.projects.meta.description} pageKey="projects">
+  <PlaceholderSection heading={t.projects.heading} paragraph={t.projects.paragraph} />
 </BaseLayout>

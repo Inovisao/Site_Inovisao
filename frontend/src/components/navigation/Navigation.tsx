@@ -1,15 +1,60 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { NAV_ITEMS, isActiveRoute } from '../../config/navigation';
+import { getNavItems, isActiveRoute } from '../../config/navigation';
+import type { Locale } from '../../i18n/config';
+import { getEquivalentPath } from '../../i18n/routes';
+import { getTranslations } from '../../i18n/utils';
 
 interface NavigationProps {
   currentPath: string;
   // indica se a página atual possui a seção hero (por enquanto, só a Home).
   hasHero?: boolean;
+  locale: Locale;
 }
 
 // usada apenas como estimativa inicial (SSR); o valor real vem de headerRef após montar.
 const FALLBACK_HEADER_HEIGHT = 80;
+
+// Caminhos públicos das bandeiras (ver public/imagens/languages). Cada uma
+// representa a ação de mudar PARA aquele idioma — nunca as duas aparecem juntas.
+const BRAZIL_FLAG_SRC = '/imagens/languages/bandeira_brasil.png';
+const USA_FLAG_SRC = '/imagens/languages/bandeira_eua.png';
+
+interface LanguageSwitchLinkProps {
+  locale: Locale;
+  currentPath: string;
+  transparent: boolean;
+}
+
+/**
+ * Botão de troca de idioma. É um link real (não onClick) apontando para a
+ * página equivalente no outro idioma, para funcionar com reload, URL direta,
+ * histórico do navegador e SEO. Exibe sempre a bandeira do idioma de destino.
+ * Componente próprio (não interno a Navigation) para não ser recriado a cada
+ * render, e para que as duas instâncias (desktop e mobile) usem exatamente o
+ * mesmo tamanho de imagem e contêiner, evitando qualquer diferença visual.
+ */
+function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitchLinkProps) {
+  const t = getTranslations(locale);
+  const targetLocale: Locale = locale === 'en' ? 'pt-BR' : 'en';
+  const targetPath = getEquivalentPath(currentPath, targetLocale);
+  const flagSrc = targetLocale === 'pt-BR' ? BRAZIL_FLAG_SRC : USA_FLAG_SRC;
+
+  return (
+    <a
+      href={targetPath}
+      hrefLang={targetLocale}
+      aria-label={t.navigation.languageSwitchLabel}
+      title={t.navigation.languageSwitchLabel}
+      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-sm transition duration-300 ease-out hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 motion-safe:hover:scale-105 motion-reduce:transition-none ${
+        transparent ? 'focus-visible:ring-white/70' : 'focus-visible:ring-inovisao-navy/50'
+      }`}
+    >
+      {/* Decorativa: o nome acessível já vem do aria-label do link. */}
+      <img src={flagSrc} alt="" aria-hidden="true" className="h-6 w-6 flex-shrink-0 object-contain" />
+    </a>
+  );
+}
 
 /**
  * cabeçalho fixo único da aplicação.
@@ -21,12 +66,16 @@ const FALLBACK_HEADER_HEIGHT = 80;
  * permanece sempre no estado sólido. Também controla o menu mobile, único
  * ponto da navegação com estado de abrir/fechar.
  */
-export default function Navigation({ currentPath, hasHero = false }: NavigationProps) {
+export default function Navigation({ currentPath, hasHero = false, locale }: NavigationProps) {
   const [isOverHero, setIsOverHero] = useState(hasHero);
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const panelId = useId();
   const shouldReduceMotion = useReducedMotion();
+  const t = getTranslations(locale);
+  const navItems = getNavItems(locale);
+  // A Home do idioma atual (não sempre "/"), para o logo não trocar de idioma ao ser clicado.
+  const homeHref = getEquivalentPath(currentPath, locale);
 
   useEffect(() => {
     if (!hasHero) return;
@@ -100,7 +149,7 @@ export default function Navigation({ currentPath, hasHero = false }: NavigationP
       }`}
     >
       <a
-        href="/"
+        href={homeHref}
         className={`rounded-sm text-lg font-semibold tracking-[0.2em] uppercase transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
           transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
         }`}
@@ -108,9 +157,9 @@ export default function Navigation({ currentPath, hasHero = false }: NavigationP
         INOVISÃO
       </a>
 
-      <nav aria-label="Navegação principal" className="ml-auto flex items-center">
+      <nav aria-label={t.navigation.mainNavigationLabel} className="ml-auto flex items-center">
         <ul className="hidden items-center gap-8 md:flex">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const isActive = isActiveRoute(item.href, currentPath);
             return (
               <li key={item.href}>
@@ -120,6 +169,10 @@ export default function Navigation({ currentPath, hasHero = false }: NavigationP
               </li>
             );
           })}
+          {/* Seletor de idioma: sempre por último, na mesma lista (mesmo espaçamento dos demais itens). */}
+          <li>
+            <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={transparent} />
+          </li>
         </ul>
 
         {/* Menu mobile: único elemento da navegação com estado (aberto/fechado). */}
@@ -128,7 +181,7 @@ export default function Navigation({ currentPath, hasHero = false }: NavigationP
             type="button"
             aria-expanded={mobileOpen}
             aria-controls={panelId}
-            aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-label={mobileOpen ? t.navigation.closeMenu : t.navigation.openMenu}
             onClick={() => setMobileOpen((value) => !value)}
             className={`relative z-40 flex h-10 w-10 items-center justify-center rounded transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
               transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
@@ -149,7 +202,7 @@ export default function Navigation({ currentPath, hasHero = false }: NavigationP
                 id={panelId}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Navegação principal"
+                aria-label={t.navigation.mainNavigationLabel}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                 animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -159,7 +212,7 @@ export default function Navigation({ currentPath, hasHero = false }: NavigationP
                 className="fixed inset-x-0 top-20 z-30 border-b border-slate-900/10 bg-white shadow-lg"
               >
                 <ul className="flex flex-col divide-y divide-slate-900/10 px-6 py-2">
-                  {NAV_ITEMS.map((item) => {
+                  {navItems.map((item) => {
                     const isActive = isActiveRoute(item.href, currentPath);
                     return (
                       <li key={item.href}>
@@ -173,6 +226,10 @@ export default function Navigation({ currentPath, hasHero = false }: NavigationP
                       </li>
                     );
                   })}
+                  {/* Mesmo seletor de idioma do desktop: aparece uma única vez, aqui dentro do painel mobile. */}
+                  <li className="py-2">
+                    <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={false} />
+                  </li>
                 </ul>
               </motion.div>
             )}

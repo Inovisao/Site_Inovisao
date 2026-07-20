@@ -1,29 +1,42 @@
+import type { Locale } from '../i18n/config';
+import { ROUTES, type PageKey } from '../i18n/routes';
+import { getTranslations } from '../i18n/utils';
+
 export interface NavItem {
   label: string;
   href: string;
 }
 
-// Itens do menu principal. Adicione novas rotas aqui conforme o site crescer.
-export const NAV_ITEMS: NavItem[] = [
-  { label: 'Home', href: '/' },
-  { label: 'People', href: '/people' },
-  { label: 'Projects', href: '/projects' },
-];
+const NAV_PAGE_KEYS: PageKey[] = ['home', 'people', 'projects'];
+
+// Monta os itens do menu principal já traduzidos e apontando para as rotas do
+// idioma atual. Única fonte da lista de navegação — desktop e mobile a consomem.
+export const getNavItems = (locale: Locale): NavItem[] => {
+  const t = getTranslations(locale);
+  return NAV_PAGE_KEYS.map((key) => ({
+    label: t.navigation[key],
+    href: ROUTES[key][locale],
+  }));
+};
 
 // Remove a barra final (exceto na raiz), para que "/projects" e "/projects/" sejam equivalentes.
 const normalizePath = (path: string): string => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);
 
+// A home de cada idioma ("/" em inglês, "/pt-br" em português) exige correspondência exata.
+const HOME_ROUTES = new Set(Object.values(ROUTES.home));
+
 /**
  * Determina se um item do menu corresponde à rota atual.
- * Home ("/") exige correspondência exata, para não ficar ativa em todas as páginas.
- * As demais rotas também permanecem ativas em páginas internas (ex.: "/projects/foo").
+ * A Home de cada idioma exige correspondência exata, para não ficar ativa em
+ * todas as páginas daquele idioma. As demais rotas também permanecem ativas em
+ * páginas internas (ex.: "/projects/foo" mantém "Projects" ativo).
  */
 export const isActiveRoute = (href: string, currentPath: string): boolean => {
   const normalizedHref = normalizePath(href);
   const normalizedCurrent = normalizePath(currentPath);
 
-  if (normalizedHref === '/') {
-    return normalizedCurrent === '/';
+  if (HOME_ROUTES.has(normalizedHref)) {
+    return normalizedCurrent === normalizedHref;
   }
 
   return normalizedCurrent === normalizedHref || normalizedCurrent.startsWith(`${normalizedHref}/`);

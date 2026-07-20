@@ -1,24 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroSection from '../components/sections/HeroSection.astro';
+import AboutSection from '../components/sections/AboutSection.astro';
+import { getTranslations } from '../i18n/utils';
+
+const t = getTranslations('en');
 ---
 
-<BaseLayout title="INOVISÃO — Laboratório de Visão Computacional e IA" hasHero>
-  <HeroSection />
-
-  <!--
-    Conteúdo provisório para demonstrar o fluxo de rolagem abaixo do hero.
-    Será substituído/expandido futuramente com dados vindos do Strapi.
-  -->
-  <section id="sobre" class="scroll-mt-20 bg-white px-6 py-24">
-    <div class="mx-auto max-w-3xl text-center">
-      <h2 class="text-2xl font-semibold text-inovisao-navy sm:text-3xl">Sobre o INOVISÃO</h2>
-      <p class="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-        Inovisão is the Computer Vision and Artificial Intelligence laboratory at the
-        Universidade Católica Dom Bosco (UCDB) in Campo Grande, Mato Grosso do Sul. This section is
-        provisional and will eventually be integrated with Strapi to showcase the laboratory's
-        team, projects, and publications.
-      </p>
-    </div>
-  </section>
+<BaseLayout title={t.home.meta.title} description={t.home.meta.description} pageKey="home" hasHero>
+  <HeroSection label={t.home.hero.label} />
+  <AboutSection heading={t.home.about.heading} paragraph={t.home.about.paragraph} />
 </BaseLayout>

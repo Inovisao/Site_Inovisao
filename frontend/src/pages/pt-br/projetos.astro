@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PlaceholderSection from '../../components/sections/PlaceholderSection.astro';
+import { getTranslations } from '../../i18n/utils';
+
+const t = getTranslations('pt-BR');
+---
+
+<BaseLayout title={t.projects.meta.title} description={t.projects.meta.description} pageKey="projects">
+  <PlaceholderSection heading={t.projects.heading} paragraph={t.projects.paragraph} />
+</BaseLayout>

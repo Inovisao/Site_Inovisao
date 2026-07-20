@@ -4,15 +4,21 @@
 // (basta trocar o arquivo em src/assets/images/fundo.png, mantendo o nome,
 // ou atualizar o caminho do import abaixo).
 import fundoImage from '../../assets/images/fundo.png';
+
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
 ---
 
 <!--
-  A imagem existe somente dentro desta seção: não é aplicada ao body, ao layout
+  a imagem existe somente dentro desta seção: não é aplicada ao body, ao layout
   global nem a nenhum outro elemento. Ela rola normalmente junto com a página
   (sem background-attachment: fixed) e some da tela como qualquer seção comum
   quando o usuário desce para o conteúdo seguinte.
 -->
-<section id="home" class="hero-min-h relative w-full overflow-hidden bg-inovisao-navy" aria-label="Seção de destaque">
+<section id="home" class="hero-min-h relative w-full overflow-hidden bg-inovisao-navy" aria-label={label}>
   <img
     src={fundoImage.src}
     alt=""

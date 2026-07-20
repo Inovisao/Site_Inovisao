@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HeroSection from '../../components/sections/HeroSection.astro';
+import AboutSection from '../../components/sections/AboutSection.astro';
+import { getTranslations } from '../../i18n/utils';
+
+const t = getTranslations('pt-BR');
+---
+
+<BaseLayout title={t.home.meta.title} description={t.home.meta.description} pageKey="home" hasHero>
+  <HeroSection label={t.home.hero.label} />
+  <AboutSection heading={t.home.about.heading} paragraph={t.home.about.paragraph} />
+</BaseLayout>
