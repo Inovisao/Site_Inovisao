@@ -10,6 +10,14 @@ export interface Translations {
     closeMenu: string;
     // Nome acessível do link de idioma, escrito no idioma atual, descrevendo o destino da troca.
     languageSwitchLabel: string;
+    // Menu adicional (ícone de três linhas): links utilitários, à parte da navegação principal.
+    moreMenu: {
+      openLabel: string;
+      closeLabel: string;
+      cnpqDirectory: string;
+      datasets: string;
+      login: string;
+    };
   };
   home: {
     meta: { title: string; description: string };
@@ -42,6 +50,13 @@ export const translations: Record<Locale, Translations> = {
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
       languageSwitchLabel: 'Switch to Portuguese (Brazil)',
+      moreMenu: {
+        openLabel: 'Open additional links menu',
+        closeLabel: 'Close additional links menu',
+        cnpqDirectory: 'CNPQ Directory',
+        datasets: 'Datasets',
+        login: 'Login',
+      },
     },
     home: {
       meta: {
@@ -83,6 +98,13 @@ export const translations: Record<Locale, Translations> = {
       openMenu: 'Abrir menu',
       closeMenu: 'Fechar menu',
       languageSwitchLabel: 'Mudar idioma para inglês',
+      moreMenu: {
+        openLabel: 'Abrir menu de links adicionais',
+        closeLabel: 'Fechar menu de links adicionais',
+        cnpqDirectory: 'Diretório CNPQ',
+        datasets: 'Datasets',
+        login: 'Login',
+      },
     },
     home: {
       meta: {

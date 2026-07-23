@@ -6,11 +6,28 @@
 }
 
 /*
- * Altura do hero: usa 100svh (viewport visível real em navegadores móveis)
+ * altura do hero: usa 100svh (viewport visível real em navegadores móveis)
  * com fallback para 100vh em navegadores que não suportam a unidade svh.
  * A declaração inválida é ignorada, então a ordem abaixo garante o fallback correto.
  */
 .hero-min-h {
   min-height: 100vh;
   min-height: 100svh;
+}
+
+/*
+ * desenho da logo do inovisão usado como modelo: preenche a
+ * forma com currentColor, para acompanhar a mesma transição branco/azul do
+ * da barra de navegação.
+ */
+.logo-icon {
+  background-color: currentColor;
+  mask-image: url("/imagens/desenho_inovisao.png");
+  -webkit-mask-image: url("/imagens/desenho_inovisao.png");
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+  mask-size: contain;
+  -webkit-mask-size: contain;
 }

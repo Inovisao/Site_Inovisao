@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getNavItems, isActiveRoute } from '../../config/navigation';
+import { getMoreMenuItems } from '../../config/moreMenu';
 import type { Locale } from '../../i18n/config';
 import { getEquivalentPath } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
@@ -53,6 +54,123 @@ function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitch
       {/* Decorativa: o nome acessível já vem do aria-label do link. */}
       <img src={flagSrc} alt="" aria-hidden="true" className="h-6 w-6 flex-shrink-0 object-contain" />
     </a>
+  );
+}
+
+interface MoreMenuProps {
+  locale: Locale;
+  transparent: boolean;
+}
+
+/**
+ * Menu adicional (ícone de três linhas), independente do menu principal e do
+ * menu mobile: dropdown próprio, com estado próprio, ancorado ao botão.
+ * Fecha ao pressionar Escape, ao clicar fora, em um item, ou clicando
+ * novamente no botão. Componente próprio (como LanguageSwitchLink) para não
+ * ser recriado a cada render de Navigation.
+ */
+function MoreMenu({ locale, transparent }: MoreMenuProps) {
+  const t = getTranslations(locale);
+  const items = getMoreMenuItems(locale);
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const panelId = useId();
+  const shouldReduceMotion = useReducedMotion();
+
+  // Fecha ao clicar fora do botão/painel ou ao pressionar Escape.
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    const handlePointerDown = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={open ? t.navigation.moreMenu.closeLabel : t.navigation.moreMenu.openLabel}
+        onClick={() => setOpen((value) => !value)}
+        className={`relative z-40 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
+          transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
+        }`}
+      >
+        {/* Fechado: três linhas horizontais fixas, alinhadas à direita, mesma espessura
+            (3px), border-radius e opacidade — só o comprimento varia. Aberto: seta para
+            baixo (SVG), sem animação de transformação entre os dois estados. currentColor
+            acompanha a cor do botão (branco/azul) nos dois casos. */}
+        {open ? (
+          <svg
+            // Tamanho da seta do menu dropdown: mude os números de width/height abaixo
+            // (mantendo a mesma proporção, ~34:22) — maior aumenta a seta, menor diminui.
+            // A espessura do traço NÃO muda junto: o strokeWidth abaixo é fixo em px de
+            // tela por causa do vector-effect="non-scaling-stroke" no <path>.
+            width="30"
+            height="19"
+            viewBox="0 0 34 22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 3l14 14 14-14" vectorEffect="non-scaling-stroke" />
+          </svg>
+        ) : (
+          <span className="flex flex-col items-end justify-center gap-1.5" aria-hidden="true">
+            <span className="h-[3px] w-6 rounded-full bg-current" />
+            <span className="h-[3px] w-8 rounded-full bg-current" />
+            <span className="h-[3px] w-[18px] rounded-full bg-current" />
+          </span>
+        )}
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id={panelId}
+            role="menu"
+            aria-label={t.navigation.moreMenu.openLabel}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: shouldReduceMotion ? 0.15 : 0.2, ease: 'easeOut' }}
+            // Painel sempre sólido (independente do estado do header), ancorado à direita do
+            // botão: fica contido na largura da viewport, sem causar rolagem horizontal.
+            className="absolute right-0 top-full z-40 mt-2 w-56 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-lg border border-slate-900/10 bg-white py-2 shadow-lg"
+          >
+            <ul>
+              {items.map((item) => (
+                <li key={item.label}>
+                  <a
+                    href={item.href}
+                    role="menuitem"
+                    onClick={() => setOpen(false)}
+                    className="block px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 ease-out hover:bg-slate-50 hover:text-inovisao-navy focus-visible:bg-slate-50 focus-visible:text-inovisao-navy focus-visible:outline-none"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -150,14 +268,20 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
     >
       <a
         href={homeHref}
-        className={`rounded-sm text-lg font-semibold tracking-[0.2em] uppercase transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
+        className={`relative flex h-full translate-y-[-8px] flex-col items-center justify-center self-stretch rounded-sm text-lg leading-none font-semibold tracking-[0.2em] uppercase transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
           transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
         }`}
       >
+        {/* self-stretch + h-full fazem este item ignorar o "items-center" do header (que só
+            afeta os demais filhos) e ocupar toda a altura da barra; justify-center centraliza
+            o bloco logo+texto como um todo. translate-y-[-6px] é o ajuste fino manual do bloco
+            completo: aumente o número (menos negativo/positivo) para descer, diminua (mais
+            negativo) para subir. -mb-3 mantém a mesma proximidade entre logo e texto de antes. */}
+        <span aria-hidden="true" className="logo-icon -mb-3 h-12 w-12 transition-colors duration-300 ease-out" />
         INOVISÃO
       </a>
 
-      <nav aria-label={t.navigation.mainNavigationLabel} className="ml-auto flex items-center">
+      <nav aria-label={t.navigation.mainNavigationLabel} className="ml-auto flex items-center gap-2">
         <ul className="hidden items-center gap-8 md:flex">
           {navItems.map((item) => {
             const isActive = isActiveRoute(item.href, currentPath);
@@ -169,13 +293,13 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
               </li>
             );
           })}
-          {/* Seletor de idioma: sempre por último, na mesma lista (mesmo espaçamento dos demais itens). */}
+          {/* seletor de idioma: sempre por último, na mesma lista (mesmo espaçamento dos demais itens). */}
           <li>
             <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={transparent} />
           </li>
         </ul>
 
-        {/* Menu mobile: único elemento da navegação com estado (aberto/fechado). */}
+        {/* menu dropdown: único elemento da navegação com estado (aberto/fechado). */}
         <div className="md:hidden">
           <button
             type="button"
@@ -226,7 +350,7 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
                       </li>
                     );
                   })}
-                  {/* Mesmo seletor de idioma do desktop: aparece uma única vez, aqui dentro do painel mobile. */}
+                  {/* mesmo seletor de idioma do desktop: aparece uma única vez, aqui dentro do painel mobile. */}
                   <li className="py-2">
                     <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={false} />
                   </li>
@@ -235,6 +359,11 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
             )}
           </AnimatePresence>
         </div>
+
+        {/* Menu adicional (CNPQ Directory, Datasets, Login): sempre visível, no desktop e no
+            mobile, como último elemento à direita — após a lista de idioma/links no desktop, e
+            após o botão do menu principal no mobile (que só mostra Home/People/Projects). */}
+        <MoreMenu locale={locale} transparent={transparent} />
       </nav>
     </header>
   );
