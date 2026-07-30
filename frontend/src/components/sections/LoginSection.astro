@@ -4,6 +4,13 @@ import loginImage from '../../assets/images/login.png';
 import ilustracaoDecorativa from '../../assets/images/ilustracao_decorativa.png';
 
 interface Props {
+  // destino e rótulo do botão de voltar (canto superior esquerdo), no idioma da página.
+  backHref: string;
+  backLabel: string;
+  // destino e textos do atalho para a área de cadastro, logo abaixo do botão.
+  registerHref: string;
+  noAccount: string;
+  registerNow: string;
   heading: string;
   usernameLabel: string;
   usernamePlaceholder: string;
@@ -15,6 +22,11 @@ interface Props {
 }
 
 const {
+  backHref,
+  backLabel,
+  registerHref,
+  noAccount,
+  registerNow,
   heading,
   usernameLabel,
   usernamePlaceholder,
@@ -26,10 +38,42 @@ const {
 } = Astro.props;
 ---
 
+<!-- fundo esticado para exatamente a área da tela (background-size: 100% 100%),
+     igual à tela de cadastro: o gradiente inteiro e todos os balões ficam
+     visíveis, sem faixas vazias. A cor navy embaixo cobre o instante anterior
+     ao carregamento da imagem. -->
 <main
-  class="fixed inset-0 flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-cover bg-center bg-no-repeat"
-  style={`background-image: url('${fundoLogin.src}');`}
+  class="fixed inset-0 flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-inovisao-navy bg-center bg-no-repeat"
+  style={`background-image: url('${fundoLogin.src}'); background-size: 100% 100%;`}
 >
+  <!-- botão de voltar: a página de login não renderiza a barra de navegação, então
+       este link é o caminho de volta ao site. Fica no canto superior esquerdo da
+       TELA (fora do cartão), com a mesma linguagem visual dos links do header:
+       texto branco, uppercase com tracking, seta de traço 2px e sublinhado animado
+       por ::after (scaleX), além do mesmo anel de foco branco usado sobre o hero.
+       posição: left-6/top-6 (md:left-10 acompanha o padding do header). -->
+  <a
+    href={backHref}
+    class="group absolute left-6 top-6 z-40 inline-flex items-center gap-2 rounded-sm text-sm font-medium uppercase tracking-wide text-white/85 transition-colors duration-300 ease-out hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 md:left-10"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+      class="transition-transform duration-300 ease-out motion-safe:group-hover:-translate-x-1 motion-reduce:transition-none"
+    >
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7" />
+    </svg>
+    <span
+      class="relative inline-block pb-1 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-300 after:ease-out after:content-[''] group-hover:after:scale-x-100 group-focus-visible:after:scale-x-100 motion-reduce:after:transition-none"
+      >{backLabel}</span
+    >
+  </a>
+
   <div class="relative w-[82vw] max-w-none max-h-[91vh] overflow-hidden rounded-[3rem]">
     <img
       src={loginImage.src}
@@ -65,7 +109,7 @@ const {
       <form class="flex w-full max-w-xs flex-col gap-y-[6%] text-white">
         <!-- título: tamanho em text-[clamp(...)] e peso em font-semibold
              distância abaixo do título: mb-[8%] -->
-        <h1 class="mb-[8%] text-[clamp(1.6rem,3.6vw,3rem)] font-semibold leading-none">{heading}</h1>
+        <h1 class="mb-[8%] text-[clamp(1.3rem,2.8vw,2.35rem)] font-semibold leading-none">{heading}</h1>
 
         <div class="flex flex-col gap-y-1">
           <label class="text-[clamp(0.5rem,1.1vw,0.85rem)] text-blue-100">{usernameLabel}</label>
@@ -94,6 +138,19 @@ const {
           {submit}
         </button>
           <!-- a cor: #65a0f7 é legal também  -->
+
+        <!-- atalho para a área de cadastro: mesma escala de texto do "esqueceu a senha?"
+             (clamp menor da tela), com o "Registre-se" destacado em sky-200 e sublinhado
+             no hover, como os demais links do formulário.
+             distância acima: mt-[2%] -->
+        <p class="mt-[2%] text-center text-[clamp(0.45rem,0.9vw,0.7rem)] text-blue-100">
+          {noAccount}{' '}
+          <a
+            href={registerHref}
+            class="font-semibold text-sky-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/50"
+            >{registerNow}</a
+          >
+        </p>
       </form>
     </div>
   </div>

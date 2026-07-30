@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import LoginSection from '../components/sections/LoginSection.astro';
+import { ROUTES } from '../i18n/routes';
 import { getTranslations } from '../i18n/utils';
 
 const t = getTranslations('en');
@@ -8,6 +9,11 @@ const t = getTranslations('en');
 
 <BaseLayout title={t.login.meta.title} description={t.login.meta.description} pageKey="login" showNavigation={false}>
   <LoginSection
+    backHref={ROUTES.home.en}
+    backLabel={t.login.back}
+    registerHref={ROUTES.register.en}
+    noAccount={t.login.form.noAccount}
+    registerNow={t.login.form.registerNow}
     heading={t.login.form.heading}
     usernameLabel={t.login.form.usernameLabel}
     usernamePlaceholder={t.login.form.usernamePlaceholder}

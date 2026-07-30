@@ -1,0 +1,158 @@
+---
+import fundoLogin from '../../assets/images/fundo_login.png';
+import loginImage from '../../assets/images/login.png';
+import ilustracaoDecorativa from '../../assets/images/ilustracao_decorativa.png';
+
+/**
+ * Área de cadastro: reaproveita exatamente o mesmo enquadramento da tela de
+ * login (mesmo fundo, mesmo cartão, mesma logo e ilustração, mesmo formulário
+ * sobreposto na metade azul), trocando apenas os campos e os textos. Qualquer
+ * ajuste de posicionamento feito aqui deve ser espelhado em LoginSection.astro
+ * para que as duas telas continuem idênticas.
+ */
+interface Props {
+  // destino e rótulo do botão de voltar (canto superior esquerdo), no idioma da página.
+  backHref: string;
+  backLabel: string;
+  // destino e textos do atalho para o login, logo abaixo do botão.
+  loginHref: string;
+  haveAccount: string;
+  signIn: string;
+  heading: string;
+  nameLabel: string;
+  namePlaceholder: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  passwordLabel: string;
+  passwordPlaceholder: string;
+  submit: string;
+}
+
+const {
+  backHref,
+  backLabel,
+  loginHref,
+  haveAccount,
+  signIn,
+  heading,
+  nameLabel,
+  namePlaceholder,
+  emailLabel,
+  emailPlaceholder,
+  passwordLabel,
+  passwordPlaceholder,
+  submit,
+} = Astro.props;
+---
+
+<!-- diferente do login (que usa bg-cover e por isso corta as bordas do arquivo),
+     aqui o fundo é esticado para exatamente a área da tela com
+     background-size: 100% 100%: o gradiente inteiro e todos os balões ficam
+     visíveis, mais próximos do centro/do cartão, sem faixas vazias nas laterais.
+     O preço é que os balões acompanham a proporção da janela (ficam levemente
+     ovais em telas muito largas ou muito altas). A cor navy embaixo cobre o
+     instante anterior ao carregamento da imagem. -->
+<main
+  class="fixed inset-0 flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-inovisao-navy bg-center bg-no-repeat"
+  style={`background-image: url('${fundoLogin.src}'); background-size: 100% 100%;`}
+>
+  <!-- botão de voltar: idêntico ao da tela de login (mesma posição e mesma
+       linguagem visual dos links do header). -->
+  <a
+    href={backHref}
+    class="group absolute left-6 top-6 z-40 inline-flex items-center gap-2 rounded-sm text-sm font-medium uppercase tracking-wide text-white/85 transition-colors duration-300 ease-out hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 md:left-10"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+      class="transition-transform duration-300 ease-out motion-safe:group-hover:-translate-x-1 motion-reduce:transition-none"
+    >
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7" />
+    </svg>
+    <span
+      class="relative inline-block pb-1 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-300 after:ease-out after:content-[''] group-hover:after:scale-x-100 group-focus-visible:after:scale-x-100 motion-reduce:after:transition-none"
+      >{backLabel}</span
+    >
+  </a>
+
+  <div class="relative w-[82vw] max-w-none max-h-[91vh] overflow-hidden rounded-[3rem]">
+    <img
+      src={loginImage.src}
+      alt=""
+      class="block h-auto w-full object-contain"
+    />
+
+    <img
+      src="/imagens/logo_inovisao.png"
+      alt=""
+      class="pointer-events-none absolute left-[1%] top-[1%] z-30 w-[20%] max-w-[200px] object-contain"
+    />
+
+    <!-- mesma ilustração do login, na mesma posição e no mesmo tamanho:
+         tamanho w-[55%]/max-w-[1000px], horizontal left-[1%], vertical top-[21%]. -->
+    <img
+      src={ilustracaoDecorativa.src}
+      alt=""
+      class="pointer-events-none absolute left-[1%] top-[21%] z-10 w-[55%] max-w-[1000px] object-contain"
+    />
+
+    <!-- formulário sobreposto na metade azul de 'login.png', igual ao do login.
+         Como aqui há um campo a mais, o espaçamento vertical é um pouco menor
+         (gap-y-[4%] contra gap-y-[6%]) para o bloco continuar cabendo no cartão. -->
+    <div class="absolute inset-y-0 right-[2%] z-20 flex w-[38%] items-center justify-center px-[4%]">
+      <form class="flex w-full max-w-xs flex-col gap-y-[4%] text-white">
+        <!-- título: mesmo tamanho e mesma distância abaixo do título da tela de login. -->
+        <h1 class="mb-[6%] text-[clamp(1.3rem,2.8vw,2.35rem)] font-semibold leading-none">{heading}</h1>
+
+        <div class="flex flex-col gap-y-1">
+          <label class="text-[clamp(0.5rem,1.1vw,0.85rem)] text-blue-100">{nameLabel}</label>
+          <input
+            type="text"
+            placeholder={namePlaceholder}
+            class="rounded-full border border-blue-400/30 bg-blue-950/70 px-[8%] py-[4%] text-[clamp(0.5rem,1vw,0.8rem)] text-white placeholder:text-blue-200/60 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-300/50"
+          />
+        </div>
+
+        <div class="flex flex-col gap-y-1">
+          <label class="text-[clamp(0.5rem,1.1vw,0.85rem)] text-blue-100">{emailLabel}</label>
+          <input
+            type="email"
+            placeholder={emailPlaceholder}
+            class="rounded-full border border-blue-400/30 bg-blue-950/70 px-[8%] py-[4%] text-[clamp(0.5rem,1vw,0.8rem)] text-white placeholder:text-blue-200/60 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-300/50"
+          />
+        </div>
+
+        <div class="flex flex-col gap-y-1">
+          <label class="text-[clamp(0.5rem,1.1vw,0.85rem)] text-blue-100">{passwordLabel}</label>
+          <input
+            type="password"
+            placeholder={passwordPlaceholder}
+            class="rounded-full border border-blue-400/30 bg-blue-950/70 px-[8%] py-[4%] text-[clamp(0.5rem,1vw,0.8rem)] text-white placeholder:text-blue-200/60 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-300/50"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="mt-[4%] rounded-full bg-[#FEB13F] py-[4%] text-[clamp(0.55rem,1.1vw,0.85rem)] font-semibold text-white hover:bg-[#FEB13F]"
+        >
+          {submit}
+        </button>
+
+        <!-- caminho inverso do atalho que traz o usuário do login para cá. -->
+        <p class="mt-[2%] text-center text-[clamp(0.45rem,0.9vw,0.7rem)] text-blue-100">
+          {haveAccount}{' '}
+          <a
+            href={loginHref}
+            class="font-semibold text-sky-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300/50"
+            >{signIn}</a
+          >
+        </p>
+      </form>
+    </div>
+  </div>
+</main>

@@ -28,14 +28,37 @@ export interface Translations {
     meta: { title: string; description: string };
     heading: string;
     paragraph: string;
+    // Filtros por categoria (ver PersonCategory em data/people.ts).
+    filters: { all: string; researchers: string; scholars: string; collaborators: string };
+    grid: {
+      // Nome acessível do cartão: "%s" é substituído pelo nome do integrante.
+      openDetails: string;
+      empty: string;
+    };
+    // Painel animado que abre ao clicar em um integrante.
+    details: { close: string; areaLabel: string; aboutLabel: string; email: string; lattes: string };
+    cta: { heading: string; paragraph: string; action: string };
   };
+  // Mesma estrutura (e mesmo layout) da página de Integrantes, com as categorias próprias de projetos.
   projects: {
     meta: { title: string; description: string };
     heading: string;
     paragraph: string;
+    // Filtros por categoria (ver ProjectCategory em data/projects.ts).
+    filters: { all: string; computerVision: string; pibic: string; appliedResearch: string; extension: string };
+    grid: {
+      // Nome acessível do cartão: "%s" é substituído pelo título do projeto.
+      openDetails: string;
+      empty: string;
+    };
+    details: { close: string; aboutLabel: string; highlightsLabel: string; link: string };
+    cta: { heading: string; paragraph: string; action: string };
   };
   login: {
     meta: { title: string; description: string };
+    // Botão de voltar (canto superior esquerdo): a página de login não tem a
+    // barra de navegação, então este é o único caminho de volta para o site.
+    back: string;
     form: {
       heading: string;
       usernameLabel: string;
@@ -47,6 +70,24 @@ export interface Translations {
       noAccount: string;
       registerNow: string;
       terms: string;
+    };
+  };
+  // Cadastro: mesma estrutura (e mesmo layout visual) da página de login.
+  register: {
+    meta: { title: string; description: string };
+    back: string;
+    form: {
+      heading: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      emailLabel: string;
+      emailPlaceholder: string;
+      passwordLabel: string;
+      passwordPlaceholder: string;
+      submit: string;
+      // Caminho inverso do par login/cadastro: leva de volta ao login.
+      haveAccount: string;
+      signIn: string;
     };
   };
 }
@@ -92,7 +133,29 @@ export const translations: Record<Locale, Translations> = {
         description: 'Meet the researchers, professors, and students of the Inovisão laboratory.',
       },
       heading: 'People',
-      paragraph: "This page is under construction. You will soon find Inovisão's researchers and members here.",
+      paragraph: 'Meet the researchers, scholarship holders, and collaborators of the Computer Vision Laboratory.',
+      filters: {
+        all: 'All',
+        researchers: 'Researchers',
+        scholars: 'Scholarship holders',
+        collaborators: 'Collaborators',
+      },
+      grid: {
+        openDetails: 'See details about %s',
+        empty: 'No members in this category yet.',
+      },
+      details: {
+        close: 'Close details',
+        areaLabel: 'Area of expertise',
+        aboutLabel: 'About',
+        email: 'E-mail',
+        lattes: 'Lattes CV',
+      },
+      cta: {
+        heading: 'Want to be part of Inovisão?',
+        paragraph: 'We are always looking for people passionate about research and technology.',
+        action: 'Learn more',
+      },
     },
     projects: {
       meta: {
@@ -100,13 +163,37 @@ export const translations: Record<Locale, Translations> = {
         description: 'Explore the research projects developed at the Inovisão laboratory.',
       },
       heading: 'Projects',
-      paragraph: "This page is under construction. You will soon find Inovisão's research projects here.",
+      paragraph:
+        'Explore the main research, computer vision, and PIBIC projects of the Computer Vision Laboratory.',
+      filters: {
+        all: 'All',
+        computerVision: 'Computer Vision',
+        pibic: 'PIBIC Papers',
+        appliedResearch: 'Applied Research',
+        extension: 'Extension',
+      },
+      grid: {
+        openDetails: 'See details about %s',
+        empty: 'No projects in this category yet.',
+      },
+      details: {
+        close: 'Close details',
+        aboutLabel: 'About the project',
+        highlightsLabel: 'Highlights',
+        link: 'Visit the project',
+      },
+      cta: {
+        heading: 'Want to collaborate on an Inovisão project?',
+        paragraph: 'We are always open to new ideas, partnerships, and research initiatives.',
+        action: 'Learn more',
+      },
     },
     login: {
       meta: {
         title: 'Inovisão — Login',
         description: 'Login to the Inovisão members area.',
       },
+      back: 'Back',
       form: {
         heading: 'Login',
         usernameLabel: 'Username',
@@ -118,6 +205,25 @@ export const translations: Record<Locale, Translations> = {
         noAccount: "Don't have an account?",
         registerNow: 'Register Now',
         terms: 'Terms & Services',
+      },
+    },
+    register: {
+      meta: {
+        title: 'Inovisão — Register',
+        description: 'Create an account to access the Inovisão members area.',
+      },
+      back: 'Back',
+      form: {
+        heading: 'Register',
+        nameLabel: 'Full name',
+        namePlaceholder: 'Enter your full name',
+        emailLabel: 'E-mail',
+        emailPlaceholder: 'Enter your e-mail',
+        passwordLabel: 'Password',
+        passwordPlaceholder: 'Create a password',
+        submit: 'Create account',
+        haveAccount: 'Already have an account?',
+        signIn: 'Sign in',
       },
     },
   },
@@ -158,7 +264,29 @@ export const translations: Record<Locale, Translations> = {
         description: 'Conheça os pesquisadores, professores e estudantes do laboratório Inovisão.',
       },
       heading: 'Integrantes',
-      paragraph: 'Esta página está em construção. Em breve você encontrará aqui os pesquisadores e integrantes do Inovisão.',
+      paragraph: 'Conheça os pesquisadores, bolsistas e colaboradores do Laboratório de Visão Computacional.',
+      filters: {
+        all: 'Todos',
+        researchers: 'Pesquisadores',
+        scholars: 'Bolsistas',
+        collaborators: 'Colaboradores',
+      },
+      grid: {
+        openDetails: 'Ver detalhes de %s',
+        empty: 'Nenhum integrante nesta categoria por enquanto.',
+      },
+      details: {
+        close: 'Fechar detalhes',
+        areaLabel: 'Área de atuação',
+        aboutLabel: 'Sobre',
+        email: 'E-mail',
+        lattes: 'Currículo Lattes',
+      },
+      cta: {
+        heading: 'Quer fazer parte do Inovisão?',
+        paragraph: 'Estamos sempre em busca de pessoas apaixonadas por pesquisa e tecnologia.',
+        action: 'Saiba mais',
+      },
     },
     projects: {
       meta: {
@@ -166,13 +294,37 @@ export const translations: Record<Locale, Translations> = {
         description: 'Conheça os projetos de pesquisa desenvolvidos no laboratório Inovisão.',
       },
       heading: 'Projetos',
-      paragraph: 'Esta página está em construção. Em breve você encontrará aqui os projetos de pesquisa do Inovisão.',
+      paragraph:
+        'Conheça os principais projetos de pesquisa, visão computacional e artigos PIBIC do Laboratório de Visão Computacional.',
+      filters: {
+        all: 'Todos',
+        computerVision: 'Visão Computacional',
+        pibic: 'Artigos PIBIC',
+        appliedResearch: 'Pesquisa Aplicada',
+        extension: 'Extensão',
+      },
+      grid: {
+        openDetails: 'Ver detalhes de %s',
+        empty: 'Nenhum projeto nesta categoria por enquanto.',
+      },
+      details: {
+        close: 'Fechar detalhes',
+        aboutLabel: 'Sobre o projeto',
+        highlightsLabel: 'Destaques',
+        link: 'Acessar o projeto',
+      },
+      cta: {
+        heading: 'Quer colaborar com um projeto do Inovisão?',
+        paragraph: 'Estamos sempre abertos a novas ideias, parcerias e iniciativas de pesquisa.',
+        action: 'Saiba mais',
+      },
     },
     login: {
       meta: {
         title: 'Inovisão — Login',
         description: 'Faça login na área de integrantes do Inovisão.',
       },
+      back: 'Voltar',
       form: {
         heading: 'Login',
         usernameLabel: 'Usuário',
@@ -184,6 +336,25 @@ export const translations: Record<Locale, Translations> = {
         noAccount: 'Não possui uma conta?',
         registerNow: 'Cadastre-se',
         terms: 'Termos e Serviços',
+      },
+    },
+    register: {
+      meta: {
+        title: 'Inovisão — Cadastro',
+        description: 'Crie uma conta para acessar a área de integrantes do Inovisão.',
+      },
+      back: 'Voltar',
+      form: {
+        heading: 'Cadastro',
+        nameLabel: 'Nome completo',
+        namePlaceholder: 'Digite seu nome completo',
+        emailLabel: 'E-mail',
+        emailPlaceholder: 'Digite seu e-mail',
+        passwordLabel: 'Senha',
+        passwordPlaceholder: 'Crie uma senha',
+        submit: 'Criar conta',
+        haveAccount: 'Já possui uma conta?',
+        signIn: 'Entrar',
       },
     },
   },
