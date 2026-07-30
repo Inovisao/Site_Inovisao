@@ -16,8 +16,8 @@ interface NavigationProps {
 // usada apenas como estimativa inicial (SSR); o valor real vem de headerRef após montar.
 const FALLBACK_HEADER_HEIGHT = 80;
 
-// Caminhos públicos das bandeiras (ver public/imagens/languages). Cada uma
-// representa a ação de mudar PARA aquele idioma — nunca as duas aparecem juntas.
+// caminhos públicos das bandeiras (ver public/imagens/languages). Cada uma
+// representa a ação de mudar PARA aquele idioma, nunca as duas aparecem juntas.
 const BRAZIL_FLAG_SRC = '/imagens/languages/bandeira_brasil.png';
 const USA_FLAG_SRC = '/imagens/languages/bandeira_eua.png';
 
@@ -28,12 +28,12 @@ interface LanguageSwitchLinkProps {
 }
 
 /**
- * Botão de troca de idioma. É um link real (não onClick) apontando para a
+ * botão de troca de idioma,(é um link real (não onclick) apontando para a
  * página equivalente no outro idioma, para funcionar com reload, URL direta,
- * histórico do navegador e SEO. Exibe sempre a bandeira do idioma de destino.
- * Componente próprio (não interno a Navigation) para não ser recriado a cada
+ * histórico do navegador e SEO) exibe sempre a bandeira do idioma DE DESTINO
+ * componente próprio (não interno a navigation) para não ser recriado a cada
  * render, e para que as duas instâncias (desktop e mobile) usem exatamente o
- * mesmo tamanho de imagem e contêiner, evitando qualquer diferença visual.
+ * mesmo tamanho de imagem e contêiner, para evitar qualquer diferença visual.
  */
 function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitchLinkProps) {
   const t = getTranslations(locale);
@@ -51,7 +51,7 @@ function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitch
         transparent ? 'focus-visible:ring-white/70' : 'focus-visible:ring-inovisao-navy/50'
       }`}
     >
-      {/* Decorativa: o nome acessível já vem do aria-label do link. */}
+      {/* decorativa: o nome acessível já vem do aria-label do link. */}
       <img src={flagSrc} alt="" aria-hidden="true" className="h-6 w-6 flex-shrink-0 object-contain" />
     </a>
   );
@@ -63,11 +63,11 @@ interface MoreMenuProps {
 }
 
 /**
- * Menu adicional (ícone de três linhas), independente do menu principal e do
+ * menu adicional (ícone de três linhas), independente do menu principal e do
  * menu mobile: dropdown próprio, com estado próprio, ancorado ao botão.
- * Fecha ao pressionar Escape, ao clicar fora, em um item, ou clicando
- * novamente no botão. Componente próprio (como LanguageSwitchLink) para não
- * ser recriado a cada render de Navigation.
+ * fecha ao pressionar esc, ao clicar fora, em um item, ou clicando
+ * de novo no botão. Componente próprio (como LanguageSwitchLink) para não
+ * ser recriado a cada render de navigation.
  */
 function MoreMenu({ locale, transparent }: MoreMenuProps) {
   const t = getTranslations(locale);
@@ -77,7 +77,7 @@ function MoreMenu({ locale, transparent }: MoreMenuProps) {
   const panelId = useId();
   const shouldReduceMotion = useReducedMotion();
 
-  // Fecha ao clicar fora do botão/painel ou ao pressionar Escape.
+  // fecha ao clicar fora do botão/painel ou ao pressionar esc.
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -108,16 +108,16 @@ function MoreMenu({ locale, transparent }: MoreMenuProps) {
           transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
         }`}
       >
-        {/* Fechado: três linhas horizontais fixas, alinhadas à direita, mesma espessura
-            (3px), border-radius e opacidade — só o comprimento varia. Aberto: seta para
-            baixo (SVG), sem animação de transformação entre os dois estados. currentColor
+        {/* fechado: três linhas horizontais fixas, alinhadas à direita, mesma espessura
+            (3px), border-radius e opacidade, só o comprimento que varia. Aberto: seta para
+            baixo (SVG), sem animação de transformação entre os dois estados AINDA! currentColor
             acompanha a cor do botão (branco/azul) nos dois casos. */}
         {open ? (
           <svg
-            // Tamanho da seta do menu dropdown: mude os números de width/height abaixo
-            // (mantendo a mesma proporção, ~34:22) — maior aumenta a seta, menor diminui.
-            // A espessura do traço NÃO muda junto: o strokeWidth abaixo é fixo em px de
-            // tela por causa do vector-effect="non-scaling-stroke" no <path>.
+            // tamanho da seta do menu dropdown: mude os números de width/height abaixo,
+            // maior aumenta a seta, menor diminui (mantenha a mesma proporção, ~34:22).
+            // a espessura do traço NÃO muda junto: "o strokeWidth abaixo é fixo em px de
+            // tela por causa do vector-effect="non-scaling-stroke" no <path>."
             width="30"
             height="19"
             viewBox="0 0 34 22"
@@ -149,7 +149,7 @@ function MoreMenu({ locale, transparent }: MoreMenuProps) {
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: shouldReduceMotion ? 0.15 : 0.2, ease: 'easeOut' }}
-            // Painel sempre sólido (independente do estado do header), ancorado à direita do
+            // painel sempre sólido (independente do estado do header), ancorado à direita do
             // botão: fica contido na largura da viewport, sem causar rolagem horizontal.
             className="absolute right-0 top-full z-40 mt-2 w-56 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-lg border border-slate-900/10 bg-white py-2 shadow-lg"
           >
@@ -177,12 +177,12 @@ function MoreMenu({ locale, transparent }: MoreMenuProps) {
 /**
  * cabeçalho fixo único da aplicação.
  *
- * em páginas com hero, observa uma sentinela posicionada no final do hero
+ * " em páginas com hero, observa uma sentinela posicionada no final do hero
  * (ver HeroSection.astro) com IntersectionObserver: enquanto o hero ainda
  * estiver atrás do header, a navegação fica transparente; assim que o hero
  * sai de trás do header, ela passa a usar fundo branco. Em páginas sem hero,
  * permanece sempre no estado sólido. Também controla o menu mobile, único
- * ponto da navegação com estado de abrir/fechar.
+ * ponto da navegação com estado de abrir/fechar."
  */
 export default function Navigation({ currentPath, hasHero = false, locale }: NavigationProps) {
   const [isOverHero, setIsOverHero] = useState(hasHero);
@@ -192,7 +192,7 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
   const shouldReduceMotion = useReducedMotion();
   const t = getTranslations(locale);
   const navItems = getNavItems(locale);
-  // A Home do idioma atual (não sempre "/"), para o logo não trocar de idioma ao ser clicado.
+  // a home do idioma atual (não sempre "/"), para o logo não trocar de idioma ao ser clicado.
   const homeHref = getEquivalentPath(currentPath, locale);
 
   useEffect(() => {
@@ -211,7 +211,7 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
     return () => observer.disconnect();
   }, [hasHero]);
 
-  // Fecha o menu mobile ao trocar de rota (evita painel "preso" aberto após navegar).
+  // fecha o menu mobile ao trocar de rota (evita painel "preso" aberto após navegar).
   useEffect(() => {
     setMobileOpen(false);
   }, [currentPath]);
@@ -227,7 +227,7 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
 
   const transparent = hasHero && isOverHero;
 
-  // Classes do link desktop: cor conforme estado da barra + página ativa, e o
+  // classes do link desktop: cor conforme estado da barra + página ativa, e o
   // sublinhado animado (pseudo-elemento ::after, via transform: scaleX() — não
   // anima width nem desloca o texto). Ativo para o item da rota atual;
   // hover/focus-visible acionam o mesmo sublinhado nos demais.
@@ -360,9 +360,9 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
           </AnimatePresence>
         </div>
 
-        {/* Menu adicional (CNPQ Directory, Datasets, Login): sempre visível, no desktop e no
-            mobile, como último elemento à direita — após a lista de idioma/links no desktop, e
-            após o botão do menu principal no mobile (que só mostra Home/People/Projects). */}
+        {/* menu hamburguer ( que contém CNPQ Directory, Datasets, Login): sempre visível, no desktop e no
+            mobile, como último elemento à direita, após a lista de idioma/links no desktop, e
+            após o botão do menu hamburguer no mobile (que só mostra Home/People/Projects). */}
         <MoreMenu locale={locale} transparent={transparent} />
       </nav>
     </header>

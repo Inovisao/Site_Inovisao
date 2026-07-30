@@ -34,6 +34,21 @@ export interface Translations {
     heading: string;
     paragraph: string;
   };
+  login: {
+    meta: { title: string; description: string };
+    form: {
+      heading: string;
+      usernameLabel: string;
+      usernamePlaceholder: string;
+      passwordLabel: string;
+      passwordPlaceholder: string;
+      forgotPassword: string;
+      submit: string;
+      noAccount: string;
+      registerNow: string;
+      terms: string;
+    };
+  };
 }
 
 // Dicionário central de textos do site. Para adicionar um idioma novo, inclua uma
@@ -87,6 +102,24 @@ export const translations: Record<Locale, Translations> = {
       heading: 'Projects',
       paragraph: "This page is under construction. You will soon find Inovisão's research projects here.",
     },
+    login: {
+      meta: {
+        title: 'Inovisão — Login',
+        description: 'Login to the Inovisão members area.',
+      },
+      form: {
+        heading: 'Login',
+        usernameLabel: 'Username',
+        usernamePlaceholder: 'Enter your username',
+        passwordLabel: 'Password',
+        passwordPlaceholder: 'Enter your password',
+        forgotPassword: 'Forgot password?',
+        submit: 'Continue',
+        noAccount: "Don't have an account?",
+        registerNow: 'Register Now',
+        terms: 'Terms & Services',
+      },
+    },
   },
 
   'pt-BR': {
@@ -134,6 +167,24 @@ export const translations: Record<Locale, Translations> = {
       },
       heading: 'Projetos',
       paragraph: 'Esta página está em construção. Em breve você encontrará aqui os projetos de pesquisa do Inovisão.',
+    },
+    login: {
+      meta: {
+        title: 'Inovisão — Login',
+        description: 'Faça login na área de integrantes do Inovisão.',
+      },
+      form: {
+        heading: 'Login',
+        usernameLabel: 'Usuário',
+        usernamePlaceholder: 'Digite seu usuário',
+        passwordLabel: 'Senha',
+        passwordPlaceholder: 'Digite sua senha',
+        forgotPassword: 'Esqueceu a senha?',
+        submit: 'Avançar',
+        noAccount: 'Não possui uma conta?',
+        registerNow: 'Cadastre-se',
+        terms: 'Termos e Serviços',
+      },
     },
   },
 };

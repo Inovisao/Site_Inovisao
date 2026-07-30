@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LoginSection from '../../components/sections/LoginSection.astro';
+import { getTranslations } from '../../i18n/utils';
+
+const t = getTranslations('pt-BR');
+---
+
+<BaseLayout title={t.login.meta.title} description={t.login.meta.description} pageKey="login" showNavigation={false}>
+  <LoginSection
+    heading={t.login.form.heading}
+    usernameLabel={t.login.form.usernameLabel}
+    usernamePlaceholder={t.login.form.usernamePlaceholder}
+    passwordLabel={t.login.form.passwordLabel}
+    passwordPlaceholder={t.login.form.passwordPlaceholder}
+    forgotPassword={t.login.form.forgotPassword}
+    submit={t.login.form.submit}
+    terms={t.login.form.terms}
+  />
+</BaseLayout>

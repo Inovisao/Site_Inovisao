@@ -1,0 +1,100 @@
+---
+import fundoLogin from '../../assets/images/fundo_login.png';
+import loginImage from '../../assets/images/login.png';
+import ilustracaoDecorativa from '../../assets/images/ilustracao_decorativa.png';
+
+interface Props {
+  heading: string;
+  usernameLabel: string;
+  usernamePlaceholder: string;
+  passwordLabel: string;
+  passwordPlaceholder: string;
+  forgotPassword: string;
+  submit: string;
+  terms: string;
+}
+
+const {
+  heading,
+  usernameLabel,
+  usernamePlaceholder,
+  passwordLabel,
+  passwordPlaceholder,
+  forgotPassword,
+  submit,
+  terms,
+} = Astro.props;
+---
+
+<main
+  class="fixed inset-0 flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-cover bg-center bg-no-repeat"
+  style={`background-image: url('${fundoLogin.src}');`}
+>
+  <div class="relative w-[82vw] max-w-none max-h-[91vh] overflow-hidden rounded-[3rem]">
+    <img
+      src={loginImage.src}
+      alt=""
+      class="block h-auto w-full object-contain"
+    />
+
+    <!-- tamanho da logo: w-[20%] e max-w-[200px] - aumente para ficar maior e diminua para menor -->
+    <!-- posição horizontal: left-[1%] - distância para a esquerda, aumente para ir mais para a direita e diminua para ir mais para a esquerda -->
+    <!-- posição vertical: top-[1%] - aumente para subir e diminua para descer -->
+    <img
+      src="/imagens/logo_inovisao.png"
+      alt=""
+      class="pointer-events-none absolute left-[1%] top-[1%] z-30 w-[20%] max-w-[200px] object-contain"
+    />
+
+    <!-- tamanho da ilustração: w-[55%] e max-w-[1000px] - aumente para ficar maior e diminua para menor -->
+    <!-- posição horizontal: left-[1%] - distância para a esquerda, aumente para ir mais para a direita e diminua para ir mais para a esquerda -->
+    <!-- posição vertical: top-[21%] - aumente para subir e diminua para descer -->
+    <img
+      src={ilustracaoDecorativa.src}
+      alt=""
+      class="pointer-events-none absolute left-[1%] top-[21%] z-10 w-[55%] max-w-[1000px] object-contain"
+    />
+
+    <!-- formulário sobreposto na metade azul de 'login.png' dentro do mesmo contêiner relative -->
+    <!-- largura do formulário: max-w-xs (linha do <form>) -->
+    <!-- tamanho do formulário: w-[38%]  -->
+    <!-- posição horizontal: right-[2%]  -->
+    <!-- posição vertical: items-center - centraliza, para subir/descer usar padding-top/padding-bottom ou translate-y -->
+    <!-- tamanho dos textos e campos: classes text-* e py-*/px-* dentro do <form> -->
+    <div class="absolute inset-y-0 right-[2%] z-20 flex w-[38%] items-center justify-center px-[4%]">
+      <form class="flex w-full max-w-xs flex-col gap-y-[6%] text-white">
+        <!-- título: tamanho em text-[clamp(...)] e peso em font-semibold
+             distância abaixo do título: mb-[8%] -->
+        <h1 class="mb-[8%] text-[clamp(1.6rem,3.6vw,3rem)] font-semibold leading-none">{heading}</h1>
+
+        <div class="flex flex-col gap-y-1">
+          <label class="text-[clamp(0.5rem,1.1vw,0.85rem)] text-blue-100">{usernameLabel}</label>
+          <input
+            type="text"
+            placeholder={usernamePlaceholder}
+            class="rounded-full border border-blue-400/30 bg-blue-950/70 px-[8%] py-[4%] text-[clamp(0.5rem,1vw,0.8rem)] text-white placeholder:text-blue-200/60 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-300/50"
+          />
+        </div>
+
+        <div class="flex flex-col gap-y-1">
+          <label class="text-[clamp(0.5rem,1.1vw,0.85rem)] text-blue-100">{passwordLabel}</label>
+          <input
+            type="password"
+            placeholder={passwordPlaceholder}
+            class="rounded-full border border-blue-400/30 bg-blue-950/70 px-[8%] py-[4%] text-[clamp(0.5rem,1vw,0.8rem)] text-white placeholder:text-blue-200/60 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-300/50"
+          />
+          <a href="#" class="self-end text-[clamp(0.45rem,0.9vw,0.7rem)] text-sky-200 hover:underline">{forgotPassword}</a>
+        </div>
+
+        <!-- botão mais para baixo: mt-[6%] -->
+        <button
+          type="button"
+          class="mt-[6%] rounded-full bg-[#FEB13F] py-[4%] text-[clamp(0.55rem,1.1vw,0.85rem)] font-semibold text-white hover:bg-[#FEB13F]"
+        >
+          {submit}
+        </button>
+          <!-- a cor: #65a0f7 é legal também  -->
+      </form>
+    </div>
+  </div>
+</main>
