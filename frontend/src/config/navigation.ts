@@ -7,8 +7,8 @@ export interface NavItem {
   href: string;
 }
 
-// Login não entra aqui: fica só no menu hambúrguer (moreMenu.ts), não no menu principal.
-const NAV_PAGE_KEYS: Exclude<PageKey, 'login'>[] = ['home', 'people', 'projects'];
+// Login não entra aqui: fica só no menu adicional como modal, não no menu principal.
+const NAV_PAGE_KEYS: PageKey[] = ['home', 'people', 'projects'];
 
 // Monta os itens do menu principal já traduzidos e apontando para as rotas do
 // idioma atual. Única fonte da lista de navegação — desktop e mobile a consomem.

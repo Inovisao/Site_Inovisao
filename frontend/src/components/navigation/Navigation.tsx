@@ -5,6 +5,7 @@ import { getMoreMenuItems } from '../../config/moreMenu';
 import type { Locale } from '../../i18n/config';
 import { getEquivalentPath } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
+import LoginModal from './LoginModal';
 
 interface NavigationProps {
   currentPath: string;
@@ -60,6 +61,7 @@ function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitch
 interface MoreMenuProps {
   locale: Locale;
   transparent: boolean;
+  onOpenLogin: () => void;
 }
 
 /**
@@ -69,7 +71,7 @@ interface MoreMenuProps {
  * de novo no botão. Componente próprio (como LanguageSwitchLink) para não
  * ser recriado a cada render de navigation.
  */
-function MoreMenu({ locale, transparent }: MoreMenuProps) {
+function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
   const t = getTranslations(locale);
   const items = getMoreMenuItems(locale);
   const [open, setOpen] = useState(false);
@@ -103,6 +105,7 @@ function MoreMenu({ locale, transparent }: MoreMenuProps) {
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={open ? t.navigation.moreMenu.closeLabel : t.navigation.moreMenu.openLabel}
+        data-login-focus-fallback
         onClick={() => setOpen((value) => !value)}
         className={`relative z-40 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
           transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
@@ -166,6 +169,20 @@ function MoreMenu({ locale, transparent }: MoreMenuProps) {
                   </a>
                 </li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenLogin();
+                  }}
+                  className="block w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors duration-150 ease-out hover:bg-slate-50 hover:text-inovisao-navy focus-visible:bg-slate-50 focus-visible:text-inovisao-navy focus-visible:outline-none"
+                >
+                  {t.navigation.moreMenu.login}
+                </button>
+              </li>
             </ul>
           </motion.div>
         )}
@@ -187,6 +204,7 @@ function MoreMenu({ locale, transparent }: MoreMenuProps) {
 export default function Navigation({ currentPath, hasHero = false, locale }: NavigationProps) {
   const [isOverHero, setIsOverHero] = useState(hasHero);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const panelId = useId();
   const shouldReduceMotion = useReducedMotion();
@@ -260,6 +278,7 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
   };
 
   return (
+    <>
     <header
       ref={headerRef}
       className={`fixed inset-x-0 top-0 z-30 flex h-20 items-center px-6 transition-colors duration-300 ease-out md:px-10 ${
@@ -363,8 +382,10 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
         {/* menu hamburguer ( que contém CNPQ Directory, Datasets, Login): sempre visível, no desktop e no
             mobile, como último elemento à direita, após a lista de idioma/links no desktop, e
             após o botão do menu hamburguer no mobile (que só mostra Home/People/Projects). */}
-        <MoreMenu locale={locale} transparent={transparent} />
+        <MoreMenu locale={locale} transparent={transparent} onOpenLogin={() => setLoginOpen(true)} />
       </nav>
     </header>
+    <AnimatePresence>{loginOpen && <LoginModal locale={locale} onClose={() => setLoginOpen(false)} />}</AnimatePresence>
+    </>
   );
 }
