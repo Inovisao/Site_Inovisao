@@ -31,3 +31,22 @@
   mask-size: contain;
   -webkit-mask-size: contain;
 }
+
+.nav-logotype {
+  background-color: currentColor;
+  /*
+   * usa a versão "_nav" do logotipo: é o mesmo desenho, recortado na borda da
+   * tinta (o arquivo original tem ~77% de canvas vazio) e já reamostrado em
+   * 450x97 — cerca de 3x o tamanho em que aparece na barra. Assim o navegador
+   * quase não precisa reduzir a máscara, que era a causa do serrilhado: reduzir
+   * 1076px de origem para ~150px na tela borrava/quebrava os traços finos.
+   */
+  mask-image: url("/imagens/logotipo_inovisao_nav.png");
+  -webkit-mask-image: url("/imagens/logotipo_inovisao_nav.png");
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+  mask-size: contain;
+  -webkit-mask-size: contain;
+}

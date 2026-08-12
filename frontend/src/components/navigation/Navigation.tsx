@@ -287,17 +287,14 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
     >
       <a
         href={homeHref}
-        className={`relative flex h-full translate-y-[-8px] flex-col items-center justify-center self-stretch rounded-sm text-lg leading-none font-semibold tracking-[0.2em] uppercase transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
+        aria-label="INOVISÃO"
+        className={`relative flex h-full items-center justify-center self-stretch rounded-sm transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
           transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
         }`}
       >
-        {/* self-stretch + h-full fazem este item ignorar o "items-center" do header (que só
-            afeta os demais filhos) e ocupar toda a altura da barra; justify-center centraliza
-            o bloco logo+texto como um todo. translate-y-[-6px] é o ajuste fino manual do bloco
-            completo: aumente o número (menos negativo/positivo) para descer, diminua (mais
-            negativo) para subir. -mb-3 mantém a mesma proximidade entre logo e texto de antes. */}
-        <span aria-hidden="true" className="logo-icon -mb-3 h-12 w-12 transition-colors duration-300 ease-out" />
-        INOVISÃO
+        {/* Logo: a caixa agora tem a proporção real do logotipo (~4.64:1), então basta
+            ajustar w-[150px] para o tamanho; a altura acompanha. translate-y positivo desce, negativo sobe. */}
+        <span aria-hidden="true" className="nav-logotype h-[33px] w-[135px] translate-y-[1px] transition-colors duration-300 ease-out" />
       </a>
 
       <nav aria-label={t.navigation.mainNavigationLabel} className="ml-auto flex items-center gap-2">
