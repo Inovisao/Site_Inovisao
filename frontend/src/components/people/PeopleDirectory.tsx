@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { PeopleCategory, PeopleTranslations } from '../../i18n/translations';
+import { memberAnchorId } from './memberAnchor';
 
 interface PeopleDirectoryProps {
   content: PeopleTranslations;
@@ -116,11 +117,17 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
               <motion.article
                 layout={!shouldReduceMotion}
                 key={member.name}
+                // Âncora do integrante: permite que outras páginas (ex.: a equipe
+                // de um projeto) apontem direto para ele. scroll-mt afasta do
+                // header fixo, e tabIndex -1 deixa o navegador levar o foco até
+                // aqui ao abrir o link, não só a rolagem.
+                id={memberAnchorId(member.name)}
+                tabIndex={-1}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
                 transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
-                className="group relative flex min-h-[164px] overflow-hidden rounded-xl border border-[#202863]/[0.09] bg-white p-3 shadow-[0_6px_20px_rgba(32,40,99,0.09)] transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_13px_30px_rgba(32,40,99,0.13)] sm:min-h-[182px]"
+                className="group relative flex min-h-[164px] scroll-mt-28 overflow-hidden rounded-xl border border-[#202863]/[0.09] bg-white p-3 shadow-[0_6px_20px_rgba(32,40,99,0.09)] transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_13px_30px_rgba(32,40,99,0.13)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2 sm:min-h-[182px]"
               >
                 <MemberPhoto member={member} portraitLabel={content.portraitLabel} />
 

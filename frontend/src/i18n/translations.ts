@@ -31,6 +31,59 @@ export interface PeopleTranslations {
   members: PeopleMember[];
 }
 
+export type ProjectCategory = 'computerVision' | 'pibicArticles' | 'appliedResearch' | 'extension';
+
+export interface ProjectItem {
+  title: string;
+  category: ProjectCategory;
+  // Resumo curto, exibido no cartão.
+  summary: string;
+  // Texto completo e pontos de destaque: aparecem só no painel de detalhes.
+  description: string;
+  highlights: string[];
+  // Integrantes que tocam o projeto, pelo nome SEM título ("Juliana Pereira").
+  // O painel casa esses nomes com a lista da página de Integrantes — por isso
+  // sem "Dr."/"Dra.", que mudam de idioma para idioma.
+  team: string[];
+  // Caminho público da capa (ex.: "/imagens/projetos/deteccao.jpg"). Vazio usa a
+  // capa provisória com o ícone da categoria, como em PeopleMember.image.
+  image: string;
+  imagePosition?: string;
+  status: 'current';
+}
+
+// Mesma estrutura da página de Integrantes (ver PeopleTranslations), com as categorias próprias de projetos.
+export interface ProjectsTranslations {
+  meta: { title: string; description: string };
+  heading: string;
+  paragraph: string;
+  directoryHeading: string;
+  filterLabel: string;
+  filters: Array<{ id: 'all' | ProjectCategory; label: string }>;
+  resultsLabel: string;
+  emptyState: string;
+  coverLabel: string;
+  // Painel animado que abre ao clicar em um cartão.
+  details: {
+    // Nome acessível do cartão: "{title}" é substituído pelo título do projeto.
+    openLabel: string;
+    close: string;
+    aboutLabel: string;
+    highlightsLabel: string;
+    // Equipe do projeto: cada nome leva à página de Integrantes.
+    teamLabel: string;
+    teamLinkLabel: string;
+    teamHref: string;
+  };
+  joinCallout: {
+    heading: string;
+    paragraph: string;
+    linkLabel: string;
+    href: string;
+  };
+  items: ProjectItem[];
+}
+
 export interface Translations {
   navigation: {
     home: string;
@@ -56,11 +109,7 @@ export interface Translations {
     about: { heading: string; paragraph: string };
   };
   people: PeopleTranslations;
-  projects: {
-    meta: { title: string; description: string };
-    heading: string;
-    paragraph: string;
-  };
+  projects: ProjectsTranslations;
   login: {
     meta: { title: string; description: string };
     form: {
@@ -204,7 +253,103 @@ export const translations: Record<Locale, Translations> = {
         description: 'Explore the research projects developed at the Inovisão laboratory.',
       },
       heading: 'Projects',
-      paragraph: "This page is under construction. You will soon find Inovisão's research projects here.",
+      paragraph:
+        "Explore INOVISÃO's main research, computer vision, and undergraduate research (PIBIC) projects.",
+      directoryHeading: 'Projects directory',
+      filterLabel: 'Filter projects by area',
+      filters: [
+        { id: 'all', label: 'All' },
+        { id: 'computerVision', label: 'Computer Vision' },
+        { id: 'pibicArticles', label: 'PIBIC Articles' },
+        { id: 'appliedResearch', label: 'Applied Research' },
+        { id: 'extension', label: 'Extension' },
+      ],
+      resultsLabel: '{count} projects are displayed.',
+      emptyState: 'There are no projects in this category at the moment.',
+      coverLabel: 'Cover image of {title}',
+      details: {
+        openLabel: 'See details about {title}',
+        close: 'Close details',
+        aboutLabel: 'About the project',
+        highlightsLabel: 'Highlights',
+        teamLabel: 'Team',
+        teamLinkLabel: 'See {name} on the People page',
+        teamHref: '/people',
+      },
+      joinCallout: {
+        heading: 'Want to collaborate on an Inovisão project?',
+        paragraph: 'We are always open to new ideas, partnerships, and research initiatives.',
+        linkLabel: 'Learn more',
+        href: '/people',
+      },
+      items: [
+        {
+          title: 'Real-Time Object Detection',
+          category: 'computerVision',
+          summary: 'Models for identifying and tracking objects in images and videos.',
+          description:
+            'Development and evaluation of detection architectures able to run in real time over urban scenes, with an emphasis on tracking under occlusion and variable lighting.',
+          highlights: ['Detection and tracking in video', 'Inference on embedded hardware', 'Annotated urban scene datasets'],
+          team: ['Rafael Martins', 'Lucas Andrade', 'Bruno Oliveira'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Intelligent Image Segmentation',
+          category: 'appliedResearch',
+          summary: 'Studies with neural networks for the segmentation of scenes and visual structures.',
+          description:
+            'Semantic segmentation applied to aerial and terrestrial images, supporting the analysis of vegetation, crops, and land use.',
+          highlights: ['Segmentation of aerial imagery', 'Support for agricultural analysis', 'Comparison between network architectures'],
+          team: ['Juliana Pereira', 'Camila Souza'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Pattern Recognition',
+          category: 'computerVision',
+          summary: 'Classification and analysis of patterns supporting research and solutions.',
+          description:
+            'Classification techniques applied to biological and industrial data, from feature extraction to the validation of the resulting models.',
+          highlights: ['Automatic species classification', 'Feature extraction', 'Validation and error metrics'],
+          team: ['Juliana Pereira', 'Gabriel Alves'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'PIBIC Articles 2026',
+          category: 'pibicArticles',
+          summary: 'Scientific output with results, methodologies, and undergraduate research reports.',
+          description:
+            'Collection of articles and reports produced by the laboratory’s undergraduate research fellows, covering the methodology, experiments, and results of the cycle.',
+          highlights: ['Undergraduate research reports', 'Published articles', 'Documented methodologies'],
+          team: ['Rafael Martins', 'Camila Souza', 'Gabriel Alves'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: '3D Vision and Reconstruction',
+          category: 'appliedResearch',
+          summary: 'Projects on spatial perception, depth, and three-dimensional reconstruction.',
+          description:
+            'Reconstruction of environments from image sets and depth sensors, with applications in mapping and autonomous navigation.',
+          highlights: ['Reconstruction from point clouds', 'Depth estimation', 'Mapping of indoor environments'],
+          team: ['Lucas Andrade', 'Bruno Oliveira'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Deep Learning for Visual Analysis',
+          category: 'extension',
+          summary: 'Deep learning applications in research and innovation scenarios.',
+          description:
+            'Extension initiative that brings deep learning models to partner demands, turning laboratory research into applicable tools.',
+          highlights: ['Partnerships with external institutions', 'Training sessions and workshops', 'Prototypes for real-world demands'],
+          team: ['Rafael Martins', 'Mariana Costa'],
+          image: '',
+          status: 'current',
+        },
+      ],
     },
     login: {
       meta: {
@@ -347,7 +492,103 @@ export const translations: Record<Locale, Translations> = {
         description: 'Conheça os projetos de pesquisa desenvolvidos no laboratório Inovisão.',
       },
       heading: 'Projetos',
-      paragraph: 'Esta página está em construção. Em breve você encontrará aqui os projetos de pesquisa do Inovisão.',
+      paragraph:
+        'Conheça os principais projetos de pesquisa, visão computacional e artigos PIBIC do INOVISÃO.',
+      directoryHeading: 'Diretório de projetos',
+      filterLabel: 'Filtrar projetos por área',
+      filters: [
+        { id: 'all', label: 'Todos' },
+        { id: 'computerVision', label: 'Visão Computacional' },
+        { id: 'pibicArticles', label: 'Artigos PIBIC' },
+        { id: 'appliedResearch', label: 'Pesquisa Aplicada' },
+        { id: 'extension', label: 'Extensão' },
+      ],
+      resultsLabel: '{count} projetos são exibidos.',
+      emptyState: 'Não há projetos nesta categoria no momento.',
+      coverLabel: 'Imagem de capa de {title}',
+      details: {
+        openLabel: 'Ver detalhes de {title}',
+        close: 'Fechar detalhes',
+        aboutLabel: 'Sobre o projeto',
+        highlightsLabel: 'Destaques',
+        teamLabel: 'Equipe',
+        teamLinkLabel: 'Ver {name} na página de Integrantes',
+        teamHref: '/pt-br/integrantes',
+      },
+      joinCallout: {
+        heading: 'Quer colaborar com um projeto do Inovisão?',
+        paragraph: 'Estamos sempre abertos a novas ideias, parcerias e iniciativas de pesquisa.',
+        linkLabel: 'Saiba mais',
+        href: '/pt-br/integrantes',
+      },
+      items: [
+        {
+          title: 'Detecção de Objetos em Tempo Real',
+          category: 'computerVision',
+          summary: 'Modelos para identificação e rastreamento de objetos em imagens e vídeos.',
+          description:
+            'Desenvolvimento e avaliação de arquiteturas de detecção capazes de rodar em tempo real sobre cenas urbanas, com ênfase em rastreamento sob oclusão e iluminação variável.',
+          highlights: ['Detecção e rastreamento em vídeo', 'Inferência em hardware embarcado', 'Bases anotadas de cenas urbanas'],
+          team: ['Rafael Martins', 'Lucas Andrade', 'Bruno Oliveira'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Segmentação Inteligente de Imagens',
+          category: 'appliedResearch',
+          summary: 'Estudos com redes neurais para segmentação de cenas e estruturas visuais.',
+          description:
+            'Segmentação semântica aplicada a imagens aéreas e terrestres, apoiando a análise de vegetação, cultivos e uso do solo.',
+          highlights: ['Segmentação de imagens aéreas', 'Apoio à análise agrícola', 'Comparação entre arquiteturas de rede'],
+          team: ['Juliana Pereira', 'Camila Souza'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Reconhecimento de Padrões',
+          category: 'computerVision',
+          summary: 'Classificação e análise de padrões para apoio a pesquisas e soluções.',
+          description:
+            'Técnicas de classificação aplicadas a dados biológicos e industriais, da extração de características à validação dos modelos resultantes.',
+          highlights: ['Classificação automática de espécies', 'Extração de características', 'Validação e métricas de erro'],
+          team: ['Juliana Pereira', 'Gabriel Alves'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Artigos PIBIC 2026',
+          category: 'pibicArticles',
+          summary: 'Produção científica com resultados, metodologias e relatórios de iniciação científica.',
+          description:
+            'Conjunto de artigos e relatórios produzidos pelos bolsistas de iniciação científica do laboratório, cobrindo metodologia, experimentos e resultados do ciclo.',
+          highlights: ['Relatórios de iniciação científica', 'Artigos publicados', 'Metodologias documentadas'],
+          team: ['Rafael Martins', 'Camila Souza', 'Gabriel Alves'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Visão 3D e Reconstrução',
+          category: 'appliedResearch',
+          summary: 'Projetos com percepção espacial, profundidade e reconstrução tridimensional.',
+          description:
+            'Reconstrução de ambientes a partir de conjuntos de imagens e sensores de profundidade, com aplicações em mapeamento e navegação autônoma.',
+          highlights: ['Reconstrução por nuvem de pontos', 'Estimativa de profundidade', 'Mapeamento de ambientes internos'],
+          team: ['Lucas Andrade', 'Bruno Oliveira'],
+          image: '',
+          status: 'current',
+        },
+        {
+          title: 'Deep Learning para Análise Visual',
+          category: 'extension',
+          summary: 'Aplicações de aprendizado profundo em cenários de pesquisa e inovação.',
+          description:
+            'Iniciativa de extensão que leva modelos de aprendizado profundo a demandas de parceiros, transformando a pesquisa do laboratório em ferramentas aplicáveis.',
+          highlights: ['Parcerias com instituições externas', 'Capacitações e oficinas', 'Protótipos para demandas reais'],
+          team: ['Rafael Martins', 'Mariana Costa'],
+          image: '',
+          status: 'current',
+        },
+      ],
     },
     login: {
       meta: {
