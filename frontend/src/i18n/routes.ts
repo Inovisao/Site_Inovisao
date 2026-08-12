@@ -15,17 +15,19 @@ export const ROUTES: Record<PageKey, Record<Locale, string>> = {
 // Remove a barra final (exceto na raiz), para que "/projects" e "/projects/" sejam equivalentes.
 const normalizePath = (path: string): string => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);
 
+const LOCALIZED_ROUTE_ENTRIES = (Object.keys(ROUTES) as PageKey[])
+  .flatMap((key) => Object.values(ROUTES[key]).map((route) => ({ key, route: normalizePath(route) })))
+  .sort((a, b) => b.route.length - a.route.length);
+
 // Identifica a qual página uma URL pertence, comparando com as rotas conhecidas
 // nos dois idiomas. Também aceita páginas internas (ex.: "/projects/foo"), para
 // que a troca de idioma tenha um destino razoável mesmo em rotas ainda não mapeadas.
 const findPageKey = (pathname: string): PageKey | undefined => {
   const normalized = normalizePath(pathname);
-  return (Object.keys(ROUTES) as PageKey[]).find((key) =>
-    (Object.values(ROUTES[key]) as string[]).some((route) => {
-      const normalizedRoute = normalizePath(route);
-      return normalized === normalizedRoute || normalized.startsWith(`${normalizedRoute}/`);
-    }),
-  );
+  const exactMatch = LOCALIZED_ROUTE_ENTRIES.find(({ route }) => normalized === route);
+  if (exactMatch) return exactMatch.key;
+
+  return LOCALIZED_ROUTE_ENTRIES.find(({ route }) => route !== '/' && normalized.startsWith(`${route}/`))?.key;
 };
 
 /**

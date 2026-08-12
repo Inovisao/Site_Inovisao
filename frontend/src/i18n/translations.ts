@@ -119,7 +119,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Meet the researchers, professors, and students of the Inovisão laboratory.',
       },
       heading: 'People',
-      paragraph: "Meet INOVISÃO's researchers, scholarship holders, volunteers, and collaborators.",
+      paragraph: "Meet Inovisão's researchers, scholarship holders, volunteers, and collaborators.",
       directoryHeading: 'People directory',
       filterLabel: 'Filter people by role',
       filters: [
@@ -262,7 +262,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Conheça os pesquisadores, professores e estudantes do laboratório Inovisão.',
       },
       heading: 'Integrantes',
-      paragraph: 'Conheça os pesquisadores, bolsistas, voluntários e colaboradores do INOVISÃO.',
+      paragraph: 'Conheça os pesquisadores, bolsistas, voluntários e colaboradores do Inovisão.',
       directoryHeading: 'Diretório de integrantes',
       filterLabel: 'Filtrar integrantes por função',
       filters: [

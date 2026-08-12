@@ -142,7 +142,6 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
 
         <div className="mx-auto mt-8 flex max-w-[850px] items-center gap-4 rounded-xl border border-[#202863]/10 bg-[#f8faff] px-5 py-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)]">
           <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
-            <span className="absolute -left-2 h-10 w-10 rounded-full bg-[#2f6be6]/10"></span>
             <svg viewBox="0 0 24 24" className="relative h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.8">
               <circle cx="8" cy="9" r="3" />
               <circle cx="16" cy="9" r="3" />

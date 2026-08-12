@@ -32,6 +32,38 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
+    <script is:inline>
+      (() => {
+        const key = 'inovisao:language-switch-scroll';
+        const maxAge = 10000;
+        const normalizePath = (path) => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);
+
+        try {
+          const rawState = sessionStorage.getItem(key);
+          if (!rawState) return;
+
+          const state = JSON.parse(rawState);
+          const isFresh = typeof state.createdAt === 'number' && Date.now() - state.createdAt < maxAge;
+          const isCurrentTarget = normalizePath(state.targetPath || '') === normalizePath(window.location.pathname);
+          const hasScrollY = typeof state.scrollY === 'number';
+
+          if (!isFresh || !isCurrentTarget || !hasScrollY) {
+            sessionStorage.removeItem(key);
+            return;
+          }
+
+          document.documentElement.dataset.languageScrollRestoring = 'true';
+          document.documentElement.style.visibility = 'hidden';
+
+          if ('scrollRestoration' in history) {
+            window.__inovisaoPreviousScrollRestoration = history.scrollRestoration;
+            history.scrollRestoration = 'manual';
+          }
+        } catch {
+          sessionStorage.removeItem(key);
+        }
+      })();
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <!-- Versões alternativas de idioma para SEO: cada página aponta para sua equivalente em inglês e em português. -->
@@ -43,5 +75,39 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
   <body class="bg-white text-slate-900">
     <Navigation client:load currentPath={currentPath} hasHero={hasHero} locale={locale} />
     <slot />
+    <script is:inline>
+      (() => {
+        const key = 'inovisao:language-switch-scroll';
+        const restoreVisibility = () => {
+          delete document.documentElement.dataset.languageScrollRestoring;
+          document.documentElement.style.visibility = '';
+        };
+
+        if (document.documentElement.dataset.languageScrollRestoring !== 'true') return;
+
+        try {
+          const rawState = sessionStorage.getItem(key);
+          sessionStorage.removeItem(key);
+
+          if (!rawState) {
+            restoreVisibility();
+            return;
+          }
+
+          const state = JSON.parse(rawState);
+          const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo({ top: Math.min(state.scrollY, maxScrollY), left: 0, behavior: 'auto' });
+        } catch {
+          sessionStorage.removeItem(key);
+        } finally {
+          if ('scrollRestoration' in history && window.__inovisaoPreviousScrollRestoration) {
+            history.scrollRestoration = window.__inovisaoPreviousScrollRestoration;
+            delete window.__inovisaoPreviousScrollRestoration;
+          }
+
+          restoreVisibility();
+        }
+      })();
+    </script>
   </body>
 </html>
