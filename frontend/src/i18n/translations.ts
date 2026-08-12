@@ -1,5 +1,36 @@
 import type { Locale } from './config';
 
+export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers' | 'scholarshipHolders' | 'collaborators';
+
+export interface PeopleMember {
+  name: string;
+  role: string;
+  category: PeopleCategory;
+  researchArea: string;
+  image: string;
+  imagePosition?: string;
+  status: 'current';
+}
+
+export interface PeopleTranslations {
+  meta: { title: string; description: string };
+  heading: string;
+  paragraph: string;
+  directoryHeading: string;
+  filterLabel: string;
+  filters: Array<{ id: 'all' | PeopleCategory; label: string }>;
+  resultsLabel: string;
+  emptyState: string;
+  portraitLabel: string;
+  joinCallout: {
+    heading: string;
+    paragraph: string;
+    linkLabel: string;
+    href: string;
+  };
+  members: PeopleMember[];
+}
+
 export interface Translations {
   navigation: {
     home: string;
@@ -24,11 +55,7 @@ export interface Translations {
     hero: { label: string };
     about: { heading: string; paragraph: string };
   };
-  people: {
-    meta: { title: string; description: string };
-    heading: string;
-    paragraph: string;
-  };
+  people: PeopleTranslations;
   projects: {
     meta: { title: string; description: string };
     heading: string;
@@ -92,7 +119,84 @@ export const translations: Record<Locale, Translations> = {
         description: 'Meet the researchers, professors, and students of the Inovisão laboratory.',
       },
       heading: 'People',
-      paragraph: "This page is under construction. You will soon find Inovisão's researchers and members here.",
+      paragraph: "Meet INOVISÃO's researchers, scholarship holders, volunteers, and collaborators.",
+      directoryHeading: 'People directory',
+      filterLabel: 'Filter people by role',
+      filters: [
+        { id: 'all', label: 'All' },
+        { id: 'coordinator', label: 'Coordinator' },
+        { id: 'researchers', label: 'Researchers' },
+        { id: 'volunteers', label: 'Volunteers' },
+        { id: 'scholarshipHolders', label: 'Scholarship Holders' },
+        { id: 'collaborators', label: 'Collaborators' },
+      ],
+      resultsLabel: '{count} members are displayed.',
+      emptyState: 'There are no members in this category at the moment.',
+      portraitLabel: 'Portrait of {name}',
+      joinCallout: {
+        heading: 'Want to be part of Inovisão?',
+        paragraph: 'We are always looking for people passionate about research and technology.',
+        linkLabel: 'Learn more',
+        href: '/projects',
+      },
+      members: [
+        {
+          name: 'Prof. Dr. Rafael Martins',
+          role: 'Coordinator',
+          category: 'coordinator',
+          researchArea: 'Computer Vision and Machine Learning',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Dr. Juliana Pereira',
+          role: 'Researcher',
+          category: 'researchers',
+          researchArea: 'Computer Vision and Pattern Recognition',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Dr. Lucas Andrade',
+          role: 'Researcher',
+          category: 'researchers',
+          researchArea: '3D Vision and Computational Perception',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Camila Souza',
+          role: "Master's Research Fellow",
+          category: 'scholarshipHolders',
+          researchArea: 'Image Segmentation and Deep Learning',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Bruno Oliveira',
+          role: 'Doctoral Research Fellow',
+          category: 'scholarshipHolders',
+          researchArea: 'Computer Vision and Deep Learning',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Mariana Costa',
+          role: 'Collaborating Software Developer',
+          category: 'collaborators',
+          researchArea: 'Software Engineering and Data Processing',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Gabriel Alves',
+          role: 'Research Volunteer',
+          category: 'volunteers',
+          researchArea: 'Applied Artificial Intelligence and Data Science',
+          image: '',
+          status: 'current',
+        },
+      ],
     },
     projects: {
       meta: {
@@ -158,7 +262,84 @@ export const translations: Record<Locale, Translations> = {
         description: 'Conheça os pesquisadores, professores e estudantes do laboratório Inovisão.',
       },
       heading: 'Integrantes',
-      paragraph: 'Esta página está em construção. Em breve você encontrará aqui os pesquisadores e integrantes do Inovisão.',
+      paragraph: 'Conheça os pesquisadores, bolsistas, voluntários e colaboradores do INOVISÃO.',
+      directoryHeading: 'Diretório de integrantes',
+      filterLabel: 'Filtrar integrantes por função',
+      filters: [
+        { id: 'all', label: 'Todos' },
+        { id: 'coordinator', label: 'Coordenador' },
+        { id: 'researchers', label: 'Pesquisadores' },
+        { id: 'volunteers', label: 'Voluntários' },
+        { id: 'scholarshipHolders', label: 'Bolsistas' },
+        { id: 'collaborators', label: 'Colaboradores' },
+      ],
+      resultsLabel: '{count} integrantes exibidos.',
+      emptyState: 'Não há integrantes nesta categoria no momento.',
+      portraitLabel: 'Retrato de {name}',
+      joinCallout: {
+        heading: 'Quer fazer parte do Inovisão?',
+        paragraph: 'Estamos sempre em busca de pessoas apaixonadas por pesquisa e tecnologia.',
+        linkLabel: 'Saiba mais',
+        href: '/pt-br/projetos',
+      },
+      members: [
+        {
+          name: 'Prof. Dr. Rafael Martins',
+          role: 'Coordenador',
+          category: 'coordinator',
+          researchArea: 'Visão Computacional e Aprendizado de Máquina',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Dra. Juliana Pereira',
+          role: 'Pesquisadora',
+          category: 'researchers',
+          researchArea: 'Visão Computacional e Reconhecimento de Padrões',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Dr. Lucas Andrade',
+          role: 'Pesquisador',
+          category: 'researchers',
+          researchArea: 'Visão 3D e Percepção Computacional',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Camila Souza',
+          role: 'Bolsista de Mestrado',
+          category: 'scholarshipHolders',
+          researchArea: 'Segmentação de Imagens e Aprendizado Profundo',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Bruno Oliveira',
+          role: 'Bolsista de Doutorado',
+          category: 'scholarshipHolders',
+          researchArea: 'Visão Computacional e Aprendizado Profundo',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Mariana Costa',
+          role: 'Desenvolvedora Colaboradora',
+          category: 'collaborators',
+          researchArea: 'Engenharia de Software e Processamento de Dados',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Gabriel Alves',
+          role: 'Voluntário de Pesquisa',
+          category: 'volunteers',
+          researchArea: 'Inteligência Artificial Aplicada e Ciência de Dados',
+          image: '',
+          status: 'current',
+        },
+      ],
     },
     projects: {
       meta: {

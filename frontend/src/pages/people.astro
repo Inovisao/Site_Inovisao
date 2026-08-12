@@ -1,11 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PlaceholderSection from '../components/sections/PlaceholderSection.astro';
+import PeopleSection from '../components/people/PeopleSection.astro';
 import { getTranslations } from '../i18n/utils';
 
 const t = getTranslations('en');
 ---
 
 <BaseLayout title={t.people.meta.title} description={t.people.meta.description} pageKey="people">
-  <PlaceholderSection heading={t.people.heading} paragraph={t.people.paragraph} />
+  <PeopleSection content={t.people} />
 </BaseLayout>

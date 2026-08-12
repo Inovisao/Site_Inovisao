@@ -1,0 +1,83 @@
+---
+import PeopleDirectory from './PeopleDirectory';
+import type { PeopleTranslations } from '../../i18n/translations';
+
+interface Props {
+  content: PeopleTranslations;
+}
+
+const { content } = Astro.props;
+---
+
+<main>
+  <section
+    class="relative isolate min-h-[318px] overflow-hidden border-b border-[#202863]/10 bg-white px-5 pt-[72px] sm:px-8"
+    aria-labelledby="people-title"
+  >
+    {/* lavagem de cor: azul-claro nas bordas, branco no centro, para o texto respirar */}
+    <div
+      class="pointer-events-none absolute inset-0"
+      aria-hidden="true"
+      style="background:
+        radial-gradient(58% 120% at 0% 22%, rgba(47, 107, 230, 0.10), transparent 68%),
+        radial-gradient(52% 118% at 100% 78%, rgba(47, 107, 230, 0.09), transparent 66%),
+        linear-gradient(180deg, #f7f9fd 0%, #ffffff 62%);"
+    >
+    </div>
+
+    {/* composição esquerda: bloco curvo + malha de pontos */}
+    <svg
+      class="pointer-events-none absolute -left-2 top-0 hidden h-full w-[420px] text-[#2f6be6] sm:block"
+      viewBox="0 0 420 320"
+      fill="none"
+      preserveAspectRatio="xMinYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="people-dot-grid" width="19" height="19" patternUnits="userSpaceOnUse">
+          <circle cx="2.6" cy="2.6" r="2.6" fill="currentColor" />
+        </pattern>
+      </defs>
+      <path
+        d="M-60 -40h300c0 84-46 128-112 166-58 33-86 92-78 194h-110z"
+        fill="#202863"
+        opacity="0.07"
+      />
+      <path d="M-60 -40h190c0 62-40 96-96 124-46 23-78 60-94 106z" fill="#2f6be6" opacity="0.06" />
+      <rect x="42" y="150" width="152" height="114" fill="url(#people-dot-grid)" opacity="0.22" />
+      <circle cx="228" cy="96" r="10" fill="currentColor" opacity="0.18" />
+      <circle cx="184" cy="286" r="7" fill="currentColor" opacity="0.16" />
+      <rect x="222" y="216" width="13" height="13" rx="2" fill="currentColor" opacity="0.16" />
+      <rect x="146" y="112" width="16" height="16" rx="2.5" stroke="currentColor" stroke-width="1.6" opacity="0.28" />
+    </svg>
+
+    {/* composição direita: símbolo do INOVISÃO em traço + acentos geométricos */}
+    <svg
+      class="pointer-events-none absolute right-0 top-0 hidden h-full w-[480px] text-[#2f6be6] lg:block"
+      viewBox="0 0 480 320"
+      fill="none"
+      preserveAspectRatio="xMaxYMid slice"
+      aria-hidden="true"
+    >
+      <circle cx="392" cy="66" r="13" fill="currentColor" opacity="0.16" />
+      <circle cx="452" cy="176" r="9" fill="currentColor" opacity="0.14" />
+      <circle cx="330" cy="266" r="6" fill="currentColor" opacity="0.18" />
+      <rect x="418" y="248" width="17" height="17" rx="2.5" fill="currentColor" opacity="0.14" />
+      <rect x="286" y="52" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.6" opacity="0.3" />
+      <rect x="466" y="104" width="10" height="10" rx="2" fill="currentColor" opacity="0.16" />
+    </svg>
+
+    {/* símbolo do INOVISÃO: usa o próprio desenho oficial como máscara, tingido no azul do hero */}
+    <span
+      class="logo-icon pointer-events-none absolute right-[2.5%] top-[calc(50%-14px)] hidden h-[190px] w-[380px] -translate-y-1/2 text-[#2f6be6] opacity-[0.22] lg:block"
+      aria-hidden="true"
+    ></span>
+
+    <div class="relative mx-auto flex max-w-3xl flex-col items-center py-[58px] text-center sm:py-[60px]">
+      <h1 id="people-title" class="text-4xl font-bold text-[#101d70] sm:text-5xl lg:text-[3.55rem]">{content.heading}</h1>
+      <p class="mt-5 max-w-[560px] text-[0.98rem] leading-relaxed text-[#2f426b] sm:text-lg">{content.paragraph}</p>
+    </div>
+  </section>
+
+  <PeopleDirectory client:load content={content} />
+</main>
