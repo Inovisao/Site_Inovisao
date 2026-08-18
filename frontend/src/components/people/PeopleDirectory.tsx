@@ -1,75 +1,21 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { PeopleCategory, PeopleTranslations } from '../../i18n/translations';
-import { memberAnchorId } from './memberAnchor';
+import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
+import PeopleMemberDetailsOverlay from './PeopleMemberDetailsOverlay';
+import { getPeoplePublicDetails, inferPeopleDetailsLocale, peopleDetailsLabels } from './peopleDetailsData';
 
 interface PeopleDirectoryProps {
   content: PeopleTranslations;
 }
 
-function MemberBadge({ category }: { category: PeopleCategory }) {
-  const isScholarshipHolder = category === 'scholarshipHolders';
-
-  return (
-    <span
-      className="absolute right-4 top-4 grid h-7 w-7 place-items-center rounded-full bg-[#2f6be6] text-white shadow-[0_6px_14px_rgba(47,107,230,0.24)] sm:h-8 sm:w-8"
-      aria-hidden="true"
-    >
-      {isScholarshipHolder ? (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="m3 9 9-5 9 5-9 5-9-5Z" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M7 12v4.5c2.85 1.9 7.15 1.9 10 0V12" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <circle cx="12" cy="8" r="3.25" />
-          <path strokeLinecap="round" d="M5.5 20v-1.25a6.5 6.5 0 0 1 13 0V20" />
-        </svg>
-      )}
-    </span>
-  );
-}
-
-function MemberPhoto({ member, portraitLabel }: { member: PeopleTranslations['members'][number]; portraitLabel: string }) {
-  const initials = member.name
-    .replace(/^(Prof\.|Dr\.|Dra\.)\s+/i, '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
-
-  return (
-    <div className="relative h-[138px] w-[130px] shrink-0 overflow-hidden rounded-xl bg-[#eef3ff] sm:h-[158px] sm:w-[158px]">
-      {member.image ? (
-        <img
-          src={member.image}
-          alt={portraitLabel.replace('{name}', member.name)}
-          className="h-full w-full object-cover"
-          style={{ objectPosition: member.imagePosition ?? 'center' }}
-          loading="lazy"
-          decoding="async"
-        />
-      ) : (
-        <div
-          role="img"
-          aria-label={portraitLabel.replace('{name}', member.name)}
-          className="grid h-full w-full place-items-center bg-[linear-gradient(145deg,rgba(32,40,99,0.06),rgba(47,107,230,0.16))]"
-        >
-          <span className="logo-icon absolute inset-x-5 top-5 h-12 text-[#202863] opacity-[0.12] sm:inset-x-8 sm:top-6" aria-hidden="true" />
-          <span className="relative grid h-16 w-16 place-items-center rounded-full border border-white/80 bg-white/70 text-lg font-bold text-[#202863] shadow-sm">
-            {initials}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
   const [selectedCategory, setSelectedCategory] = useState<PeopleCategory | 'all'>('all');
+  const [openedName, setOpenedName] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const detailsLocale = inferPeopleDetailsLocale(content.heading);
+  const detailsLabels = peopleDetailsLabels[detailsLocale];
 
   const members = useMemo(
     () =>
@@ -78,6 +24,19 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
         : content.members.filter((member) => member.category === selectedCategory),
     [content.members, selectedCategory],
   );
+
+  const openedMember = openedName ? (content.members.find((member) => member.name === openedName) ?? null) : null;
+  const openedDetails = openedMember ? getPeoplePublicDetails(openedMember, detailsLocale) : null;
+
+  const openDetails = (member: PeopleTranslations['members'][number]) => {
+    lastTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOpenedName(member.name);
+  };
+
+  const closeDetails = () => {
+    setOpenedName(null);
+    window.requestAnimationFrame(() => lastTriggerRef.current?.focus());
+  };
 
   return (
     <section className="bg-white px-5 pb-9 pt-7 sm:px-8 sm:pt-8 lg:pb-12" aria-labelledby="people-directory-heading">
@@ -111,36 +70,26 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
           {content.resultsLabel.replace('{count}', String(members.length))}
         </p>
 
-        <div className="mx-auto mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 xl:gap-x-8 xl:gap-y-6">
+        <div className="mx-auto mt-10 grid max-w-[1480px] grid-cols-[minmax(0,335px)] justify-center gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <AnimatePresence mode="popLayout" initial={false}>
             {members.map((member) => (
-              <motion.article
+              <motion.div
                 layout={!shouldReduceMotion}
                 key={member.name}
-                // Âncora do integrante: permite que outras páginas (ex.: a equipe
-                // de um projeto) apontem direto para ele. scroll-mt afasta do
-                // header fixo, e tabIndex -1 deixa o navegador levar o foco até
-                // aqui ao abrir o link, não só a rolagem.
-                id={memberAnchorId(member.name)}
-                tabIndex={-1}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
                 transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
-                className="group relative flex min-h-[164px] scroll-mt-28 overflow-hidden rounded-xl border border-[#202863]/[0.09] bg-white p-3 shadow-[0_6px_20px_rgba(32,40,99,0.09)] transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_13px_30px_rgba(32,40,99,0.13)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2 sm:min-h-[182px]"
               >
-                <MemberPhoto member={member} portraitLabel={content.portraitLabel} />
-
-                <div className="flex min-w-0 flex-1 flex-col justify-center px-4 py-2 pr-7 sm:px-6">
-                  <h3 className="text-[1.06rem] font-bold leading-snug text-[#101d70] sm:text-[1.18rem]">
-                    {member.name}
-                  </h3>
-                  <p className="mt-1 text-[0.95rem] font-semibold leading-snug text-[#1256d8]">{member.role}</p>
-                  <p className="mt-2 max-w-[240px] text-[0.92rem] leading-relaxed text-[#53617c]">{member.researchArea}</p>
-                </div>
-
-                <MemberBadge category={member.category} />
-              </motion.article>
+                <PeopleMemberCard
+                  member={member}
+                  portraitLabel={content.portraitLabel}
+                  layoutId={shouldReduceMotion ? undefined : peopleMemberCardLayoutId(member)}
+                  interactive
+                  openLabel={detailsLabels.openDetails.replace('{name}', member.name)}
+                  onOpen={() => openDetails(member)}
+                />
+              </motion.div>
             ))}
           </AnimatePresence>
         </div>
@@ -168,6 +117,15 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
           </a>
         </div>
       </div>
+
+      <PeopleMemberDetailsOverlay
+        member={openedMember}
+        details={openedDetails}
+        locale={detailsLocale}
+        portraitLabel={content.portraitLabel}
+        shouldReduceMotion={shouldReduceMotion}
+        onClose={closeDetails}
+      />
     </section>
   );
 }

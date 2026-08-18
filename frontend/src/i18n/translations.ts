@@ -1,6 +1,6 @@
 import type { Locale } from './config';
 
-export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers' | 'scholarshipHolders' | 'collaborators';
+export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers';
 
 export interface PeopleMember {
   name: string;
@@ -168,7 +168,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Meet the researchers, professors, and students of the Inovisão laboratory.',
       },
       heading: 'People',
-      paragraph: "Meet Inovisão's researchers, scholarship holders, volunteers, and collaborators.",
+      paragraph: "Meet Inovisão's coordinators, researchers, and volunteers.",
       directoryHeading: 'People directory',
       filterLabel: 'Filter people by role',
       filters: [
@@ -176,8 +176,6 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordinator' },
         { id: 'researchers', label: 'Researchers' },
         { id: 'volunteers', label: 'Volunteers' },
-        { id: 'scholarshipHolders', label: 'Scholarship Holders' },
-        { id: 'collaborators', label: 'Collaborators' },
       ],
       resultsLabel: '{count} members are displayed.',
       emptyState: 'There are no members in this category at the moment.',
@@ -199,7 +197,7 @@ export const translations: Record<Locale, Translations> = {
         },
         {
           name: 'Dr. Juliana Pereira',
-          role: 'Researcher',
+          role: 'Postdoctoral Researcher',
           category: 'researchers',
           researchArea: 'Computer Vision and Pattern Recognition',
           image: '',
@@ -207,7 +205,7 @@ export const translations: Record<Locale, Translations> = {
         },
         {
           name: 'Dr. Lucas Andrade',
-          role: 'Researcher',
+          role: 'Postdoctoral Researcher',
           category: 'researchers',
           researchArea: '3D Vision and Computational Perception',
           image: '',
@@ -215,31 +213,31 @@ export const translations: Record<Locale, Translations> = {
         },
         {
           name: 'Camila Souza',
-          role: "Master's Research Fellow",
-          category: 'scholarshipHolders',
+          role: 'PIBIC Researcher',
+          category: 'researchers',
           researchArea: 'Image Segmentation and Deep Learning',
           image: '',
           status: 'current',
         },
         {
           name: 'Bruno Oliveira',
-          role: 'Doctoral Research Fellow',
-          category: 'scholarshipHolders',
+          role: 'Doctoral Researcher',
+          category: 'researchers',
           researchArea: 'Computer Vision and Deep Learning',
           image: '',
           status: 'current',
         },
         {
           name: 'Mariana Costa',
-          role: 'Collaborating Software Developer',
-          category: 'collaborators',
+          role: 'PIBIC Researcher',
+          category: 'researchers',
           researchArea: 'Software Engineering and Data Processing',
           image: '',
           status: 'current',
         },
         {
           name: 'Gabriel Alves',
-          role: 'Research Volunteer',
+          role: 'Volunteer',
           category: 'volunteers',
           researchArea: 'Applied Artificial Intelligence and Data Science',
           image: '',
@@ -407,7 +405,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Conheça os pesquisadores, professores e estudantes do laboratório Inovisão.',
       },
       heading: 'Integrantes',
-      paragraph: 'Conheça os pesquisadores, bolsistas, voluntários e colaboradores do Inovisão.',
+      paragraph: 'Conheça os coordenadores, pesquisadores e voluntários do Inovisão.',
       directoryHeading: 'Diretório de integrantes',
       filterLabel: 'Filtrar integrantes por função',
       filters: [
@@ -415,8 +413,6 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordenador' },
         { id: 'researchers', label: 'Pesquisadores' },
         { id: 'volunteers', label: 'Voluntários' },
-        { id: 'scholarshipHolders', label: 'Bolsistas' },
-        { id: 'collaborators', label: 'Colaboradores' },
       ],
       resultsLabel: '{count} integrantes exibidos.',
       emptyState: 'Não há integrantes nesta categoria no momento.',
@@ -438,7 +434,7 @@ export const translations: Record<Locale, Translations> = {
         },
         {
           name: 'Dra. Juliana Pereira',
-          role: 'Pesquisadora',
+          role: 'Pesquisadora de Pós-Doutorado',
           category: 'researchers',
           researchArea: 'Visão Computacional e Reconhecimento de Padrões',
           image: '',
@@ -446,7 +442,7 @@ export const translations: Record<Locale, Translations> = {
         },
         {
           name: 'Dr. Lucas Andrade',
-          role: 'Pesquisador',
+          role: 'Pesquisador de Pós-Doutorado',
           category: 'researchers',
           researchArea: 'Visão 3D e Percepção Computacional',
           image: '',
@@ -454,31 +450,31 @@ export const translations: Record<Locale, Translations> = {
         },
         {
           name: 'Camila Souza',
-          role: 'Bolsista de Mestrado',
-          category: 'scholarshipHolders',
+          role: 'Pesquisadora de PIBIC',
+          category: 'researchers',
           researchArea: 'Segmentação de Imagens e Aprendizado Profundo',
           image: '',
           status: 'current',
         },
         {
           name: 'Bruno Oliveira',
-          role: 'Bolsista de Doutorado',
-          category: 'scholarshipHolders',
+          role: 'Pesquisador de Doutorado',
+          category: 'researchers',
           researchArea: 'Visão Computacional e Aprendizado Profundo',
           image: '',
           status: 'current',
         },
         {
           name: 'Mariana Costa',
-          role: 'Desenvolvedora Colaboradora',
-          category: 'collaborators',
+          role: 'Pesquisadora PIBIC',
+          category: 'researchers',
           researchArea: 'Engenharia de Software e Processamento de Dados',
           image: '',
           status: 'current',
         },
         {
           name: 'Gabriel Alves',
-          role: 'Voluntário de Pesquisa',
+          role: 'Voluntário',
           category: 'volunteers',
           researchArea: 'Inteligência Artificial Aplicada e Ciência de Dados',
           image: '',
