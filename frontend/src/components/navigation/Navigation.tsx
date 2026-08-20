@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { MouseEvent as ReactMouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { getNavItems, isActiveRoute } from '../../config/navigation';
 import { getMoreMenuItems } from '../../config/moreMenu';
@@ -22,13 +21,6 @@ const FALLBACK_HEADER_HEIGHT = 80;
 // representa a ação de mudar PARA aquele idioma, nunca as duas aparecem juntas.
 const BRAZIL_FLAG_SRC = '/imagens/languages/bandeira_brasil.png';
 const USA_FLAG_SRC = '/imagens/languages/bandeira_eua.png';
-const LANGUAGE_SCROLL_KEY = 'inovisao:language-switch-scroll';
-
-interface LanguageScrollState {
-  targetPath: string;
-  scrollY: number;
-  createdAt: number;
-}
 
 interface LanguageSwitchLinkProps {
   locale: Locale;
@@ -50,24 +42,11 @@ function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitch
   const targetPath = getEquivalentPath(currentPath, targetLocale);
   const flagSrc = targetLocale === 'pt-BR' ? BRAZIL_FLAG_SRC : USA_FLAG_SRC;
 
-  const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-    try {
-      sessionStorage.setItem(
-        LANGUAGE_SCROLL_KEY,
-        JSON.stringify({ targetPath, scrollY: window.scrollY, createdAt: Date.now() } satisfies LanguageScrollState),
-      );
-    } catch {
-      // Sem sessionStorage, a troca de idioma segue como um link normal.
-    }
-  };
-
   return (
     <a
       href={targetPath}
       hrefLang={targetLocale}
-      onClick={handleClick}
+      data-language-switch-link
       aria-label={t.navigation.languageSwitchLabel}
       title={t.navigation.languageSwitchLabel}
       className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-sm transition duration-300 ease-out hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 motion-safe:hover:scale-105 motion-reduce:transition-none ${
