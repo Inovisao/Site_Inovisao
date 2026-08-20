@@ -91,7 +91,7 @@ function MemberBadge({ role }: { role: string }) {
 
   return (
     <span
-      className="absolute -right-3 -top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-[#2f6be6] text-white shadow-[0_8px_18px_rgba(47,107,230,0.28)] sm:-right-4 sm:-top-4 sm:h-10 sm:w-10"
+      className="absolute -right-3 -top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-[#2f6be6] text-white shadow-[0_8px_18px_rgba(47,107,230,0.28)] motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/current-member:-translate-y-1 motion-safe:group-hover/current-member:scale-105 sm:-right-4 sm:-top-4 sm:h-10 sm:w-10"
       aria-hidden="true"
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={badgeStrokeWidth[kind]}>
@@ -117,7 +117,7 @@ function MemberPhoto({ member, portraitLabel }: { member: PeopleTranslations['me
         <img
           src={member.image}
           alt={portraitLabel.replace('{name}', member.name)}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover motion-safe:transition motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover/current-member:scale-[1.04]"
           style={{ objectPosition: member.imagePosition ?? 'center' }}
           loading="lazy"
           decoding="async"
@@ -126,10 +126,13 @@ function MemberPhoto({ member, portraitLabel }: { member: PeopleTranslations['me
         <div
           role="img"
           aria-label={portraitLabel.replace('{name}', member.name)}
-          className="grid h-full w-full place-items-center bg-[linear-gradient(145deg,rgba(32,40,99,0.06),rgba(47,107,230,0.16))]"
+          className="grid h-full w-full place-items-center bg-[linear-gradient(145deg,rgba(32,40,99,0.06),rgba(47,107,230,0.16))] motion-safe:transition motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover/current-member:contrast-[1.04]"
         >
-          <span className="logo-icon absolute inset-x-8 top-8 h-16 text-[#202863] opacity-[0.12]" aria-hidden="true" />
-          <span className="relative grid h-20 w-20 place-items-center rounded-full border border-white/80 bg-white/70 text-xl font-bold text-[#202863] shadow-sm">
+          <span
+            className="logo-icon absolute inset-x-8 top-8 h-16 text-[#202863] opacity-[0.12] motion-safe:transition motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover/current-member:opacity-[0.18]"
+            aria-hidden="true"
+          />
+          <span className="relative grid h-20 w-20 place-items-center rounded-full border border-white/80 bg-white/70 text-xl font-bold text-[#202863] shadow-sm motion-safe:transition motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover/current-member:scale-[1.04] motion-safe:group-hover/current-member:bg-white/85">
             {initials}
           </span>
         </div>
@@ -181,7 +184,11 @@ export default function PeopleMemberCard({
       aria-label={interactive ? openLabel : undefined}
       onClick={interactive ? onOpen : undefined}
       onKeyDown={handleKeyDown}
-      className={`group relative flex h-full scroll-mt-28 flex-col overflow-visible rounded-xl border border-[#202863]/[0.08] bg-white p-3 pb-5 shadow-[0_8px_22px_rgba(32,40,99,0.08)] transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(32,40,99,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2 ${interactive ? 'cursor-pointer' : ''} ${className}`}
+      className={`group relative flex h-full scroll-mt-28 flex-col overflow-visible rounded-xl border border-[#202863]/[0.08] bg-white p-3 pb-5 shadow-[0_8px_22px_rgba(32,40,99,0.08)] transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(32,40,99,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2 ${
+        interactive
+          ? 'group/current-member cursor-pointer will-change-transform motion-safe:duration-300 motion-safe:hover:-translate-y-2 motion-safe:hover:scale-[1.015] hover:border-[#2f6be6]/30 hover:bg-[#fbfcff] hover:shadow-[0_22px_48px_rgba(32,40,99,0.16),0_0_0_4px_rgba(47,107,230,0.045)] motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100'
+          : ''
+      } ${className}`}
     >
       <MemberPhoto member={member} portraitLabel={portraitLabel} />
 

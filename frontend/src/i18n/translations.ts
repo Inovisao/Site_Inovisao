@@ -12,6 +12,16 @@ export interface PeopleMember {
   status: 'current';
 }
 
+export interface FormerPeopleMember {
+  name: string;
+  image: string;
+  imagePosition?: string;
+  academicBackground: string;
+  startDate: string;
+  endDate: string;
+  status: 'former';
+}
+
 export interface PeopleTranslations {
   meta: { title: string; description: string };
   heading: string;
@@ -29,11 +39,14 @@ export interface PeopleTranslations {
     href: string;
   };
   members: PeopleMember[];
+  formerMembersHeading: string;
+  formerMembers: FormerPeopleMember[];
 }
 
 export type ProjectCategory = 'computerVision' | 'pibicArticles' | 'appliedResearch' | 'extension';
 
 export interface ProjectItem {
+  id: string;
   title: string;
   category: ProjectCategory;
   // Resumo curto, exibido no cartão.
@@ -243,6 +256,81 @@ export const translations: Record<Locale, Translations> = {
           image: '',
           status: 'current',
         },
+        {
+          name: 'Ana Beatriz Lima',
+          role: 'Doctoral Researcher',
+          category: 'researchers',
+          researchArea: 'Medical Image Analysis and Deep Learning',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Felipe Rocha',
+          role: 'PIBIC Researcher',
+          category: 'researchers',
+          researchArea: 'Visual Computing and Scientific Data',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Larissa Mendes',
+          role: 'Volunteer',
+          category: 'volunteers',
+          researchArea: 'Applied Computer Vision and Prototyping',
+          image: '',
+          status: 'current',
+        },
+      ],
+      formerMembersHeading: 'Former Members',
+      formerMembers: [
+        {
+          name: 'Eduardo Nunes',
+          image: '',
+          academicBackground: 'Bachelor in Computer Science',
+          startDate: 'Feb/2024',
+          endDate: 'Nov/2025',
+          status: 'former',
+        },
+        {
+          name: 'Helena Barros',
+          image: '',
+          academicBackground: 'Master in Computer Science',
+          startDate: 'Mar/2023',
+          endDate: 'Dec/2024',
+          status: 'former',
+        },
+        {
+          name: 'Thiago Ramos',
+          image: '',
+          academicBackground: 'PhD in Computer Engineering',
+          startDate: 'Aug/2022',
+          endDate: 'Jul/2025',
+          status: 'former',
+        },
+        {
+          name: 'Renata Freitas',
+          image: '',
+          academicBackground: 'Bachelor in Computer Science and PhD in Engineering',
+          startDate: 'Jan/2021',
+          endDate: 'Jun/2023',
+          status: 'former',
+        },
+        {
+          name: 'Marcelo Vieira',
+          image: '',
+          academicBackground: 'Postdoctoral Researcher in Systems Analysis and Development',
+          startDate: 'Apr/2020',
+          endDate: 'Feb/2022',
+          status: 'former',
+        },
+        {
+          name: 'Sofia Almeida',
+          image: '',
+          academicBackground: 'Master in Artificial Intelligence',
+          startDate: 'Sep/2021',
+          endDate: 'May/2024',
+          status: 'former',
+        },
       ],
     },
     projects: {
@@ -282,6 +370,7 @@ export const translations: Record<Locale, Translations> = {
       },
       items: [
         {
+          id: 'real-time-object-detection',
           title: 'Real-Time Object Detection',
           category: 'computerVision',
           summary: 'Models for identifying and tracking objects in images and videos.',
@@ -293,6 +382,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'intelligent-image-segmentation',
           title: 'Intelligent Image Segmentation',
           category: 'appliedResearch',
           summary: 'Studies with neural networks for the segmentation of scenes and visual structures.',
@@ -304,6 +394,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'pattern-recognition',
           title: 'Pattern Recognition',
           category: 'computerVision',
           summary: 'Classification and analysis of patterns supporting research and solutions.',
@@ -315,6 +406,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'pibic-articles-2026',
           title: 'PIBIC Articles 2026',
           category: 'pibicArticles',
           summary: 'Scientific output with results, methodologies, and undergraduate research reports.',
@@ -326,6 +418,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: '3d-vision-and-reconstruction',
           title: '3D Vision and Reconstruction',
           category: 'appliedResearch',
           summary: 'Projects on spatial perception, depth, and three-dimensional reconstruction.',
@@ -337,6 +430,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'deep-learning-for-visual-analysis',
           title: 'Deep Learning for Visual Analysis',
           category: 'extension',
           summary: 'Deep learning applications in research and innovation scenarios.',
@@ -480,6 +574,81 @@ export const translations: Record<Locale, Translations> = {
           image: '',
           status: 'current',
         },
+        {
+          name: 'Ana Beatriz Lima',
+          role: 'Pesquisadora de Doutorado',
+          category: 'researchers',
+          researchArea: 'Análise de Imagens Médicas e Aprendizado Profundo',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Felipe Rocha',
+          role: 'Pesquisador PIBIC',
+          category: 'researchers',
+          researchArea: 'Computação Visual e Dados Científicos',
+          image: '',
+          status: 'current',
+        },
+        {
+          name: 'Larissa Mendes',
+          role: 'Voluntária',
+          category: 'volunteers',
+          researchArea: 'Visão Computacional Aplicada e Prototipagem',
+          image: '',
+          status: 'current',
+        },
+      ],
+      formerMembersHeading: 'Membros Anteriores',
+      formerMembers: [
+        {
+          name: 'Eduardo Nunes',
+          image: '',
+          academicBackground: 'Bacharel em Ciência da Computação',
+          startDate: 'Fev/2024',
+          endDate: 'Nov/2025',
+          status: 'former',
+        },
+        {
+          name: 'Helena Barros',
+          image: '',
+          academicBackground: 'Mestre em Ciência da Computação',
+          startDate: 'Mar/2023',
+          endDate: 'Dez/2024',
+          status: 'former',
+        },
+        {
+          name: 'Thiago Ramos',
+          image: '',
+          academicBackground: 'Doutor em Engenharia da Computação',
+          startDate: 'Ago/2022',
+          endDate: 'Jul/2025',
+          status: 'former',
+        },
+        {
+          name: 'Renata Freitas',
+          image: '',
+          academicBackground: 'Bacharel em Ciência da Computação e Doutora em Engenharia',
+          startDate: 'Jan/2021',
+          endDate: 'Jun/2023',
+          status: 'former',
+        },
+        {
+          name: 'Marcelo Vieira',
+          image: '',
+          academicBackground: 'Pós-Doutorado em Análise e Desenvolvimento de Sistemas',
+          startDate: 'Abr/2020',
+          endDate: 'Fev/2022',
+          status: 'former',
+        },
+        {
+          name: 'Sofia Almeida',
+          image: '',
+          academicBackground: 'Mestre em Inteligência Artificial',
+          startDate: 'Set/2021',
+          endDate: 'Mai/2024',
+          status: 'former',
+        },
       ],
     },
     projects: {
@@ -519,6 +688,7 @@ export const translations: Record<Locale, Translations> = {
       },
       items: [
         {
+          id: 'real-time-object-detection',
           title: 'Detecção de Objetos em Tempo Real',
           category: 'computerVision',
           summary: 'Modelos para identificação e rastreamento de objetos em imagens e vídeos.',
@@ -530,6 +700,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'intelligent-image-segmentation',
           title: 'Segmentação Inteligente de Imagens',
           category: 'appliedResearch',
           summary: 'Estudos com redes neurais para segmentação de cenas e estruturas visuais.',
@@ -541,6 +712,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'pattern-recognition',
           title: 'Reconhecimento de Padrões',
           category: 'computerVision',
           summary: 'Classificação e análise de padrões para apoio a pesquisas e soluções.',
@@ -552,6 +724,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'pibic-articles-2026',
           title: 'Artigos PIBIC 2026',
           category: 'pibicArticles',
           summary: 'Produção científica com resultados, metodologias e relatórios de iniciação científica.',
@@ -563,6 +736,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: '3d-vision-and-reconstruction',
           title: 'Visão 3D e Reconstrução',
           category: 'appliedResearch',
           summary: 'Projetos com percepção espacial, profundidade e reconstrução tridimensional.',
@@ -574,6 +748,7 @@ export const translations: Record<Locale, Translations> = {
           status: 'current',
         },
         {
+          id: 'deep-learning-for-visual-analysis',
           title: 'Deep Learning para Análise Visual',
           category: 'extension',
           summary: 'Aplicações de aprendizado profundo em cenários de pesquisa e inovação.',

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import type { PeopleCategory, PeopleTranslations } from '../../i18n/translations';
+import FormerMembersSection from './FormerMembersSection';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
 import PeopleMemberDetailsOverlay from './PeopleMemberDetailsOverlay';
 import { getPeoplePublicDetails, inferPeopleDetailsLocale, peopleDetailsLabels } from './peopleDetailsData';
@@ -116,6 +117,12 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
             {content.joinCallout.linkLabel}
           </a>
         </div>
+
+        <FormerMembersSection
+          heading={content.formerMembersHeading}
+          members={content.formerMembers}
+          portraitLabel={content.portraitLabel}
+        />
       </div>
 
       <PeopleMemberDetailsOverlay
