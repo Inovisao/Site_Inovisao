@@ -124,7 +124,7 @@ function ProjectCover({ project, coverLabel, className, layoutId }: ProjectCover
 export default function ProjectsDirectory({ content, people }: ProjectsDirectoryProps) {
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory | 'all'>('all');
   // Título do projeto aberto no painel de detalhes (null = painel fechado).
-  const [openedTitle, setOpenedTitle] = useState<string | null>(null);
+  const [openedProjectId, setOpenedProjectId] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   // Guarda o cartão que abriu o painel, para devolver o foco ao fechá-lo.
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -155,9 +155,16 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
     [people.members],
   );
 
-  const openedProject = openedTitle
-    ? (content.items.find((project) => project.title === openedTitle) ?? null)
+  const openedProject = openedProjectId
+    ? (content.items.find((project) => project.id === openedProjectId) ?? null)
     : null;
+
+  useEffect(() => {
+    const projectId = new URLSearchParams(window.location.search).get('project');
+    if (projectId && content.items.some((project) => project.id === projectId)) {
+      setOpenedProjectId(projectId);
+    }
+  }, [content.items]);
 
   // Enquanto o painel está aberto: Esc fecha, o foco fica preso dentro dele
   // (Tab não escapa para a página atrás) e a página atrás não rola junto.
@@ -166,7 +173,7 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpenedTitle(null);
+        setOpenedProjectId(null);
         return;
       }
 
@@ -202,7 +209,7 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
   }, [openedProject]);
 
   const closeDetails = () => {
-    setOpenedTitle(null);
+    setOpenedProjectId(null);
     lastTriggerRef.current?.focus();
   };
 
@@ -286,7 +293,7 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
                   type="button"
                   onClick={(event) => {
                     lastTriggerRef.current = event.currentTarget;
-                    setOpenedTitle(project.title);
+                    setOpenedProjectId(project.id);
                   }}
                   aria-label={content.details.openLabel.replace('{title}', project.title)}
                   className="flex h-full w-full items-stretch p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#202863]"

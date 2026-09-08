@@ -32,41 +32,170 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <script is:inline>
-      (() => {
-        const key = 'inovisao:language-switch-scroll';
-        const maxAge = 10000;
-        const normalizePath = (path) => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);
-        const shouldHideDuringScrollRestore = document.documentElement.dataset.pageKey !== 'people';
+    <meta name="astro-view-transitions-enabled" content="true" />
+    <meta name="astro-view-transitions-fallback" content="swap" />
+    <script>
+      import { navigate } from 'astro:transitions/client';
 
-        try {
-          const rawState = sessionStorage.getItem(key);
-          if (!rawState) return;
+      declare global {
+        interface Window {
+          __inovisaoLanguageTransitionReady?: boolean;
+        }
+      }
 
-          const state = JSON.parse(rawState);
-          const isFresh = typeof state.createdAt === 'number' && Date.now() - state.createdAt < maxAge;
-          const isCurrentTarget = normalizePath(state.targetPath || '') === normalizePath(window.location.pathname);
-          const hasScrollY = typeof state.scrollY === 'number';
+      const LANGUAGE_LINK_SELECTOR = 'a[data-language-switch-link]';
+      const OVERLAY_ID = 'inovisao-language-transition';
+      const REDUCE_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+      const GRADIENT_IMAGE = 'linear-gradient(45deg, #ffffff 0%, #d8e5ff 34%, #2f6be6 68%, #202863 100%)';
 
-          if (!isFresh || !isCurrentTarget || !hasScrollY) {
-            sessionStorage.removeItem(key);
+      if (!window.__inovisaoLanguageTransitionReady) {
+        window.__inovisaoLanguageTransitionReady = true;
+
+        const wait = (duration: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, duration));
+        const nextFrame = (): Promise<void> => new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
+        const prefersReducedMotion = () => window.matchMedia(REDUCE_MOTION_QUERY).matches;
+        let transitionRunning = false;
+
+        const getOverlayParts = () => {
+          const overlay = document.getElementById(OVERLAY_ID);
+          const grid = overlay?.querySelector('[data-language-transition-grid]');
+          return overlay instanceof HTMLElement && grid instanceof HTMLElement ? { overlay, grid } : null;
+        };
+
+        const buildPixelGrid = (grid: HTMLElement) => {
+          grid.getAnimations({ subtree: true }).forEach((animation: Animation) => animation.cancel());
+          grid.replaceChildren();
+
+          const cellSize = window.innerWidth < 640 ? 58 : 86;
+          const columns = Math.ceil(window.innerWidth / cellSize) + 1;
+          const rows = Math.ceil(window.innerHeight / cellSize) + 1;
+          const maxDistance = Math.max(1, columns + rows - 2);
+          const gradientWidth = columns * cellSize;
+          const gradientHeight = rows * cellSize;
+          const fragment = document.createDocumentFragment();
+
+          grid.style.setProperty('--pixel-size', `${cellSize}px`);
+          grid.style.gridTemplateColumns = `repeat(${columns}, var(--pixel-size))`;
+          grid.style.width = `${gradientWidth}px`;
+          grid.style.height = `${gradientHeight}px`;
+
+          for (let row = 0; row < rows; row += 1) {
+            for (let column = 0; column < columns; column += 1) {
+              const pixel = document.createElement('span');
+              const distance = columns - 1 - column + rows - 1 - row;
+              const jitter = ((row * 17 + column * 29) % 11) - 5;
+              const progress = distance / maxDistance;
+              const delay = Math.max(0, progress * 640 + jitter * 11);
+
+              pixel.className = 'language-transition-pixel';
+              pixel.style.backgroundImage = GRADIENT_IMAGE;
+              pixel.style.backgroundSize = `${gradientWidth}px ${gradientHeight}px`;
+              pixel.style.backgroundPosition = `-${column * cellSize}px -${row * cellSize}px`;
+              pixel.style.opacity = '0';
+              pixel.style.setProperty('--pixel-delay', `${delay}ms`);
+              pixel.dataset.pixelDelay = String(delay);
+              fragment.append(pixel);
+            }
+          }
+
+          grid.append(fragment);
+        };
+
+        const animatePixelWave = async (grid: HTMLElement) => {
+          const pixels = Array.from(grid.children).filter((pixel): pixel is HTMLElement => pixel instanceof HTMLElement);
+          if (prefersReducedMotion()) {
+            pixels.forEach((pixel) => {
+              pixel.style.opacity = '0';
+              pixel.style.transform = 'scale(0.94)';
+            });
             return;
           }
 
-          document.documentElement.dataset.languageScrollRestoring = 'true';
+          const animations = pixels.map((pixel, index) => {
+            const delay = Number(pixel.dataset.pixelDelay ?? 0);
+            const driftX = index % 2 === 0 ? -6 : 5;
+            const driftY = index % 3 === 0 ? -5 : 4;
 
-          if (shouldHideDuringScrollRestore) {
-            document.documentElement.style.visibility = 'hidden';
+            const keyframes: Keyframe[] = [
+              { opacity: 0, transform: 'translate3d(12px, 12px, 0) scale(0.72)', filter: 'blur(1.2px)', offset: 0 },
+              { opacity: 0.94, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0px)', offset: 0.28 },
+              {
+                opacity: 0.9,
+                transform: `translate3d(${driftX}px, ${driftY}px, 0) scale(0.97)`,
+                filter: 'blur(0.25px)',
+                offset: 0.58,
+              },
+              { opacity: 0, transform: 'translate3d(-13px, -13px, 0) scale(0.7)', filter: 'blur(1.2px)', offset: 1 },
+            ];
+
+            const animation = pixel.animate(keyframes, {
+              delay,
+              duration: 980,
+              easing: 'cubic-bezier(.35, 0, .2, 1)',
+              fill: 'forwards',
+            });
+
+            return animation;
+          });
+
+          await Promise.allSettled(animations.map((animation) => animation.finished));
+        };
+
+        const restoreScroll = async (scrollY: number) => {
+          await nextFrame();
+          await nextFrame();
+          const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo({ top: Math.min(scrollY, maxScrollY), left: 0, behavior: 'auto' });
+        };
+
+        document.addEventListener('click', async (event: MouseEvent) => {
+          const link = event.target instanceof Element ? event.target.closest(LANGUAGE_LINK_SELECTOR) : null;
+          if (!(link instanceof HTMLAnchorElement)) return;
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+          event.preventDefault();
+          if (transitionRunning) return;
+
+          const parts = getOverlayParts();
+          if (!parts) {
+            window.location.href = link.href;
+            return;
           }
 
-          if ('scrollRestoration' in history) {
-            window.__inovisaoPreviousScrollRestoration = history.scrollRestoration;
-            history.scrollRestoration = 'manual';
+          transitionRunning = true;
+          const scrollY = window.scrollY;
+          const pageLoaded = new Promise((resolve) => document.addEventListener('astro:page-load', resolve, { once: true }));
+
+          document.documentElement.classList.add('language-transitioning');
+          parts.overlay.style.visibility = 'visible';
+          parts.overlay.style.opacity = '1';
+          parts.overlay.style.pointerEvents = 'auto';
+          buildPixelGrid(parts.grid);
+          const waveFinished = animatePixelWave(parts.grid);
+
+          try {
+            await wait(prefersReducedMotion() ? 0 : 540);
+            await navigate(link.href, { history: 'auto', sourceElement: link, state: { languageSwitch: true } });
+            await Promise.race([pageLoaded, wait(900)]);
+            await restoreScroll(scrollY);
+            await waveFinished;
+          } catch {
+            window.location.href = link.href;
+            return;
+          } finally {
+            document.documentElement.classList.remove('language-transitioning');
+            const currentParts = getOverlayParts();
+            if (currentParts) {
+              currentParts.grid.getAnimations({ subtree: true }).forEach((animation: Animation) => animation.cancel());
+              currentParts.grid.replaceChildren();
+              currentParts.overlay.style.visibility = '';
+              currentParts.overlay.style.opacity = '';
+              currentParts.overlay.style.pointerEvents = '';
+            }
+            transitionRunning = false;
           }
-        } catch {
-          sessionStorage.removeItem(key);
-        }
-      })();
+        });
+      }
     </script>
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -77,41 +206,10 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
   </head>
   <!-- Fundo global sempre branco. A cor navy fica restrita ao hero (ver HeroSection.astro). -->
   <body class="bg-white text-slate-900">
+    <div id="inovisao-language-transition" data-astro-transition-persist="language-transition-overlay" aria-hidden="true">
+      <div data-language-transition-grid></div>
+    </div>
     <Navigation client:load currentPath={currentPath} hasHero={hasHero} locale={locale} />
     <slot />
-    <script is:inline>
-      (() => {
-        const key = 'inovisao:language-switch-scroll';
-        const restoreVisibility = () => {
-          delete document.documentElement.dataset.languageScrollRestoring;
-          document.documentElement.style.visibility = '';
-        };
-
-        if (document.documentElement.dataset.languageScrollRestoring !== 'true') return;
-
-        try {
-          const rawState = sessionStorage.getItem(key);
-          sessionStorage.removeItem(key);
-
-          if (!rawState) {
-            restoreVisibility();
-            return;
-          }
-
-          const state = JSON.parse(rawState);
-          const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-          window.scrollTo({ top: Math.min(state.scrollY, maxScrollY), left: 0, behavior: 'auto' });
-        } catch {
-          sessionStorage.removeItem(key);
-        } finally {
-          if ('scrollRestoration' in history && window.__inovisaoPreviousScrollRestoration) {
-            history.scrollRestoration = window.__inovisaoPreviousScrollRestoration;
-            delete window.__inovisaoPreviousScrollRestoration;
-          }
-
-          restoreVisibility();
-        }
-      })();
-    </script>
   </body>
 </html>
