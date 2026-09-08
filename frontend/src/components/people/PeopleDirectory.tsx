@@ -2,9 +2,15 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import type { PeopleCategory, PeopleTranslations } from '../../i18n/translations';
 import FormerMembersSection from './FormerMembersSection';
+import type { PeopleCardMember } from './PeopleMemberCard';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
 import PeopleMemberDetailsOverlay from './PeopleMemberDetailsOverlay';
-import { getPeoplePublicDetails, inferPeopleDetailsLocale, peopleDetailsLabels } from './peopleDetailsData';
+import {
+  getFormerPeoplePublicDetails,
+  getPeoplePublicDetails,
+  inferPeopleDetailsLocale,
+  peopleDetailsLabels,
+} from './peopleDetailsData';
 
 interface PeopleDirectoryProps {
   content: PeopleTranslations;
@@ -26,12 +32,22 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
     [content.members, selectedCategory],
   );
 
-  const openedMember = openedName ? (content.members.find((member) => member.name === openedName) ?? null) : null;
-  const openedDetails = openedMember ? getPeoplePublicDetails(openedMember, detailsLocale) : null;
+  const openedMember =
+    openedName === null
+      ? null
+      : (content.members.find((member) => `current:${member.name}` === openedName) ??
+        content.formerMembers.find((member) => `former:${member.name}` === openedName) ??
+        null);
+  const openedDetails =
+    openedMember === null
+      ? null
+      : openedMember.status === 'former'
+        ? getFormerPeoplePublicDetails(openedMember)
+        : getPeoplePublicDetails(openedMember, detailsLocale);
 
-  const openDetails = (member: PeopleTranslations['members'][number]) => {
+  const openDetails = (member: PeopleCardMember) => {
     lastTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setOpenedName(member.name);
+    setOpenedName(`${member.status}:${member.name}`);
   };
 
   const closeDetails = () => {
@@ -122,6 +138,9 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
           heading={content.formerMembersHeading}
           members={content.formerMembers}
           portraitLabel={content.portraitLabel}
+          openLabel={detailsLabels.openDetails}
+          shouldReduceMotion={shouldReduceMotion}
+          onOpen={openDetails}
         />
       </div>
 

@@ -1,14 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { PeopleTranslations } from '../../i18n/translations';
 import { ROUTES } from '../../i18n/routes';
-import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
+import PeopleMemberCard, { type PeopleCardMember, peopleMemberCardLayoutId } from './PeopleMemberCard';
 import type { PeopleDetailsLocale, PeopleLinkKind, PeoplePublicDetails, PeoplePublicLink } from './peopleDetailsData';
 import { calculateAge, isBirthdayToday, peopleDetailsLabels } from './peopleDetailsData';
 
 interface PeopleMemberDetailsOverlayProps {
-  member: PeopleTranslations['members'][number] | null;
+  member: PeopleCardMember | null;
   details: PeoplePublicDetails | null;
   locale: PeopleDetailsLocale;
   portraitLabel: string;
@@ -425,6 +424,7 @@ export default function PeopleMemberDetailsOverlay({
   const hasLinks = visibleLinks.length > 0;
   const hasProjects = visibleProjects.length > 0;
   const hasExtraDetails = hasAge || hasBio || hasLinks || hasProjects;
+  const isFormerMember = member?.status === 'former';
 
   return (
     <AnimatePresence>
@@ -468,7 +468,7 @@ export default function PeopleMemberDetailsOverlay({
 
             {hasExtraDetails && (
               <motion.article
-                className="relative w-full overflow-hidden rounded-xl border border-[#202863]/[0.08] bg-white p-5 shadow-[0_24px_60px_rgba(11,18,51,0.24)] sm:p-6"
+                className="relative flex max-h-[530px] w-full flex-col overflow-hidden rounded-xl border border-[#202863]/[0.08] bg-white p-5 shadow-[0_24px_60px_rgba(11,18,51,0.24)] sm:p-6"
                 initial={detailsCardMotion.initial}
                 animate={detailsCardMotion.animate}
                 exit={detailsCardMotion.exit}
@@ -486,9 +486,14 @@ export default function PeopleMemberDetailsOverlay({
                 </svg>
               </button>
 
-              <div className="pr-10">
-                <p className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{member.role}</p>
-                <h3 id="people-member-details-title" className="mt-1 text-2xl font-bold leading-snug text-[#101d70]">
+              <div className="shrink-0 pr-10">
+                {!isFormerMember && (
+                  <p className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{member.role}</p>
+                )}
+                <h3
+                  id="people-member-details-title"
+                  className={`${isFormerMember ? '' : 'mt-1'} text-2xl font-bold leading-snug text-[#101d70]`}
+                >
                   {member.name}
                 </h3>
                 {hasAge && (
@@ -505,7 +510,7 @@ export default function PeopleMemberDetailsOverlay({
                 )}
               </div>
 
-                <dl className="mt-6 space-y-5 text-[0.94rem]">
+                <dl className="member-details-scroll mt-6 min-h-0 space-y-5 overflow-y-auto text-[0.94rem]">
                   {hasBio && (
                     <div>
                       <dt className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{labels.about}</dt>

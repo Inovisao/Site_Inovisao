@@ -51,6 +51,32 @@
   -webkit-mask-size: contain;
 }
 
+.member-details-scroll {
+  margin-right: -0.75rem;
+  padding-right: 1.5rem;
+  scrollbar-color: rgba(47, 107, 230, 0.42) rgba(32, 40, 99, 0.06);
+  scrollbar-width: thin;
+}
+
+.member-details-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.member-details-scroll::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgba(32, 40, 99, 0.06);
+}
+
+.member-details-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  background: rgba(47, 107, 230, 0.5);
+}
+
+.member-details-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(32, 40, 99, 0.52);
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

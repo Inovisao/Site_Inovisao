@@ -1,7 +1,9 @@
 import { motion } from 'motion/react';
 import type { KeyboardEvent } from 'react';
-import type { PeopleTranslations } from '../../i18n/translations';
+import type { FormerPeopleMember, PeopleMember } from '../../i18n/translations';
 import { memberAnchorId } from './memberAnchor';
+
+export type PeopleCardMember = PeopleMember | FormerPeopleMember;
 
 type MemberBadgeKind = 'volunteer' | 'graduateResearcher' | 'pibicResearcher' | 'coordinator';
 
@@ -101,7 +103,7 @@ function MemberBadge({ role }: { role: string }) {
   );
 }
 
-function MemberPhoto({ member, portraitLabel }: { member: PeopleTranslations['members'][number]; portraitLabel: string }) {
+function MemberPhoto({ member, portraitLabel }: { member: PeopleCardMember; portraitLabel: string }) {
   const initials = member.name
     .replace(/^(Prof\.|Dr\.|Dra\.)\s+/i, '')
     .split(' ')
@@ -142,7 +144,7 @@ function MemberPhoto({ member, portraitLabel }: { member: PeopleTranslations['me
 }
 
 interface PeopleMemberCardProps {
-  member: PeopleTranslations['members'][number];
+  member: PeopleCardMember;
   portraitLabel: string;
   layoutId?: string;
   interactive?: boolean;
@@ -152,8 +154,10 @@ interface PeopleMemberCardProps {
   onOpen?: () => void;
 }
 
-export function peopleMemberCardLayoutId(member: PeopleTranslations['members'][number]) {
-  return `people-member-card-${memberAnchorId(member.name)}`;
+export function peopleMemberCardLayoutId(member: PeopleCardMember) {
+  const statusPrefix = member.status === 'former' ? 'former-' : '';
+
+  return `people-member-card-${statusPrefix}${memberAnchorId(member.name)}`;
 }
 
 export default function PeopleMemberCard({
@@ -166,6 +170,10 @@ export default function PeopleMemberCard({
   className = '',
   onOpen,
 }: PeopleMemberCardProps) {
+  const isFormerMember = member.status === 'former';
+  const primaryDetail = isFormerMember ? member.academicBackground : member.role;
+  const secondaryDetail = isFormerMember ? `${member.startDate} - ${member.endDate}` : member.researchArea;
+
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!interactive || !onOpen) return;
 
@@ -194,11 +202,27 @@ export default function PeopleMemberCard({
 
       <div className="flex min-w-0 flex-1 flex-col px-3 pt-5 sm:px-4">
         <h3 className="text-[1.08rem] font-bold leading-snug text-[#101d70] sm:text-[1.16rem]">{member.name}</h3>
-        <p className="mt-1.5 text-[0.95rem] font-semibold leading-snug text-[#1256d8]">{member.role}</p>
-        <p className="mt-2.5 text-[0.9rem] leading-relaxed text-[#53617c]">{member.researchArea}</p>
+        <p
+          className={`${
+            isFormerMember
+              ? 'mt-2.5 text-[0.92rem] font-normal leading-relaxed text-[#53617c]'
+              : 'mt-1.5 text-[0.95rem] font-semibold leading-snug text-[#1256d8]'
+          }`}
+        >
+          {primaryDetail}
+        </p>
+        <p
+          className={`${
+            isFormerMember
+              ? 'mt-auto pt-2 text-[0.82rem] leading-snug text-[#8390ab]'
+              : 'mt-2.5 text-[0.9rem] leading-relaxed text-[#53617c]'
+          }`}
+        >
+          {secondaryDetail}
+        </p>
       </div>
 
-      <MemberBadge role={member.role} />
+      {!isFormerMember && <MemberBadge role={member.role} />}
     </motion.article>
   );
 }

@@ -19,6 +19,7 @@ export interface FormerPeopleMember {
   academicBackground: string;
   startDate: string;
   endDate: string;
+  birthDate?: string | null;
   status: 'former';
 }
 

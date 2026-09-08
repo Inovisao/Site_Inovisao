@@ -1,4 +1,4 @@
-import type { PeopleMember } from '../../i18n/translations';
+import type { FormerPeopleMember, PeopleMember } from '../../i18n/translations';
 
 export type PeopleDetailsLocale = 'en' | 'pt-BR';
 export type PeopleLinkKind = 'github' | 'linkedin' | 'instagram' | 'lattes' | 'website' | 'other';
@@ -308,5 +308,14 @@ export function getPeoplePublicDetails(member: PeopleMember, locale: PeopleDetai
   return {
     ...details,
     birthDate: mockBirthDates[memberKey] ?? details.birthDate,
+  };
+}
+
+export function getFormerPeoplePublicDetails(member: FormerPeopleMember): PeoplePublicDetails {
+  return {
+    bio: '',
+    links: [],
+    projects: [],
+    birthDate: member.birthDate,
   };
 }
