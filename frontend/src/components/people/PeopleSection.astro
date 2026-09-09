@@ -1,12 +1,16 @@
 ---
 import PeopleDirectory from './PeopleDirectory';
 import type { PeopleTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
 
 interface Props {
   content: PeopleTranslations;
+  // O idioma escolhe qual campo de cada cadastro é exibido (base em português,
+  // versão em inglês quando preenchida).
+  locale: Locale;
 }
 
-const { content } = Astro.props;
+const { content, locale } = Astro.props;
 ---
 
 <main>
@@ -86,5 +90,5 @@ const { content } = Astro.props;
     </div>
   </section>
 
-  <PeopleDirectory client:load content={content} />
+  <PeopleDirectory client:load content={content} locale={locale} />
 </main>

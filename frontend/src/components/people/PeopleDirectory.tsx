@@ -1,57 +1,60 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
-import type { PeopleCategory, PeopleTranslations } from '../../i18n/translations';
+import type { PeopleTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
+import type { FormerPeopleMember, PeopleCategory, PeopleMember } from '../../types/content';
+import { fetchMembers } from '../../lib/strapi';
+import { useStrapiResource } from '../../lib/useStrapiResource';
+import DataState from '../common/DataState';
 import FormerMembersSection from './FormerMembersSection';
 import type { PeopleCardMember } from './PeopleMemberCard';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
 import PeopleMemberDetailsOverlay from './PeopleMemberDetailsOverlay';
-import {
-  getFormerPeoplePublicDetails,
-  getPeoplePublicDetails,
-  inferPeopleDetailsLocale,
-  peopleDetailsLabels,
-} from './peopleDetailsData';
+import { getPeoplePublicDetails, peopleDetailsLabels } from './peopleDetailsData';
 
 interface PeopleDirectoryProps {
   content: PeopleTranslations;
+  locale: Locale;
 }
 
-export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
+export default function PeopleDirectory({ content, locale }: PeopleDirectoryProps) {
   const [selectedCategory, setSelectedCategory] = useState<PeopleCategory | 'all'>('all');
-  const [openedName, setOpenedName] = useState<string | null>(null);
+  // Id (documentId) do integrante aberto no painel de detalhes.
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const lastTriggerRef = useRef<HTMLElement | null>(null);
-  const detailsLocale = inferPeopleDetailsLocale(content.heading);
-  const detailsLabels = peopleDetailsLabels[detailsLocale];
+  const detailsLabels = peopleDetailsLabels[locale];
+
+  // Integrantes cadastrados no painel — nenhuma lista fica escrita no código.
+  const { data, status, reload } = useStrapiResource(() => fetchMembers(locale), [locale]);
+
+  const currentMembers = useMemo(
+    () => (data ?? []).filter((member): member is PeopleMember => member.status === 'current'),
+    [data],
+  );
+  const formerMembers = useMemo(
+    () => (data ?? []).filter((member): member is FormerPeopleMember => member.status === 'former'),
+    [data],
+  );
 
   const members = useMemo(
     () =>
       selectedCategory === 'all'
-        ? content.members
-        : content.members.filter((member) => member.category === selectedCategory),
-    [content.members, selectedCategory],
+        ? currentMembers
+        : currentMembers.filter((member) => member.category === selectedCategory),
+    [currentMembers, selectedCategory],
   );
 
-  const openedMember =
-    openedName === null
-      ? null
-      : (content.members.find((member) => `current:${member.name}` === openedName) ??
-        content.formerMembers.find((member) => `former:${member.name}` === openedName) ??
-        null);
-  const openedDetails =
-    openedMember === null
-      ? null
-      : openedMember.status === 'former'
-        ? getFormerPeoplePublicDetails(openedMember)
-        : getPeoplePublicDetails(openedMember, detailsLocale);
+  const openedMember = openedId === null ? null : ((data ?? []).find((member) => member.id === openedId) ?? null);
+  const openedDetails = openedMember === null ? null : getPeoplePublicDetails(openedMember);
 
   const openDetails = (member: PeopleCardMember) => {
     lastTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setOpenedName(`${member.status}:${member.name}`);
+    setOpenedId(member.id);
   };
 
   const closeDetails = () => {
-    setOpenedName(null);
+    setOpenedId(null);
     window.requestAnimationFrame(() => lastTriggerRef.current?.focus());
   };
 
@@ -87,12 +90,14 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
           {content.resultsLabel.replace('{count}', String(members.length))}
         </p>
 
+        {status !== 'ready' && <DataState status={status} labels={content.states} onRetry={reload} />}
+
         <div className="mx-auto mt-10 grid max-w-[1480px] grid-cols-[minmax(0,335px)] justify-center gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <AnimatePresence mode="popLayout" initial={false}>
             {members.map((member) => (
               <motion.div
                 layout={!shouldReduceMotion}
-                key={member.name}
+                key={member.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
@@ -111,7 +116,9 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
           </AnimatePresence>
         </div>
 
-        {members.length === 0 && <p className="mt-10 text-center text-slate-500">{content.emptyState}</p>}
+        {status === 'ready' && members.length === 0 && (
+          <p className="mt-10 text-center text-slate-500">{content.emptyState}</p>
+        )}
 
         <div className="mx-auto mt-8 flex max-w-[850px] items-center gap-4 rounded-xl border border-[#202863]/10 bg-[#f8faff] px-5 py-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)]">
           <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
@@ -136,7 +143,7 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
 
         <FormerMembersSection
           heading={content.formerMembersHeading}
-          members={content.formerMembers}
+          members={formerMembers}
           portraitLabel={content.portraitLabel}
           openLabel={detailsLabels.openDetails}
           shouldReduceMotion={shouldReduceMotion}
@@ -147,7 +154,7 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
       <PeopleMemberDetailsOverlay
         member={openedMember}
         details={openedDetails}
-        locale={detailsLocale}
+        locale={locale}
         portraitLabel={content.portraitLabel}
         shouldReduceMotion={shouldReduceMotion}
         onClose={closeDetails}
