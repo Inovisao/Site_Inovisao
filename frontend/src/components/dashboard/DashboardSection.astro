@@ -1,0 +1,83 @@
+---
+import DashboardApp from './DashboardApp';
+import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
+
+interface Props {
+  content: DashboardTranslations;
+  // Rótulos das páginas públicas reaproveitados pelo cadastro (as categorias
+  // exibidas no formulário são as mesmas dos filtros do site).
+  peopleContent: PeopleTranslations;
+  projectsContent: ProjectsTranslations;
+  locale: Locale;
+}
+
+const { content, peopleContent, projectsContent, locale } = Astro.props;
+---
+
+<main>
+  <!--
+    Faixa de abertura do painel: repete a linguagem visual das páginas de
+    Integrantes e Projetos (lavagem radial azul, malha de pontos e o símbolo do
+    INOVISÃO em marca-d'água), para a área de integrantes não parecer outro site.
+  -->
+  <section
+    class="relative isolate overflow-hidden border-b border-[#202863]/10 bg-white px-5 pt-[72px] sm:px-8"
+    aria-labelledby="dashboard-title"
+  >
+    <div
+      class="pointer-events-none absolute inset-0"
+      aria-hidden="true"
+      style="background:
+        radial-gradient(58% 120% at 0% 22%, rgba(47, 107, 230, 0.10), transparent 68%),
+        radial-gradient(52% 118% at 100% 78%, rgba(47, 107, 230, 0.09), transparent 66%),
+        linear-gradient(180deg, #f7f9fd 0%, #ffffff 62%);"
+    >
+    </div>
+
+    <svg
+      class="pointer-events-none absolute -left-2 top-0 hidden h-full w-[420px] text-[#2f6be6] sm:block"
+      viewBox="0 0 420 320"
+      fill="none"
+      preserveAspectRatio="xMinYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="dashboard-dot-grid" width="19" height="19" patternUnits="userSpaceOnUse">
+          <circle cx="2.6" cy="2.6" r="2.6" fill="currentColor" />
+        </pattern>
+      </defs>
+      <path d="M-60 -40h300c0 84-46 128-112 166-58 33-86 92-78 194h-110z" fill="#202863" opacity="0.07" />
+      <rect x="42" y="150" width="152" height="114" fill="url(#dashboard-dot-grid)" opacity="0.22" />
+      <circle cx="228" cy="96" r="10" fill="currentColor" opacity="0.18" />
+      <rect x="222" y="216" width="13" height="13" rx="2" fill="currentColor" opacity="0.16" />
+    </svg>
+
+    <svg
+      class="pointer-events-none absolute right-[2.5%] top-1/2 hidden h-[150px] w-[300px] -translate-y-1/2 text-[#2f6be6] opacity-[0.18] lg:block"
+      viewBox="0 0 1000 474"
+      fill="currentColor"
+      fill-rule="evenodd"
+      aria-hidden="true"
+    >
+      <path d="M453 288 467 303 483 312 501 316 517 316 532 313 545 307 561 293 570 281 576 267 580 251 578 230 571 210 562 197 547 184 528 175 513 173 505 173 486 177 474 182 463 190 455 197 448 208 442 221 440 230 344 230 343 240 343 255 65 254 59 265 52 270 44 274 31 275 18 271 8 263 1 250 0 234 5 219 12 211 21 206 32 203 43 204 54 210 63 219 67 228 154 229 241 151 246 147 246 146 258 135 264 131 275 120 367 40 384 23 389 21 712 21 719 10 726 4 737 0 749 0 763 6 770 13 776 25 777 36 774 50 769 58 761 65 747 69 735 69 726 65 715 56 710 47 398 47 348 92 342 96 331 107 320 115 309 125 309 126 303 130 236 191 196 225 193 229 343 230 345 213 353 187 365 160 382 135 400 117 415 106 442 91 461 83 476 80 494 77 516 76 548 81 576 91 594 100 609 110 620 119 636 136 649 155 657 168 664 185 669 202 673 220 675 234 673 268 668 293 661 313 648 338 634 356 616 375 596 389 572 401 546 409 519 413 491 413 475 410 447 402 420 388 403 375 385 358 373 343 358 316 351 297 345 272 344 255 439 256 445 276 453 288Z" />
+      <path d="M761 325 746 340 812 341 818 340 821 332 828 326 840 320 854 320 863 322 871 327 876 333 880 341 882 347 882 362 880 370 869 383 862 387 855 389 847 390 836 388 828 384 821 376 816 367 719 366 638 446 638 448 610 473 386 473 246 360 227 365 216 363 206 358 198 348 193 334 193 325 196 315 201 307 208 300 214 297 225 294 235 295 245 299 253 306 259 315 261 325 260 339 263 342 294 365 307 377 396 448 601 448 821 228 829 227 931 228 933 226 939 216 948 208 959 204 972 204 978 206 986 210 994 219 999 230 999 248 993 261 988 266 975 274 962 275 950 272 943 267 937 260 933 254 832 254 761 325Z" />
+      <path d="M539 276 532 282 524 286 514 288 505 288 489 284 482 279 474 272 467 259 465 250 465 240 469 226 475 217 481 210 496 202 512 201 525 204 533 208 544 218 551 233 552 250 547 267 539 276Z" />
+    </svg>
+
+    <div class="relative mx-auto flex max-w-[1432px] flex-col py-10 sm:py-12">
+      <h1 id="dashboard-title" class="text-3xl font-bold text-[#101d70] sm:text-4xl lg:text-[2.75rem]">
+        {content.auth.heading}
+      </h1>
+      <p class="mt-3 max-w-[620px] text-[0.98rem] leading-relaxed text-[#2f426b] sm:text-lg">{content.meta.description}</p>
+    </div>
+  </section>
+
+  <DashboardApp
+    client:load
+    content={content}
+    peopleContent={peopleContent}
+    projectsContent={projectsContent}
+    locale={locale}
+  />
+</main>
