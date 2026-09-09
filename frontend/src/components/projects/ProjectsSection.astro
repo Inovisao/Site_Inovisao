@@ -1,15 +1,16 @@
 ---
 import ProjectsDirectory from './ProjectsDirectory';
-import type { PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
+import type { ProjectsTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
 
 interface Props {
   content: ProjectsTranslations;
-  // Só leitura: o painel de detalhes usa a lista de Integrantes para mostrar a
-  // equipe de cada projeto com o cargo atual e o link para aquela página.
-  people: PeopleTranslations;
+  // O idioma escolhe qual campo de cada cadastro é exibido (base em português,
+  // versão em inglês quando preenchida).
+  locale: Locale;
 }
 
-const { content, people } = Astro.props;
+const { content, locale } = Astro.props;
 ---
 
 <main>
@@ -95,5 +96,5 @@ const { content, people } = Astro.props;
     </div>
   </section>
 
-  <ProjectsDirectory client:load content={content} people={people} />
+  <ProjectsDirectory client:load content={content} locale={locale} />
 </main>
