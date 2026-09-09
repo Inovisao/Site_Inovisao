@@ -1,20 +1,117 @@
-// import type { Core } from '@strapi/strapi';
+import type { Core } from '@strapi/strapi';
+import {
+  CANDIDATE_ROLE_NAME,
+  CANDIDATE_ROLE_TYPE,
+  HOST_ROLE_NAME,
+  HOST_ROLE_TYPE,
+} from './utils/submission';
+
+// Conteúdos que o site consome e que a área de integrantes cadastra.
+const CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::event.event'] as const;
+
+// O site público só lê; quem está autenticado (integrante logado no painel) cadastra e edita.
+const PUBLIC_ACTIONS = ['find', 'findOne'] as const;
+const AUTHENTICATED_ACTIONS = ['find', 'findOne', 'create', 'update', 'delete'] as const;
+
+// Envio de imagens (foto do integrante, capa do projeto) e leitura do próprio
+// usuário — é por ela que o painel descobre se quem entrou é o Host (auditor).
+const AUTHENTICATED_PLUGIN_ACTIONS = [
+  'plugin::upload.content-api.upload',
+  'plugin::users-permissions.user.me',
+  // Diz ao painel quem está logado e em que pé está o cadastro (ver src/api/session).
+  'api::session.session.me',
+];
+
+// Administração de contas dentro do portal: exclusiva do Host.
+const HOST_ONLY_ACTIONS = ['api::session.session.users', 'api::session.session.updateUser'];
+
+/**
+ * Garante que um papel do users-permissions tenha as permissões listadas.
+ * Só cria o que falta — nunca remove o que foi ajustado à mão no admin.
+ */
+async function ensurePermissions(strapi: Core.Strapi, roleType: string, actions: string[]) {
+  const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: roleType } });
+  if (!role) return;
+
+  for (const action of actions) {
+    const existing = await strapi
+      .query('plugin::users-permissions.permission')
+      .findOne({ where: { action, role: role.id } });
+
+    if (!existing) {
+      await strapi.query('plugin::users-permissions.permission').create({ data: { action, role: role.id } });
+    }
+  }
+}
+
+/** Cria um papel do users-permissions se ele ainda não existir. */
+async function ensureRole(strapi: Core.Strapi, type: string, name: string, description: string) {
+  const existing = await strapi.query('plugin::users-permissions.role').findOne({ where: { type } });
+  if (existing) return existing;
+
+  return strapi.query('plugin::users-permissions.role').create({ data: { name, description, type } });
+}
+
+/**
+ * Quem se cadastra no site entra como Candidate: pode criar e editar o próprio
+ * cadastro e os próprios projetos, que ficam pendentes até o Host aprovar.
+ * Esta função também define esse papel como padrão das novas contas.
+ */
+async function ensureCandidateRole(strapi: Core.Strapi) {
+  const role = await ensureRole(
+    strapi,
+    CANDIDATE_ROLE_TYPE,
+    CANDIDATE_ROLE_NAME,
+    'Cadastra o próprio perfil e projetos; tudo fica pendente até a aprovação do Host.',
+  );
+
+  const store = strapi.store({ type: 'plugin', name: 'users-permissions' });
+  const advanced = ((await store.get({ key: 'advanced' })) ?? {}) as Record<string, unknown>;
+
+  if (advanced.default_role !== CANDIDATE_ROLE_TYPE) {
+    await store.set({ key: 'advanced', value: { ...advanced, default_role: CANDIDATE_ROLE_TYPE } });
+  }
+
+  return role;
+}
+
+/**
+ * Papel do auditor: mesmos direitos de um integrante, mais a permissão de
+ * escrever os campos de auditoria (garantida no controller, ver
+ * src/utils/submission.ts). Basta atribuir o papel ao usuário no admin:
+ * Content Manager → User → Role.
+ */
+async function ensureHostRole(strapi: Core.Strapi) {
+  return ensureRole(
+    strapi,
+    HOST_ROLE_TYPE,
+    HOST_ROLE_NAME,
+    'Audita as submissões: decide o que vai para o site e quem tem acesso ao portal.',
+  );
+}
 
 export default {
-  /**
-   * An asynchronous register function that runs before
-   * your application is initialized.
-   *
-   * This gives you an opportunity to extend code.
-   */
   register(/* { strapi }: { strapi: Core.Strapi } */) {},
 
   /**
-   * An asynchronous bootstrap function that runs before
-   * your application gets started.
-   *
-   * This gives you an opportunity to set up your data model,
-   * run jobs, or perform some special logic.
+   * Abre as permissões de API na primeira subida: sem isso, /api/members e
+   * /api/projects respondem 403 e o site aparece vazio até alguém marcar as
+   * caixas na tela de Settings → Roles do admin.
    */
-  bootstrap(/* { strapi }: { strapi: Core.Strapi } */) {},
+  async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+    const publicActions = CONTENT_TYPES.flatMap((uid) => PUBLIC_ACTIONS.map((action) => `${uid}.${action}`));
+    const authenticatedActions = [
+      ...CONTENT_TYPES.flatMap((uid) => AUTHENTICATED_ACTIONS.map((action) => `${uid}.${action}`)),
+      ...AUTHENTICATED_PLUGIN_ACTIONS,
+    ];
+
+    await ensurePermissions(strapi, 'public', publicActions);
+    await ensurePermissions(strapi, 'authenticated', authenticatedActions);
+
+    await ensureCandidateRole(strapi);
+    await ensurePermissions(strapi, CANDIDATE_ROLE_TYPE, authenticatedActions);
+
+    await ensureHostRole(strapi);
+    await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS]);
+  },
 };
