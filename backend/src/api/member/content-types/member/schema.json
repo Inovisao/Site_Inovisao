@@ -1,0 +1,125 @@
+{
+  "kind": "collectionType",
+  "collectionName": "members",
+  "info": {
+    "singularName": "member",
+    "pluralName": "members",
+    "displayName": "Member",
+    "description": "Integrantes do laboratório, cadastrados pela área de integrantes do site."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "role": {
+      "type": "string"
+    },
+    "roleEn": {
+      "type": "string"
+    },
+    "category": {
+      "type": "enumeration",
+      "enum": [
+        "coordinator",
+        "researchers",
+        "volunteers"
+      ],
+      "default": "researchers",
+      "required": true
+    },
+    "researchArea": {
+      "type": "string"
+    },
+    "researchAreaEn": {
+      "type": "string"
+    },
+    "bio": {
+      "type": "text"
+    },
+    "bioEn": {
+      "type": "text"
+    },
+    "photo": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "photoPosition": {
+      "type": "string"
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": [
+        "current",
+        "former"
+      ],
+      "default": "current",
+      "required": true
+    },
+    "academicBackground": {
+      "type": "string"
+    },
+    "academicBackgroundEn": {
+      "type": "string"
+    },
+    "startDate": {
+      "type": "date"
+    },
+    "endDate": {
+      "type": "date"
+    },
+    "birthDate": {
+      "type": "date"
+    },
+    "links": {
+      "type": "json"
+    },
+    "displayOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "projects": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::project.project",
+      "mappedBy": "team"
+    },
+    "ownedProjects": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::project.project",
+      "mappedBy": "owner"
+    },
+    "submissionStatus": {
+      "type": "enumeration",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending",
+      "required": true
+    },
+    "reviewNote": {
+      "type": "text"
+    },
+    "reviewedAt": {
+      "type": "datetime"
+    },
+    "submittedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "submittedByUsername": {
+      "type": "string"
+    }
+  }
+}
