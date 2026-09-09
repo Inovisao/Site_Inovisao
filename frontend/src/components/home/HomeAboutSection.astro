@@ -1,0 +1,52 @@
+---
+import type { HomeTranslations } from '../../i18n/translations';
+
+interface Props {
+  content: HomeTranslations['about'];
+}
+
+const { content } = Astro.props;
+---
+
+<!--
+  Primeira seção após o hero (mantém o id "sobre", alvo do indicador de rolagem).
+  Repete a lavagem radial azul e a malha de pontos das faixas de Integrantes e
+  Projetos, para a Home falar a mesma língua visual das páginas internas.
+-->
+<section id="sobre" class="relative isolate scroll-mt-24 overflow-hidden border-b border-[#202863]/10 bg-white px-5 py-20 sm:px-8">
+  <div
+    class="pointer-events-none absolute inset-0"
+    aria-hidden="true"
+    style="background:
+      radial-gradient(58% 120% at 0% 22%, rgba(47, 107, 230, 0.10), transparent 68%),
+      radial-gradient(52% 118% at 100% 78%, rgba(47, 107, 230, 0.09), transparent 66%),
+      linear-gradient(180deg, #f7f9fd 0%, #ffffff 62%);"
+  >
+  </div>
+
+  <svg
+    class="pointer-events-none absolute -left-2 top-0 hidden h-full w-[420px] text-[#2f6be6] sm:block"
+    viewBox="0 0 420 320"
+    fill="none"
+    preserveAspectRatio="xMinYMid slice"
+    aria-hidden="true"
+  >
+    <defs>
+      <pattern id="home-about-dot-grid" width="19" height="19" patternUnits="userSpaceOnUse">
+        <circle cx="2.6" cy="2.6" r="2.6" fill="currentColor" />
+      </pattern>
+    </defs>
+    <path d="M-60 -40h300c0 84-46 128-112 166-58 33-86 92-78 194h-110z" fill="#202863" opacity="0.06" />
+    <rect x="42" y="150" width="152" height="114" fill="url(#home-about-dot-grid)" opacity="0.2" />
+    <circle cx="228" cy="96" r="10" fill="currentColor" opacity="0.16" />
+  </svg>
+
+  <div class="relative mx-auto max-w-[1432px]">
+    <div class="min-w-0">
+      <h2 class="text-3xl font-bold text-[#101d70] sm:text-4xl">{content.heading}</h2>
+      <p class="mt-6 max-w-[640px] text-base leading-relaxed text-[#2f426b] sm:text-lg">{content.paragraph}</p>
+    </div>
+
+
+  </div>
+</section>

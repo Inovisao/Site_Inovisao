@@ -129,3 +129,46 @@ html.language-transitioning #inovisao-language-transition {
     transition: none;
   }
 }
+
+/*
+ * Entrada do conteúdo do hero: sobe e aparece uma vez, no carregamento. Cada
+ * elemento define o próprio atraso por "animation-delay" inline, para o título,
+ * o texto e os botões entrarem em cascata.
+ */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-rise {
+  animation: hero-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Seta do indicador de rolagem: sobe e desce continuamente. */
+@keyframes hero-scroll-arrow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+.hero-scroll-arrow {
+  display: block;
+  animation: hero-scroll-arrow 1.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise,
+  .hero-scroll-arrow {
+    animation: none;
+  }
+}
