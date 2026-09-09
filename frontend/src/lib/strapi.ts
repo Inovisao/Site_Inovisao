@@ -1,0 +1,264 @@
+import type {
+  FormerPeopleMember,
+  LabEvent,
+  Member,
+  MemberLink,
+  MemberProjectRef,
+  PeopleCategory,
+  PeopleMember,
+  ProjectCategory,
+  ProjectItem,
+  ProjectTeamMember,
+  SubmissionStatus,
+} from '../types/content';
+import type { Locale } from '../i18n/config';
+
+/**
+ * Cliente do Strapi. Todo o conteúdo do site (integrantes, projetos e agenda)
+ * vem daqui: é exatamente o que os integrantes cadastram no painel. Nenhuma
+ * lista fica escrita no código.
+ *
+ * A URL do backend vem de PUBLIC_STRAPI_URL (arquivo .env do frontend). O
+ * prefixo PUBLIC_ é o que faz a variável chegar ao navegador no Astro.
+ */
+export const STRAPI_URL = (import.meta.env.PUBLIC_STRAPI_URL ?? 'http://localhost:1337').replace(/\/$/, '');
+
+export class StrapiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'StrapiError';
+  }
+}
+
+interface StrapiListResponse<T> {
+  data: T[];
+}
+
+interface StrapiSingleResponse<T> {
+  data: T;
+}
+
+interface StrapiMediaEntity {
+  url?: string;
+}
+
+interface StrapiMemberEntity {
+  documentId: string;
+  name: string;
+  role?: string | null;
+  roleEn?: string | null;
+  category?: PeopleCategory | null;
+  researchArea?: string | null;
+  researchAreaEn?: string | null;
+  bio?: string | null;
+  bioEn?: string | null;
+  photo?: StrapiMediaEntity | null;
+  photoPosition?: string | null;
+  status?: 'current' | 'former' | null;
+  academicBackground?: string | null;
+  academicBackgroundEn?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  birthDate?: string | null;
+  links?: unknown;
+  displayOrder?: number | null;
+  submissionStatus?: SubmissionStatus | null;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  submittedByUsername?: string | null;
+  projects?: StrapiProjectEntity[] | null;
+  ownedProjects?: StrapiProjectEntity[] | null;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+interface StrapiProjectEntity {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  category?: ProjectCategory | null;
+  summary?: string | null;
+  summaryEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  highlights?: unknown;
+  highlightsEn?: unknown;
+  cover?: StrapiMediaEntity | null;
+  coverPosition?: string | null;
+  featured?: boolean | null;
+  progress?: number | null;
+  nextMilestone?: string | null;
+  nextMilestoneEn?: string | null;
+  displayOrder?: number | null;
+  submissionStatus?: SubmissionStatus | null;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  submittedByUsername?: string | null;
+  owner?: StrapiMemberEntity | null;
+  team?: StrapiMemberEntity[] | null;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+interface StrapiEventEntity {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  startsAt: string;
+  place?: string | null;
+  placeEn?: string | null;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+// Campos traduzidos: o português é a base e o inglês só substitui quando preenchido.
+const pick = (locale: Locale, base?: string | null, english?: string | null): string =>
+  ((locale === 'en' ? english || base : base) ?? '').trim();
+
+const mediaUrl = (media?: StrapiMediaEntity | null): string => {
+  const url = media?.url;
+  if (!url) return '';
+  return url.startsWith('http') ? url : `${STRAPI_URL}${url}`;
+};
+
+const asStringArray = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+
+const asLinks = (value: unknown): MemberLink[] =>
+  Array.isArray(value)
+    ? value.flatMap((item) => {
+        if (typeof item !== 'object' || item === null) return [];
+        const link = item as Partial<MemberLink>;
+        if (!link.label) return [];
+        return [{ kind: link.kind ?? 'other', label: link.label, href: link.href }];
+      })
+    : [];
+
+export async function strapiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${STRAPI_URL}${path}`, {
+    ...init,
+    headers: { Accept: 'application/json', ...(init?.headers ?? {}) },
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+
+  return (await response.json()) as T;
+}
+
+const memberProjectRefs = (entity: StrapiMemberEntity, locale: Locale): MemberProjectRef[] => {
+  const owned = (entity.ownedProjects ?? []).map((project) => ({
+    projectId: project.documentId,
+    title: pick(locale, project.title, project.titleEn),
+    relation: 'owner' as const,
+  }));
+  const participating = (entity.projects ?? [])
+    .filter((project) => !owned.some((item) => item.projectId === project.documentId))
+    .map((project) => ({
+      projectId: project.documentId,
+      title: pick(locale, project.title, project.titleEn),
+      relation: 'participant' as const,
+    }));
+
+  return [...owned, ...participating];
+};
+
+export const mapMember = (entity: StrapiMemberEntity, locale: Locale): Member => {
+  const shared = {
+    id: entity.documentId,
+    submissionStatus: entity.submissionStatus ?? 'pending',
+    name: entity.name,
+    image: mediaUrl(entity.photo),
+    imagePosition: entity.photoPosition ?? undefined,
+    bio: pick(locale, entity.bio, entity.bioEn),
+    birthDate: entity.birthDate ?? null,
+    links: asLinks(entity.links),
+    projects: memberProjectRefs(entity, locale),
+  };
+
+  if (entity.status === 'former') {
+    const former: FormerPeopleMember = {
+      ...shared,
+      status: 'former',
+      academicBackground: pick(locale, entity.academicBackground, entity.academicBackgroundEn),
+      startDate: entity.startDate ?? '',
+      endDate: entity.endDate ?? '',
+    };
+    return former;
+  }
+
+  const current: PeopleMember = {
+    ...shared,
+    status: 'current',
+    role: pick(locale, entity.role, entity.roleEn),
+    category: entity.category ?? 'researchers',
+    researchArea: pick(locale, entity.researchArea, entity.researchAreaEn),
+  };
+  return current;
+};
+
+const mapTeamMember = (entity: StrapiMemberEntity): ProjectTeamMember => ({
+  id: entity.documentId,
+  name: entity.name,
+});
+
+export const mapProject = (entity: StrapiProjectEntity, locale: Locale): ProjectItem => ({
+  id: entity.documentId,
+  submissionStatus: entity.submissionStatus ?? 'pending',
+  title: pick(locale, entity.title, entity.titleEn),
+  category: entity.category ?? 'computerVision',
+  summary: pick(locale, entity.summary, entity.summaryEn),
+  description: pick(locale, entity.description, entity.descriptionEn),
+  highlights: asStringArray(locale === 'en' && entity.highlightsEn ? entity.highlightsEn : entity.highlights),
+  image: mediaUrl(entity.cover),
+  imagePosition: entity.coverPosition ?? undefined,
+  featured: entity.featured ?? false,
+  progress: Math.min(100, Math.max(0, entity.progress ?? 0)),
+  nextMilestone: pick(locale, entity.nextMilestone, entity.nextMilestoneEn),
+  owner: entity.owner ? mapTeamMember(entity.owner) : null,
+  team: (entity.team ?? []).map(mapTeamMember),
+});
+
+export const mapEvent = (entity: StrapiEventEntity, locale: Locale): LabEvent => ({
+  id: entity.documentId,
+  title: pick(locale, entity.title, entity.titleEn),
+  startsAt: entity.startsAt,
+  place: pick(locale, entity.place, entity.placeEn),
+});
+
+// Só o que passou pela auditoria aparece no site. O backend já impede que um
+// visitante veja pendências (ver backend/src/utils/submission.ts); o filtro aqui
+// deixa a regra explícita e vale também para quem está logado navegando no site.
+const APPROVED_ONLY = 'filters[submissionStatus][$eq]=approved';
+
+// "populate" explícito: as relações e mídias não vêm por padrão na REST API do Strapi 5.
+const MEMBER_POPULATE = 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true';
+const PROJECT_POPULATE = 'populate[cover]=true&populate[owner]=true&populate[team]=true';
+
+export async function fetchMembers(locale: Locale): Promise<Member[]> {
+  const response = await strapiFetch<StrapiListResponse<StrapiMemberEntity>>(
+    `/api/members?${APPROVED_ONLY}&${MEMBER_POPULATE}&sort[0]=displayOrder:asc&sort[1]=name:asc&pagination[pageSize]=200`,
+  );
+  return response.data.map((entity) => mapMember(entity, locale));
+}
+
+export async function fetchProjects(locale: Locale): Promise<ProjectItem[]> {
+  const response = await strapiFetch<StrapiListResponse<StrapiProjectEntity>>(
+    `/api/projects?${APPROVED_ONLY}&${PROJECT_POPULATE}&sort[0]=displayOrder:asc&sort[1]=title:asc&pagination[pageSize]=200`,
+  );
+  return response.data.map((entity) => mapProject(entity, locale));
+}
+
+export async function fetchEvents(locale: Locale): Promise<LabEvent[]> {
+  const response = await strapiFetch<StrapiListResponse<StrapiEventEntity>>(
+    `/api/events?sort[0]=startsAt:asc&pagination[pageSize]=200`,
+  );
+  return response.data.map((entity) => mapEvent(entity, locale));
+}
+
+export type { StrapiEventEntity, StrapiListResponse, StrapiMemberEntity, StrapiProjectEntity, StrapiSingleResponse };
