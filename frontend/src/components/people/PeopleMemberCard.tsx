@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import type { KeyboardEvent } from 'react';
-import type { FormerPeopleMember, PeopleMember } from '../../i18n/translations';
+import type { FormerPeopleMember, PeopleMember } from '../../types/content';
 import { memberAnchorId } from './memberAnchor';
 
 export type PeopleCardMember = PeopleMember | FormerPeopleMember;

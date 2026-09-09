@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import type { FormerPeopleMember } from '../../i18n/translations';
+import type { FormerPeopleMember } from '../../types/content';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
 
 interface FormerMembersSectionProps {
@@ -34,7 +34,7 @@ export default function FormerMembersSection({
             {members.map((member) => (
               <motion.div
                 layout={!shouldReduceMotion}
-                key={member.name}
+                key={member.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}

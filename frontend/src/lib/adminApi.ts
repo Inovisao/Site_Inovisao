@@ -1,0 +1,143 @@
+import { authHeaders } from './auth';
+import { STRAPI_URL, StrapiError } from './strapi';
+import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from './strapi';
+
+/**
+ * Operações de cadastro do painel (criar, editar e excluir). Trabalham com as
+ * entidades cruas do Strapi, porque o formulário edita os dois idiomas de cada
+ * campo. Cada registro é endereçado pelo seu documentId.
+ */
+
+export type Collection = 'members' | 'projects' | 'events';
+
+export const COLLECTION_POPULATE: Record<Collection, string> = {
+  members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true',
+  projects: 'populate[cover]=true&populate[owner]=true&populate[team]=true',
+  events: '',
+};
+
+interface ListResponse<T> {
+  data: T[];
+}
+
+interface SingleResponse<T> {
+  data: T;
+}
+
+async function request<T>(path: string, jwt: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${STRAPI_URL}${path}`, {
+    ...init,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...authHeaders(jwt),
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export async function listEntries<T>(collection: Collection, jwt: string): Promise<T[]> {
+  const populate = COLLECTION_POPULATE[collection];
+  const query = [populate, 'pagination[pageSize]=200'].filter(Boolean).join('&');
+  const response = await request<ListResponse<T>>(`/api/${collection}?${query}`, jwt);
+  return response.data;
+}
+
+export async function createEntry<T>(collection: Collection, data: Record<string, unknown>, jwt: string): Promise<T> {
+  const response = await request<SingleResponse<T>>(`/api/${collection}`, jwt, {
+    method: 'POST',
+    body: JSON.stringify({ data }),
+  });
+  return response.data;
+}
+
+export async function updateEntry<T>(
+  collection: Collection,
+  documentId: string,
+  data: Record<string, unknown>,
+  jwt: string,
+): Promise<T> {
+  const response = await request<SingleResponse<T>>(`/api/${collection}/${documentId}`, jwt, {
+    method: 'PUT',
+    body: JSON.stringify({ data }),
+  });
+  return response.data;
+}
+
+export async function deleteEntry(collection: Collection, documentId: string, jwt: string): Promise<void> {
+  await request<void>(`/api/${collection}/${documentId}`, jwt, { method: 'DELETE' });
+}
+
+/** Envia uma imagem para a biblioteca de mídia e devolve o id do arquivo criado. */
+export async function uploadImage(file: File, jwt: string): Promise<number> {
+  const body = new FormData();
+  body.append('files', file);
+
+  const response = await fetch(`${STRAPI_URL}/api/upload`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', ...authHeaders(jwt) },
+    body,
+  });
+
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new StrapiError(error?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+
+  const uploaded = (await response.json()) as Array<{ id: number }>;
+  return uploaded[0].id;
+}
+
+export type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity };
+
+export type PortalRoleType = 'candidate' | 'authenticated' | 'host';
+
+export interface SessionInfo {
+  id: number;
+  username: string;
+  // Verdadeiro para quem tem o papel Host no Strapi: só ele audita as submissões.
+  isHost: boolean;
+  // Situação do cadastro da própria pessoa; "approved" libera o painel completo.
+  profileStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  profileId: string | null;
+}
+
+export interface PortalUser {
+  id: number;
+  username: string;
+  email: string;
+  blocked: boolean;
+  confirmed: boolean;
+  roleType: PortalRoleType;
+  roleName: string;
+}
+
+/** Contas do portal (só o Host enxerga). */
+export async function listPortalUsers(jwt: string): Promise<PortalUser[]> {
+  return request<PortalUser[]>('/api/session/users', jwt);
+}
+
+/** Muda o papel de uma conta ou bloqueia o acesso. */
+export async function updatePortalUser(
+  userId: number,
+  data: { roleType?: PortalRoleType; blocked?: boolean },
+  jwt: string,
+): Promise<PortalUser> {
+  return request<PortalUser>(`/api/session/users/${userId}`, jwt, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+/** Quem está logado e se pode auditar (ver backend/src/api/session). */
+export async function fetchSessionInfo(jwt: string): Promise<SessionInfo> {
+  return request<SessionInfo>('/api/session/me', jwt);
+}

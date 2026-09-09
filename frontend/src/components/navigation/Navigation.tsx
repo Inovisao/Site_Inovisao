@@ -6,6 +6,7 @@ import type { Locale } from '../../i18n/config';
 import { getEquivalentPath } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
 import LoginModal from './LoginModal';
+import { OPEN_LOGIN_EVENT } from '../../lib/loginEvent';
 
 interface NavigationProps {
   currentPath: string;
@@ -229,6 +230,14 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [hasHero]);
+
+  // A área de integrantes pede a entrada por aqui quando não há sessão salva:
+  // o modal de login é da navegação, então ela escuta o pedido.
+  useEffect(() => {
+    const openLogin = () => setLoginOpen(true);
+    window.addEventListener(OPEN_LOGIN_EVENT, openLogin);
+    return () => window.removeEventListener(OPEN_LOGIN_EVENT, openLogin);
+  }, []);
 
   // fecha o menu mobile ao trocar de rota (evita painel "preso" aberto após navegar).
   useEffect(() => {

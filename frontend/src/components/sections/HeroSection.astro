@@ -1,15 +1,19 @@
 ---
-// Imagem provisória da seção principal.
-// Substituir por uma fotografia oficial do INOVISÃO futuramente
-// (basta trocar o arquivo em src/assets/images/fundo.png, mantendo o nome,
-// ou atualizar o caminho do import abaixo).
-import fundoImage from '../../assets/images/fundo.png';
+import type { HomeTranslations } from '../../i18n/translations';
+
+/*
+ * Fotografia de fundo do hero. Fica em public/ (e não em src/assets) de
+ * propósito: assim basta soltar o arquivo na pasta para trocar a foto, sem
+ * mexer no código, e a página continua funcionando se o arquivo ainda não
+ * existir — nesse caso sobra o azul institucional, que é o fundo da seção.
+ */
+const HERO_PHOTO = '/imagens/hero_equipe.jpg';
 
 interface Props {
-  label: string;
+  content: HomeTranslations['hero'];
 }
 
-const { label } = Astro.props;
+const { content } = Astro.props;
 ---
 
 <!--
@@ -18,12 +22,80 @@ const { label } = Astro.props;
   (sem background-attachment: fixed) e some da tela como qualquer seção comum
   quando o usuário desce para o conteúdo seguinte.
 -->
-<section id="home" class="hero-min-h relative w-full overflow-hidden bg-inovisao-navy" aria-label={label}>
+<section id="home" class="hero-min-h relative flex w-full items-center overflow-hidden bg-inovisao-navy" aria-label={content.label}>
+  <!--
+    Decorativa: o nome acessível da seção já vem do aria-label. O onerror some
+    com a imagem se o arquivo não estiver na pasta, para não aparecer o ícone de
+    imagem quebrada — o hero volta a ser só o azul institucional.
+  -->
   <img
-    src={fundoImage.src}
+    src={HERO_PHOTO}
     alt=""
+    aria-hidden="true"
     class="absolute inset-0 h-full w-full object-cover object-center"
+    onerror="this.remove()"
   />
+
+  <!--
+    Dois véus sobre a foto, só para o texto branco manter contraste legível
+    (WCAG AA) sobre qualquer região da imagem: um na horizontal, denso à
+    esquerda (onde fica o texto) e leve à direita, para a foto continuar
+    visível; outro na vertical, que escurece o topo (a barra de navegação fica
+    transparente sobre o hero) e o rodapé (indicador de rolagem).
+  -->
+  <div
+    class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070d2b]/92 via-[#0d1640]/68 to-[#0d1640]/25"
+    aria-hidden="true"
+  >
+  </div>
+  <div
+    class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070d2b]/55 via-transparent to-[#070d2b]/60"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div class="relative mx-auto w-full max-w-[1432px] px-5 pt-24 pb-28 sm:px-8">
+    <div class="max-w-[720px] text-white">
+      <h1 class="hero-rise text-[2.35rem] font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.75rem]">
+        {content.title}
+      </h1>
+      <p class="hero-rise mt-6 max-w-[560px] text-base leading-relaxed text-blue-50/90 sm:text-lg" style="animation-delay: 120ms">
+        {content.subtitle}
+      </p>
+
+      <div class="hero-rise mt-9 flex flex-wrap gap-3" style="animation-delay: 240ms">
+        <a
+          href={content.primaryCta.href}
+          class="group/cta inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#101d70] shadow-[0_10px_30px_rgba(11,18,54,0.35)] transition duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_16px_38px_rgba(11,18,54,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#101d70] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        >
+          {content.primaryCta.label}
+          <svg viewBox="0 0 24 24" class="h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-1 motion-reduce:transition-none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
+          </svg>
+        </a>
+        <a
+          href={content.secondaryCta.href}
+          class="inline-flex items-center rounded-full border border-white/60 px-7 py-3.5 text-sm font-bold text-white backdrop-blur-sm transition duration-300 ease-out hover:border-white hover:bg-white/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#101d70] motion-reduce:transition-none"
+        >
+          {content.secondaryCta.label}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicador de rolagem: leva à primeira seção abaixo do hero. -->
+  <a
+    href="#sobre"
+    class="hero-rise absolute inset-x-0 bottom-7 z-10 mx-auto flex w-fit flex-col items-center gap-1.5 rounded-full px-4 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-white/75 transition-colors duration-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+    style="animation-delay: 380ms"
+  >
+    {content.scrollHint}
+    <span class="hero-scroll-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v13m0 0-5-5m5 5 5-5" />
+      </svg>
+    </span>
+  </a>
 
   <!-- Sentinela observada por Navigation.tsx para saber quando o hero deixa de estar atrás do header. -->
   <div id="hero-sentinel" class="pointer-events-none absolute inset-x-0 bottom-0 h-px" aria-hidden="true"></div>

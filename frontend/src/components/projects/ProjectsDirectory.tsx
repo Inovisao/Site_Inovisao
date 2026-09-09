@@ -1,23 +1,22 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { PeopleTranslations, ProjectCategory, ProjectItem, ProjectsTranslations } from '../../i18n/translations';
+import type { ProjectsTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
+import type { Member, ProjectCategory, ProjectItem } from '../../types/content';
+import { fetchMembers, fetchProjects } from '../../lib/strapi';
+import { useStrapiResource } from '../../lib/useStrapiResource';
+import DataState from '../common/DataState';
 import { memberAnchorId } from '../people/memberAnchor';
 
 interface ProjectsDirectoryProps {
   content: ProjectsTranslations;
-  // Lista da página de Integrantes, só para leitura: é dela que a equipe de cada
-  // projeto tira cargo e área, para os dois textos nunca divergirem.
-  people: PeopleTranslations;
+  locale: Locale;
 }
-
-// Remove títulos acadêmicos ("Prof.", "Dr.", "Dra.") para casar o nome do
-// integrante com o da equipe do projeto — os títulos mudam entre os idiomas.
-const bareName = (name: string): string => name.replace(/^(?:(?:prof|dr|dra|profa)\.\s*)+/i, '').trim().toLowerCase();
 
 // Traço de cada categoria, usado no selo do cartão e na capa provisória:
 // alvo (visão computacional), documento (artigos PIBIC), gráfico (pesquisa
 // aplicada) e rede (extensão).
-function CategoryGlyph({ category }: { category: ProjectCategory }) {
+export function CategoryGlyph({ category }: { category: ProjectCategory }) {
   if (category === 'pibicArticles') {
     return (
       <>
@@ -86,7 +85,7 @@ interface ProjectCoverProps {
  * precisam renderizar exatamente o mesmo conteúdo para o transporte parecer
  * contínuo — por isso este componente, e não duas marcações separadas.
  */
-function ProjectCover({ project, coverLabel, className, layoutId }: ProjectCoverProps) {
+export function ProjectCover({ project, coverLabel, className, layoutId }: ProjectCoverProps) {
   return (
     <motion.div
       layoutId={layoutId}
@@ -121,7 +120,7 @@ function ProjectCover({ project, coverLabel, className, layoutId }: ProjectCover
   );
 }
 
-export default function ProjectsDirectory({ content, people }: ProjectsDirectoryProps) {
+export default function ProjectsDirectory({ content, locale }: ProjectsDirectoryProps) {
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory | 'all'>('all');
   // Título do projeto aberto no painel de detalhes (null = painel fechado).
   const [openedProjectId, setOpenedProjectId] = useState<string | null>(null);
@@ -134,12 +133,24 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
   // as opções, como manda o papel "toolbar".
   const filterRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  // Projetos e integrantes cadastrados no painel. A equipe de cada projeto sai
+  // do vínculo entre os dois, então cargo e área nunca ficam desatualizados.
+  const { data, status, reload } = useStrapiResource(
+    async () => {
+      const [projects, members] = await Promise.all([fetchProjects(locale), fetchMembers(locale)]);
+      return { projects, members };
+    },
+    [locale],
+  );
+  const allProjects = useMemo<ProjectItem[]>(() => data?.projects ?? [], [data]);
+  const allMembers = useMemo<Member[]>(() => data?.members ?? [], [data]);
+
   const projects = useMemo(
     () =>
       selectedCategory === 'all'
-        ? content.items
-        : content.items.filter((project) => project.category === selectedCategory),
-    [content.items, selectedCategory],
+        ? allProjects
+        : allProjects.filter((project) => project.category === selectedCategory),
+    [allProjects, selectedCategory],
   );
 
   // Rótulo exibido sob o título do cartão: vem dos próprios filtros, para que
@@ -149,22 +160,20 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
     [content.filters],
   );
 
-  // Índice dos integrantes pelo nome sem título, para achar cargo e área em O(1).
-  const membersByName = useMemo(
-    () => new Map(people.members.map((member) => [bareName(member.name), member])),
-    [people.members],
-  );
+  // Índice dos integrantes pelo id do cadastro, para achar cargo em O(1).
+  const membersById = useMemo(() => new Map(allMembers.map((member) => [member.id, member])), [allMembers]);
 
   const openedProject = openedProjectId
-    ? (content.items.find((project) => project.id === openedProjectId) ?? null)
+    ? (allProjects.find((project) => project.id === openedProjectId) ?? null)
     : null;
 
+  // "?project=<id>" abre um projeto específico: o id é o documentId do cadastro.
   useEffect(() => {
     const projectId = new URLSearchParams(window.location.search).get('project');
-    if (projectId && content.items.some((project) => project.id === projectId)) {
+    if (projectId && allProjects.some((project) => project.id === projectId)) {
       setOpenedProjectId(projectId);
     }
-  }, [content.items]);
+  }, [allProjects]);
 
   // Enquanto o painel está aberto: Esc fecha, o foco fica preso dentro dele
   // (Tab não escapa para a página atrás) e a página atrás não rola junto.
@@ -271,12 +280,14 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
           {content.resultsLabel.replace('{count}', String(projects.length))}
         </p>
 
+        {status !== 'ready' && <DataState status={status} labels={content.states} onRetry={reload} />}
+
         <div className="mx-auto mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 xl:gap-x-8 xl:gap-y-6">
           <AnimatePresence mode="popLayout" initial={false}>
             {projects.map((project) => (
               <motion.article
                 layout={!shouldReduceMotion}
-                key={project.title}
+                key={project.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
@@ -322,7 +333,9 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
           </AnimatePresence>
         </div>
 
-        {projects.length === 0 && <p className="mt-10 text-center text-slate-500">{content.emptyState}</p>}
+        {status === 'ready' && projects.length === 0 && (
+          <p className="mt-10 text-center text-slate-500">{content.emptyState}</p>
+        )}
 
         <div className="mx-auto mt-8 flex max-w-[850px] items-center gap-4 rounded-xl border border-[#202863]/10 bg-[#f8faff] px-5 py-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)]">
           <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
@@ -429,16 +442,16 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
                       <dt className="text-xs font-bold uppercase tracking-wide text-[#8390ab]">{content.details.teamLabel}</dt>
                       <dd className="mt-2">
                         <ul className="flex flex-wrap gap-2">
-                          {openedProject.team.map((teamName) => {
-                            const member = membersByName.get(bareName(teamName));
-                            const label = member?.name ?? teamName;
+                          {openedProject.team.map((teamMember) => {
+                            const member = membersById.get(teamMember.id);
+                            const label = member?.name ?? teamMember.name;
                             // Com o integrante na lista, o link cai direto no cartão
                             // dele; sem, leva ao topo da página de Integrantes.
                             const href = member
                               ? `${content.details.teamHref}#${memberAnchorId(member.name)}`
                               : content.details.teamHref;
                             return (
-                              <li key={teamName}>
+                              <li key={teamMember.id}>
                                 <a
                                   href={href}
                                   aria-label={content.details.teamLinkLabel.replace('{name}', label)}
@@ -459,7 +472,9 @@ export default function ProjectsDirectory({ content, people }: ProjectsDirectory
                                   <span className="min-w-0">
                                     <span className="block text-[0.84rem] font-semibold leading-tight text-[#101d70]">{label}</span>
                                     {member && (
-                                      <span className="block text-[0.74rem] leading-tight text-[#53617c]">{member.role}</span>
+                                      <span className="block text-[0.74rem] leading-tight text-[#53617c]">
+                                        {member.status === 'current' ? member.role : ''}
+                                      </span>
                                     )}
                                   </span>
                                 </a>
