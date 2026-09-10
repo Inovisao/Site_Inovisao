@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
-import type { PeopleCategory, PeopleTranslations } from '../../i18n/translations';
+import type { PeopleFilterId, PeopleTranslations } from '../../i18n/translations';
 import FormerMembersSection from './FormerMembersSection';
 import type { PeopleCardMember } from './PeopleMemberCard';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
@@ -17,20 +17,22 @@ interface PeopleDirectoryProps {
 }
 
 export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
-  const [selectedCategory, setSelectedCategory] = useState<PeopleCategory | 'all'>('all');
+  const [selectedFilter, setSelectedFilter] = useState<PeopleFilterId>('all');
   const [openedName, setOpenedName] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const detailsLocale = inferPeopleDetailsLocale(content.heading);
   const detailsLabels = peopleDetailsLabels[detailsLocale];
 
-  const members = useMemo(
-    () =>
-      selectedCategory === 'all'
-        ? content.members
-        : content.members.filter((member) => member.category === selectedCategory),
-    [content.members, selectedCategory],
-  );
+  const members = useMemo<PeopleCardMember[]>(() => {
+    if (selectedFilter === 'formerMembers') {
+      return content.formerMembers;
+    }
+
+    return selectedFilter === 'all'
+      ? content.members
+      : content.members.filter((member) => member.category === selectedFilter);
+  }, [content.formerMembers, content.members, selectedFilter]);
 
   const openedMember =
     openedName === null
@@ -64,13 +66,13 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
 
         <div className="flex flex-wrap justify-center gap-3 sm:gap-5" role="toolbar" aria-label={content.filterLabel}>
           {content.filters.map((filter) => {
-            const isSelected = selectedCategory === filter.id;
+            const isSelected = selectedFilter === filter.id;
             return (
               <button
                 type="button"
                 key={filter.id}
                 aria-pressed={isSelected}
-                onClick={() => setSelectedCategory(filter.id)}
+                onClick={() => setSelectedFilter(filter.id)}
                 className={`min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2 sm:min-w-[126px] sm:px-7 ${
                   isSelected
                     ? 'bg-[#202863] text-white shadow-[0_8px_20px_rgba(32,40,99,0.20)]'
@@ -92,7 +94,7 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
             {members.map((member) => (
               <motion.div
                 layout={!shouldReduceMotion}
-                key={member.name}
+                key={`${member.status}:${member.name}`}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
@@ -113,7 +115,7 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
 
         {members.length === 0 && <p className="mt-10 text-center text-slate-500">{content.emptyState}</p>}
 
-        <div className="mx-auto mt-8 flex max-w-[850px] items-center gap-4 rounded-xl border border-[#202863]/10 bg-[#f8faff] px-5 py-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)]">
+        <div className="mx-auto mt-12 flex max-w-[850px] items-center gap-4 rounded-xl border border-[#202863]/10 bg-[#f8faff] px-5 py-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)] sm:mt-14">
           <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
             <svg viewBox="0 0 24 24" className="relative h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.8">
               <circle cx="8" cy="9" r="3" />
@@ -134,14 +136,16 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
           </a>
         </div>
 
-        <FormerMembersSection
-          heading={content.formerMembersHeading}
-          members={content.formerMembers}
-          portraitLabel={content.portraitLabel}
-          openLabel={detailsLabels.openDetails}
-          shouldReduceMotion={shouldReduceMotion}
-          onOpen={openDetails}
-        />
+        {selectedFilter === 'all' && (
+          <FormerMembersSection
+            heading={content.formerMembersHeading}
+            members={content.formerMembers}
+            portraitLabel={content.portraitLabel}
+            openLabel={detailsLabels.openDetails}
+            shouldReduceMotion={shouldReduceMotion}
+            onOpen={openDetails}
+          />
+        )}
       </div>
 
       <PeopleMemberDetailsOverlay
