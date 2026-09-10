@@ -1,0 +1,87 @@
+// Tipos que o site consome. São o resultado do mapeamento das entidades do
+// Strapi (ver src/lib/strapi.ts) — nenhum conteúdo é escrito aqui: tudo vem do
+// que os integrantes cadastram no painel.
+
+// Situação da submissão: só "approved" aparece no site público.
+export type SubmissionStatus = 'pending' | 'approved' | 'rejected';
+
+export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers';
+
+export type ProjectCategory = 'computerVision' | 'pibicArticles' | 'appliedResearch' | 'extension';
+
+export type MemberLinkKind = 'github' | 'linkedin' | 'instagram' | 'lattes' | 'website' | 'other';
+
+export interface MemberLink {
+  kind: MemberLinkKind;
+  label: string;
+  href?: string;
+}
+
+// Projeto em que o integrante aparece, já resolvido para exibição no painel de detalhes.
+export interface MemberProjectRef {
+  projectId: string;
+  title: string;
+  relation: 'owner' | 'participant';
+}
+
+interface MemberBase {
+  submissionStatus: SubmissionStatus;
+  // documentId do Strapi: o identificador estável de cada pessoa.
+  id: string;
+  name: string;
+  image: string;
+  imagePosition?: string;
+  bio: string;
+  birthDate: string | null;
+  links: MemberLink[];
+  projects: MemberProjectRef[];
+}
+
+export interface PeopleMember extends MemberBase {
+  status: 'current';
+  role: string;
+  category: PeopleCategory;
+  researchArea: string;
+}
+
+export interface FormerPeopleMember extends MemberBase {
+  status: 'former';
+  academicBackground: string;
+  startDate: string;
+  endDate: string;
+}
+
+export type Member = PeopleMember | FormerPeopleMember;
+
+export interface ProjectTeamMember {
+  // documentId do integrante, para ligar o projeto à pessoa cadastrada.
+  id: string;
+  name: string;
+}
+
+export interface ProjectItem {
+  // documentId do Strapi: o identificador estável de cada projeto.
+  id: string;
+  submissionStatus: SubmissionStatus;
+  title: string;
+  category: ProjectCategory;
+  summary: string;
+  description: string;
+  highlights: string[];
+  image: string;
+  imagePosition?: string;
+  featured: boolean;
+  progress: number;
+  nextMilestone: string;
+  owner: ProjectTeamMember | null;
+  team: ProjectTeamMember[];
+}
+
+export interface LabEvent {
+  // documentId do Strapi.
+  id: string;
+  title: string;
+  // ISO 8601, como devolvido pelo Strapi.
+  startsAt: string;
+  place: string;
+}

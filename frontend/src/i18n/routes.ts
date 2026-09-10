@@ -2,7 +2,7 @@ import type { Locale } from './config';
 
 // Identificador estável de cada página, independente do idioma. Adicionar uma
 // página nova é o único lugar necessário para registrar suas rotas localizadas.
-export type PageKey = 'home' | 'people' | 'projects';
+export type PageKey = 'home' | 'people' | 'projects' | 'dashboard';
 
 // Mapa central de rotas: cada página possui uma URL equivalente por idioma.
 // O inglês preserva as rotas atuais; o português usa o prefixo /pt-br com slugs traduzidos.
@@ -10,6 +10,8 @@ export const ROUTES: Record<PageKey, Record<Locale, string>> = {
   home: { en: '/', 'pt-BR': '/pt-br' },
   people: { en: '/people', 'pt-BR': '/pt-br/integrantes' },
   projects: { en: '/projects', 'pt-BR': '/pt-br/projetos' },
+  // Área de integrantes: acessível pelo login, fora do menu principal (ver config/navigation.ts).
+  dashboard: { en: '/dashboard', 'pt-BR': '/pt-br/painel' },
 };
 
 // Remove a barra final (exceto na raiz), para que "/projects" e "/projects/" sejam equivalentes.

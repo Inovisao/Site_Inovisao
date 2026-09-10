@@ -1,0 +1,33 @@
+{
+  "kind": "collectionType",
+  "collectionName": "events",
+  "info": {
+    "singularName": "event",
+    "pluralName": "events",
+    "displayName": "Event",
+    "description": "Compromissos da agenda do laboratório, cadastrados pela área de integrantes do site."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "titleEn": {
+      "type": "string"
+    },
+    "startsAt": {
+      "type": "datetime",
+      "required": true
+    },
+    "place": {
+      "type": "string"
+    },
+    "placeEn": {
+      "type": "string"
+    }
+  }
+}

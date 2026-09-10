@@ -1,27 +1,14 @@
 import type { Locale } from './config';
+import type { PeopleCategory, ProjectCategory } from '../types/content';
 
 export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers';
 export type PeopleFilterId = 'all' | PeopleCategory | 'formerMembers';
 
-export interface PeopleMember {
-  name: string;
-  role: string;
-  category: PeopleCategory;
-  researchArea: string;
-  image: string;
-  imagePosition?: string;
-  status: 'current';
-}
-
-export interface FormerPeopleMember {
-  name: string;
-  image: string;
-  imagePosition?: string;
-  academicBackground: string;
-  startDate: string;
-  endDate: string;
-  birthDate?: string | null;
-  status: 'former';
+// Mensagens de carregamento/erro usadas por todo bloco que busca dados no Strapi.
+export interface DataStateTranslations {
+  loading: string;
+  error: string;
+  retry: string;
 }
 
 export interface PeopleTranslations {
@@ -40,34 +27,10 @@ export interface PeopleTranslations {
     linkLabel: string;
     href: string;
   };
-  members: PeopleMember[];
   formerMembersHeading: string;
-  formerMembers: FormerPeopleMember[];
+  states: DataStateTranslations;
 }
 
-export type ProjectCategory = 'computerVision' | 'pibicArticles' | 'appliedResearch' | 'extension';
-
-export interface ProjectItem {
-  id: string;
-  title: string;
-  category: ProjectCategory;
-  // Resumo curto, exibido no cartão.
-  summary: string;
-  // Texto completo e pontos de destaque: aparecem só no painel de detalhes.
-  description: string;
-  highlights: string[];
-  // Integrantes que tocam o projeto, pelo nome SEM título ("Juliana Pereira").
-  // O painel casa esses nomes com a lista da página de Integrantes — por isso
-  // sem "Dr."/"Dra.", que mudam de idioma para idioma.
-  team: string[];
-  // Caminho público da capa (ex.: "/imagens/projetos/deteccao.jpg"). Vazio usa a
-  // capa provisória com o ícone da categoria, como em PeopleMember.image.
-  image: string;
-  imagePosition?: string;
-  status: 'current';
-}
-
-// Mesma estrutura da página de Integrantes (ver PeopleTranslations), com as categorias próprias de projetos.
 export interface ProjectsTranslations {
   meta: { title: string; description: string };
   heading: string;
@@ -96,7 +59,156 @@ export interface ProjectsTranslations {
     linkLabel: string;
     href: string;
   };
-  items: ProjectItem[];
+  states: DataStateTranslations;
+}
+
+// Rótulos de um formulário de cadastro do painel. Os campos em si são descritos
+// em cada formulário; aqui ficam só os textos.
+export interface DashboardFormTranslations {
+  heading: string;
+  emptyState: string;
+  newLabel: string;
+  editLabel: string;
+  deleteLabel: string;
+  confirmDelete: string;
+  fields: Record<string, string>;
+}
+
+export interface DashboardTranslations {
+  meta: { title: string; description: string };
+  // "{name}" é substituído pelo usuário da sessão do Strapi.
+  greeting: string;
+  paragraph: string;
+  signOut: string;
+  // Tela exibida quando não há sessão salva.
+  auth: { heading: string; paragraph: string; loginLabel: string };
+  states: DataStateTranslations & { saving: string; saved: string };
+  sectionsLabel: string;
+  sections: Array<{ id: string; label: string }>;
+  // Números reais, contados a partir do que está cadastrado.
+  metrics: {
+    heading: string;
+    projects: string;
+    members: string;
+    formerMembers: string;
+    upcomingEvents: string;
+  };
+  projects: {
+    heading: string;
+    progressLabel: string;
+    deadlineLabel: string;
+    teamLabel: string;
+    viewAllLabel: string;
+    viewAllHref: string;
+    emptyState: string;
+  };
+  // Atividades derivadas da data de atualização de cada registro no Strapi.
+  activity: {
+    heading: string;
+    emptyState: string;
+    createdLabel: string;
+    updatedLabel: string;
+    kinds: { project: string; member: string; event: string };
+  };
+  agenda: { heading: string; emptyState: string };
+  // Auditoria das submissões: só aparece para quem entra com o papel Host.
+  review: {
+    heading: string;
+    paragraph: string;
+    filterLabel: string;
+    filters: Array<{ id: 'pending' | 'approved' | 'rejected' | 'all'; label: string }>;
+    emptyState: string;
+    approveLabel: string;
+    rejectLabel: string;
+    revertLabel: string;
+    noteLabel: string;
+    notePlaceholder: string;
+    submittedByLabel: string;
+    statusLabels: { pending: string; approved: string; rejected: string };
+    kinds: { member: string; project: string };
+  };
+  // Tela de quem ainda não teve o cadastro aprovado.
+  profile: {
+    heading: string;
+    statusHeadings: { none: string; pending: string; rejected: string };
+    statusParagraphs: { none: string; pending: string; rejected: string };
+    reviewNoteLabel: string;
+  };
+  // Contas do portal (só Host).
+  users: {
+    heading: string;
+    paragraph: string;
+    roleLabel: string;
+    roles: { candidate: string; authenticated: string; host: string };
+    blockLabel: string;
+    unblockLabel: string;
+    blockedLabel: string;
+    emptyState: string;
+    selfLabel: string;
+  };
+  // Formulários de cadastro: um por coleção.
+  manage: {
+    heading: string;
+    saveLabel: string;
+    cancelLabel: string;
+    idLabel: string;
+    requiredLabel: string;
+    englishSuffix: string;
+    noneLabel: string;
+    yesLabel: string;
+    noLabel: string;
+    statusLabels: { current: string; former: string };
+    linksHint: string;
+    highlightsHint: string;
+    members: DashboardFormTranslations;
+    projects: DashboardFormTranslations;
+    events: DashboardFormTranslations;
+  };
+}
+
+export interface HomeTranslations {
+  meta: { title: string; description: string };
+  hero: {
+    label: string;
+    // Textos sobrepostos ao hero; o desenho da faixa continua o mesmo (fundo.png).
+    title: string;
+    subtitle: string;
+    primaryCta: { label: string; href: string };
+    secondaryCta: { label: string; href: string };
+    scrollHint: string;
+  };
+  about: { heading: string; paragraph: string };
+  // Contadores alimentados pelo que está cadastrado (nada é digitado aqui).
+  stats: {
+    heading: string;
+    projectsLabel: string;
+    membersLabel: string;
+    formerMembersLabel: string;
+  };
+  // As frentes de pesquisa são as categorias que realmente têm projetos cadastrados.
+  research: { heading: string; paragraph: string; countLabel: string };
+  featuredProjects: {
+    heading: string;
+    paragraph: string;
+    viewAllLabel: string;
+    viewAllHref: string;
+  };
+  team: {
+    heading: string;
+    paragraph: string;
+    viewAllLabel: string;
+    viewAllHref: string;
+    // Quantos integrantes cadastrados aparecem na faixa da Home.
+    previewCount: number;
+  };
+  cta: {
+    heading: string;
+    paragraph: string;
+    primaryLabel: string;
+    primaryHref: string;
+    secondaryLabel: string;
+    secondaryHref: string;
+  };
 }
 
 export interface Translations {
@@ -118,11 +230,7 @@ export interface Translations {
       login: string;
     };
   };
-  home: {
-    meta: { title: string; description: string };
-    hero: { label: string };
-    about: { heading: string; paragraph: string };
-  };
+  home: HomeTranslations;
   people: PeopleTranslations;
   projects: ProjectsTranslations;
   login: {
@@ -138,8 +246,11 @@ export interface Translations {
       noAccount: string;
       registerNow: string;
       terms: string;
+      submitting: string;
+      error: string;
     };
   };
+  dashboard: DashboardTranslations;
 }
 
 // Dicionário central de textos do site. Para adicionar um idioma novo, inclua uma
@@ -170,11 +281,51 @@ export const translations: Record<Locale, Translations> = {
         description:
           'Inovisão is the Computer Vision and Artificial Intelligence laboratory at Universidade Católica Dom Bosco (UCDB), in Campo Grande, Brazil.',
       },
-      hero: { label: 'Feature section' },
+      hero: {
+        label: 'Feature section',
+        title: 'Computer Vision and Artificial Intelligence',
+        subtitle:
+          'Inovisão is the research laboratory of Universidade Católica Dom Bosco (UCDB), in Campo Grande, Mato Grosso do Sul.',
+        primaryCta: { label: 'Explore projects', href: '/projects' },
+        secondaryCta: { label: 'Meet the team', href: '/people' },
+        scrollHint: 'Scroll to learn more',
+      },
       about: {
         heading: 'About Inovisão',
         paragraph:
-          "Inovisão is the Computer Vision and Artificial Intelligence laboratory at Universidade Católica Dom Bosco (UCDB), in Campo Grande, Mato Grosso do Sul. (This section is provisional and will eventually be integrated with Strapi to showcase the laboratory's team, projects, and publications.)",
+          'Inovisão is the Computer Vision and Artificial Intelligence laboratory at Universidade Católica Dom Bosco (UCDB), in Campo Grande, Mato Grosso do Sul.',
+      },
+      stats: {
+        heading: 'Inovisão in numbers',
+        projectsLabel: 'Registered projects',
+        membersLabel: 'Active members',
+        formerMembersLabel: 'Former members',
+      },
+      research: {
+        heading: 'What we research',
+        paragraph: 'The fronts below come from the categories of the projects registered by the laboratory.',
+        countLabel: '{count} project(s)',
+      },
+      featuredProjects: {
+        heading: 'Featured projects',
+        paragraph: 'Projects marked as featured in the members area.',
+        viewAllLabel: 'See all projects',
+        viewAllHref: '/projects',
+      },
+      team: {
+        heading: 'The people behind it',
+        paragraph: 'Professors, researchers, and students registered in the members area.',
+        viewAllLabel: 'See all members',
+        viewAllHref: '/people',
+        previewCount: 8,
+      },
+      cta: {
+        heading: 'Want to research with us?',
+        paragraph: 'Inovisão is always open to students, researchers, and partners interested in computer vision.',
+        primaryLabel: 'Meet the team',
+        primaryHref: '/people',
+        secondaryLabel: 'See the projects',
+        secondaryHref: '/projects',
       },
     },
     people: {
@@ -202,139 +353,12 @@ export const translations: Record<Locale, Translations> = {
         linkLabel: 'Learn more',
         href: '/projects',
       },
-      members: [
-        {
-          name: 'Prof. Dr. Rafael Martins',
-          role: 'Coordinator',
-          category: 'coordinator',
-          researchArea: 'Computer Vision and Machine Learning',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Dr. Juliana Pereira',
-          role: 'Postdoctoral Researcher',
-          category: 'researchers',
-          researchArea: 'Computer Vision and Pattern Recognition',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Dr. Lucas Andrade',
-          role: 'Postdoctoral Researcher',
-          category: 'researchers',
-          researchArea: '3D Vision and Computational Perception',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Camila Souza',
-          role: 'PIBIC Researcher',
-          category: 'researchers',
-          researchArea: 'Image Segmentation and Deep Learning',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Bruno Oliveira',
-          role: 'Doctoral Researcher',
-          category: 'researchers',
-          researchArea: 'Computer Vision and Deep Learning',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Mariana Costa',
-          role: 'PIBIC Researcher',
-          category: 'researchers',
-          researchArea: 'Software Engineering and Data Processing',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Gabriel Alves',
-          role: 'Volunteer',
-          category: 'volunteers',
-          researchArea: 'Applied Artificial Intelligence and Data Science',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Ana Beatriz Lima',
-          role: 'Doctoral Researcher',
-          category: 'researchers',
-          researchArea: 'Medical Image Analysis and Deep Learning',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Felipe Rocha',
-          role: 'PIBIC Researcher',
-          category: 'researchers',
-          researchArea: 'Visual Computing and Scientific Data',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Larissa Mendes',
-          role: 'Volunteer',
-          category: 'volunteers',
-          researchArea: 'Applied Computer Vision and Prototyping',
-          image: '',
-          status: 'current',
-        },
-      ],
       formerMembersHeading: 'Former Members',
-      formerMembers: [
-        {
-          name: 'Eduardo Nunes',
-          image: '',
-          academicBackground: 'Bachelor in Computer Science',
-          startDate: 'Feb/2024',
-          endDate: 'Nov/2025',
-          status: 'former',
-        },
-        {
-          name: 'Helena Barros',
-          image: '',
-          academicBackground: 'Master in Computer Science',
-          startDate: 'Mar/2023',
-          endDate: 'Dec/2024',
-          status: 'former',
-        },
-        {
-          name: 'Thiago Ramos',
-          image: '',
-          academicBackground: 'PhD in Computer Engineering',
-          startDate: 'Aug/2022',
-          endDate: 'Jul/2025',
-          status: 'former',
-        },
-        {
-          name: 'Renata Freitas',
-          image: '',
-          academicBackground: 'Bachelor in Computer Science and PhD in Engineering',
-          startDate: 'Jan/2021',
-          endDate: 'Jun/2023',
-          status: 'former',
-        },
-        {
-          name: 'Marcelo Vieira',
-          image: '',
-          academicBackground: 'Postdoctoral Researcher in Systems Analysis and Development',
-          startDate: 'Apr/2020',
-          endDate: 'Feb/2022',
-          status: 'former',
-        },
-        {
-          name: 'Sofia Almeida',
-          image: '',
-          academicBackground: 'Master in Artificial Intelligence',
-          startDate: 'Sep/2021',
-          endDate: 'May/2024',
-          status: 'former',
-        },
-      ],
+      states: {
+        loading: 'Loading members…',
+        error: 'Could not load the members. Check that the backend is running.',
+        retry: 'Try again',
+      },
     },
     projects: {
       meta: {
@@ -371,80 +395,11 @@ export const translations: Record<Locale, Translations> = {
         linkLabel: 'Learn more',
         href: '/people',
       },
-      items: [
-        {
-          id: 'real-time-object-detection',
-          title: 'Real-Time Object Detection',
-          category: 'computerVision',
-          summary: 'Models for identifying and tracking objects in images and videos.',
-          description:
-            'Development and evaluation of detection architectures able to run in real time over urban scenes, with an emphasis on tracking under occlusion and variable lighting.',
-          highlights: ['Detection and tracking in video', 'Inference on embedded hardware', 'Annotated urban scene datasets'],
-          team: ['Rafael Martins', 'Lucas Andrade', 'Bruno Oliveira'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'intelligent-image-segmentation',
-          title: 'Intelligent Image Segmentation',
-          category: 'appliedResearch',
-          summary: 'Studies with neural networks for the segmentation of scenes and visual structures.',
-          description:
-            'Semantic segmentation applied to aerial and terrestrial images, supporting the analysis of vegetation, crops, and land use.',
-          highlights: ['Segmentation of aerial imagery', 'Support for agricultural analysis', 'Comparison between network architectures'],
-          team: ['Juliana Pereira', 'Camila Souza'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'pattern-recognition',
-          title: 'Pattern Recognition',
-          category: 'computerVision',
-          summary: 'Classification and analysis of patterns supporting research and solutions.',
-          description:
-            'Classification techniques applied to biological and industrial data, from feature extraction to the validation of the resulting models.',
-          highlights: ['Automatic species classification', 'Feature extraction', 'Validation and error metrics'],
-          team: ['Juliana Pereira', 'Gabriel Alves'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'pibic-articles-2026',
-          title: 'PIBIC Articles 2026',
-          category: 'pibicArticles',
-          summary: 'Scientific output with results, methodologies, and undergraduate research reports.',
-          description:
-            'Collection of articles and reports produced by the laboratory’s undergraduate research fellows, covering the methodology, experiments, and results of the cycle.',
-          highlights: ['Undergraduate research reports', 'Published articles', 'Documented methodologies'],
-          team: ['Rafael Martins', 'Camila Souza', 'Gabriel Alves'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: '3d-vision-and-reconstruction',
-          title: '3D Vision and Reconstruction',
-          category: 'appliedResearch',
-          summary: 'Projects on spatial perception, depth, and three-dimensional reconstruction.',
-          description:
-            'Reconstruction of environments from image sets and depth sensors, with applications in mapping and autonomous navigation.',
-          highlights: ['Reconstruction from point clouds', 'Depth estimation', 'Mapping of indoor environments'],
-          team: ['Lucas Andrade', 'Bruno Oliveira'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'deep-learning-for-visual-analysis',
-          title: 'Deep Learning for Visual Analysis',
-          category: 'extension',
-          summary: 'Deep learning applications in research and innovation scenarios.',
-          description:
-            'Extension initiative that brings deep learning models to partner demands, turning laboratory research into applicable tools.',
-          highlights: ['Partnerships with external institutions', 'Training sessions and workshops', 'Prototypes for real-world demands'],
-          team: ['Rafael Martins', 'Mariana Costa'],
-          image: '',
-          status: 'current',
-        },
-      ],
+      states: {
+        loading: 'Loading projects…',
+        error: 'Could not load the projects. Check that the backend is running.',
+        retry: 'Try again',
+      },
     },
     login: {
       meta: {
@@ -462,6 +417,185 @@ export const translations: Record<Locale, Translations> = {
         noAccount: "Don't have an account?",
         registerNow: 'Register Now',
         terms: 'Terms & Services',
+        submitting: 'Signing in…',
+        error: 'Invalid username or password.',
+      },
+    },
+    dashboard: {
+      meta: {
+        title: 'Inovisão — Members area',
+        description: 'Members area of the Inovisão laboratory: register projects, people, and schedule.',
+      },
+      greeting: 'Hello, {name}',
+      paragraph: 'Everything registered here is what the public website shows.',
+      signOut: 'Sign out',
+      auth: {
+        heading: 'Members area',
+        paragraph: 'Sign in with your Inovisão account to register projects, people, and schedule.',
+        loginLabel: 'Open login',
+      },
+      states: {
+        loading: 'Loading data…',
+        error: 'Could not talk to the server. Check that the backend is running.',
+        retry: 'Try again',
+        saving: 'Saving…',
+        saved: 'Saved.',
+      },
+      sectionsLabel: 'Dashboard sections',
+      sections: [
+        { id: 'dashboard-overview', label: 'Overview' },
+        { id: 'dashboard-projects', label: 'Projects' },
+        { id: 'dashboard-manage', label: 'Registrations' },
+        { id: 'dashboard-review', label: 'Review' },
+        { id: 'dashboard-users', label: 'Accounts' },
+        { id: 'dashboard-activity', label: 'Activity' },
+        { id: 'dashboard-agenda', label: 'Agenda' },
+      ],
+      metrics: {
+        heading: 'Overview',
+        projects: 'Registered projects',
+        members: 'Active members',
+        formerMembers: 'Former members',
+        upcomingEvents: 'Upcoming events',
+      },
+      projects: {
+        heading: 'Projects',
+        progressLabel: '{progress}% complete',
+        deadlineLabel: 'Next milestone',
+        teamLabel: 'Team',
+        viewAllLabel: 'See public page',
+        viewAllHref: '/projects',
+        emptyState: 'No project registered yet.',
+      },
+      activity: {
+        heading: 'Recent activity',
+        emptyState: 'Nothing registered yet.',
+        createdLabel: 'created',
+        updatedLabel: 'updated',
+        kinds: { project: 'Project', member: 'Member', event: 'Event' },
+      },
+      agenda: {
+        heading: 'Upcoming',
+        emptyState: 'Nothing scheduled yet.',
+      },
+      review: {
+        heading: 'Submission review',
+        paragraph: 'Decide which people and projects go to the public website. Everything is registered as pending until approved here.',
+        filterLabel: 'Filter submissions by status',
+        filters: [
+          { id: 'pending', label: 'Pending' },
+          { id: 'approved', label: 'Approved' },
+          { id: 'rejected', label: 'Rejected' },
+          { id: 'all', label: 'All' },
+        ],
+        emptyState: 'No submission with this status.',
+        approveLabel: 'Approve',
+        rejectLabel: 'Reject',
+        revertLabel: 'Back to pending',
+        noteLabel: 'Review note',
+        notePlaceholder: 'Optional: explain the decision to whoever submitted it.',
+        submittedByLabel: 'Submitted by {name}',
+        statusLabels: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
+        kinds: { member: 'Person', project: 'Project' },
+      },
+      profile: {
+        heading: 'My registration',
+        statusHeadings: {
+          none: 'Start your registration',
+          pending: 'Registration under review',
+          rejected: 'Registration declined',
+        },
+        statusParagraphs: {
+          none: 'Fill in your data and photo. The review team will check it before it goes live.',
+          pending: 'Your data was submitted and is waiting for review. You can keep editing it in the meantime.',
+          rejected: 'Your registration was declined. Adjust the data and it goes back to the queue.',
+        },
+        reviewNoteLabel: 'Reviewer note',
+      },
+      users: {
+        heading: 'Portal accounts',
+        paragraph: 'Decide who gets in and what each person can do.',
+        roleLabel: 'Role',
+        roles: { candidate: 'Candidate', authenticated: 'Member', host: 'Host (reviewer)' },
+        blockLabel: 'Block',
+        unblockLabel: 'Unblock',
+        blockedLabel: 'Blocked',
+        emptyState: 'No account registered yet.',
+        selfLabel: 'You',
+      },
+      manage: {
+        heading: 'Registrations',
+        saveLabel: 'Save',
+        cancelLabel: 'Cancel',
+        idLabel: 'ID',
+        requiredLabel: 'required',
+        englishSuffix: '(English)',
+        noneLabel: 'None',
+        yesLabel: 'Yes',
+        noLabel: 'No',
+        statusLabels: { current: 'Active member', former: 'Former member' },
+        linksHint: 'One link per line, in the format label|url',
+        highlightsHint: 'One highlight per line',
+        members: {
+          heading: 'People',
+          emptyState: 'No person registered yet.',
+          newLabel: 'New person',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this person permanently?',
+          fields: {
+            name: 'Full name',
+            status: 'Status',
+            category: 'Category',
+            role: 'Role',
+            researchArea: 'Research area',
+            bio: 'Bio',
+            photo: 'Photo',
+            photoPosition: 'Photo position (CSS object-position)',
+            academicBackground: 'Academic background',
+            startDate: 'Start date',
+            endDate: 'End date',
+            birthDate: 'Date of birth',
+            links: 'Links',
+            displayOrder: 'Display order',
+          },
+        },
+        projects: {
+          heading: 'Projects',
+          emptyState: 'No project registered yet.',
+          newLabel: 'New project',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this project permanently?',
+          fields: {
+            title: 'Title',
+            category: 'Category',
+            summary: 'Summary (card)',
+            description: 'Description (details panel)',
+            highlights: 'Highlights',
+            cover: 'Cover image',
+            coverPosition: 'Cover position (CSS object-position)',
+            featured: 'Show on the home page',
+            progress: 'Progress (%)',
+            nextMilestone: 'Next milestone',
+            owner: 'Owner',
+            team: 'Team',
+            displayOrder: 'Display order',
+          },
+        },
+        events: {
+          heading: 'Schedule',
+          emptyState: 'No event registered yet.',
+          newLabel: 'New event',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this event permanently?',
+          fields: {
+            title: 'Title',
+            startsAt: 'Date and time',
+            place: 'Place',
+          },
+        },
       },
     },
   },
@@ -489,11 +623,51 @@ export const translations: Record<Locale, Translations> = {
         description:
           'O Inovisão é o laboratório de Visão Computacional e Inteligência Artificial da Universidade Católica Dom Bosco (UCDB), em Campo Grande, MS.',
       },
-      hero: { label: 'Seção de destaque' },
+      hero: {
+        label: 'Seção de destaque',
+        title: 'Visão Computacional e Inteligência Artificial',
+        subtitle:
+          'O Inovisão é o laboratório de pesquisa da Universidade Católica Dom Bosco (UCDB), em Campo Grande, Mato Grosso do Sul.',
+        primaryCta: { label: 'Conheça os projetos', href: '/pt-br/projetos' },
+        secondaryCta: { label: 'Conheça a equipe', href: '/pt-br/integrantes' },
+        scrollHint: 'Role para saber mais',
+      },
       about: {
         heading: 'Sobre o Inovisão',
         paragraph:
-          'O Inovisão é o laboratório de Visão Computacional e Inteligência Artificial da Universidade Católica Dom Bosco (UCDB), em Campo Grande, Mato Grosso do Sul. (Esta seção é provisória e será futuramente integrada ao Strapi para apresentar a equipe, os projetos e as publicações do laboratório.)',
+          'O Inovisão é o laboratório de Visão Computacional e Inteligência Artificial da Universidade Católica Dom Bosco (UCDB), em Campo Grande, Mato Grosso do Sul.',
+      },
+      stats: {
+        heading: 'O Inovisão em números',
+        projectsLabel: 'Projetos cadastrados',
+        membersLabel: 'Integrantes ativos',
+        formerMembersLabel: 'Ex-integrantes',
+      },
+      research: {
+        heading: 'O que pesquisamos',
+        paragraph: 'As frentes abaixo vêm das categorias dos projetos cadastrados pelo laboratório.',
+        countLabel: '{count} projeto(s)',
+      },
+      featuredProjects: {
+        heading: 'Projetos em destaque',
+        paragraph: 'Projetos marcados como destaque na área de integrantes.',
+        viewAllLabel: 'Ver todos os projetos',
+        viewAllHref: '/pt-br/projetos',
+      },
+      team: {
+        heading: 'Quem faz o Inovisão',
+        paragraph: 'Professores, pesquisadores e estudantes cadastrados na área de integrantes.',
+        viewAllLabel: 'Ver todos os integrantes',
+        viewAllHref: '/pt-br/integrantes',
+        previewCount: 8,
+      },
+      cta: {
+        heading: 'Quer pesquisar com a gente?',
+        paragraph: 'O Inovisão está sempre aberto a estudantes, pesquisadores e parceiros interessados em visão computacional.',
+        primaryLabel: 'Conheça a equipe',
+        primaryHref: '/pt-br/integrantes',
+        secondaryLabel: 'Veja os projetos',
+        secondaryHref: '/pt-br/projetos',
       },
     },
     people: {
@@ -521,139 +695,12 @@ export const translations: Record<Locale, Translations> = {
         linkLabel: 'Saiba mais',
         href: '/pt-br/projetos',
       },
-      members: [
-        {
-          name: 'Prof. Dr. Rafael Martins',
-          role: 'Coordenador',
-          category: 'coordinator',
-          researchArea: 'Visão Computacional e Aprendizado de Máquina',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Dra. Juliana Pereira',
-          role: 'Pesquisadora de Pós-Doutorado',
-          category: 'researchers',
-          researchArea: 'Visão Computacional e Reconhecimento de Padrões',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Dr. Lucas Andrade',
-          role: 'Pesquisador de Pós-Doutorado',
-          category: 'researchers',
-          researchArea: 'Visão 3D e Percepção Computacional',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Camila Souza',
-          role: 'Pesquisadora de PIBIC',
-          category: 'researchers',
-          researchArea: 'Segmentação de Imagens e Aprendizado Profundo',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Bruno Oliveira',
-          role: 'Pesquisador de Doutorado',
-          category: 'researchers',
-          researchArea: 'Visão Computacional e Aprendizado Profundo',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Mariana Costa',
-          role: 'Pesquisadora PIBIC',
-          category: 'researchers',
-          researchArea: 'Engenharia de Software e Processamento de Dados',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Gabriel Alves',
-          role: 'Voluntário',
-          category: 'volunteers',
-          researchArea: 'Inteligência Artificial Aplicada e Ciência de Dados',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Ana Beatriz Lima',
-          role: 'Pesquisadora de Doutorado',
-          category: 'researchers',
-          researchArea: 'Análise de Imagens Médicas e Aprendizado Profundo',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Felipe Rocha',
-          role: 'Pesquisador PIBIC',
-          category: 'researchers',
-          researchArea: 'Computação Visual e Dados Científicos',
-          image: '',
-          status: 'current',
-        },
-        {
-          name: 'Larissa Mendes',
-          role: 'Voluntária',
-          category: 'volunteers',
-          researchArea: 'Visão Computacional Aplicada e Prototipagem',
-          image: '',
-          status: 'current',
-        },
-      ],
       formerMembersHeading: 'Membros Anteriores',
-      formerMembers: [
-        {
-          name: 'Eduardo Nunes',
-          image: '',
-          academicBackground: 'Bacharel em Ciência da Computação',
-          startDate: 'Fev/2024',
-          endDate: 'Nov/2025',
-          status: 'former',
-        },
-        {
-          name: 'Helena Barros',
-          image: '',
-          academicBackground: 'Mestre em Ciência da Computação',
-          startDate: 'Mar/2023',
-          endDate: 'Dez/2024',
-          status: 'former',
-        },
-        {
-          name: 'Thiago Ramos',
-          image: '',
-          academicBackground: 'Doutor em Engenharia da Computação',
-          startDate: 'Ago/2022',
-          endDate: 'Jul/2025',
-          status: 'former',
-        },
-        {
-          name: 'Renata Freitas',
-          image: '',
-          academicBackground: 'Bacharel em Ciência da Computação e Doutora em Engenharia',
-          startDate: 'Jan/2021',
-          endDate: 'Jun/2023',
-          status: 'former',
-        },
-        {
-          name: 'Marcelo Vieira',
-          image: '',
-          academicBackground: 'Pós-Doutorado em Análise e Desenvolvimento de Sistemas',
-          startDate: 'Abr/2020',
-          endDate: 'Fev/2022',
-          status: 'former',
-        },
-        {
-          name: 'Sofia Almeida',
-          image: '',
-          academicBackground: 'Mestre em Inteligência Artificial',
-          startDate: 'Set/2021',
-          endDate: 'Mai/2024',
-          status: 'former',
-        },
-      ],
+      states: {
+        loading: 'Carregando integrantes…',
+        error: 'Não foi possível carregar os integrantes. Verifique se o backend está no ar.',
+        retry: 'Tentar novamente',
+      },
     },
     projects: {
       meta: {
@@ -690,80 +737,11 @@ export const translations: Record<Locale, Translations> = {
         linkLabel: 'Saiba mais',
         href: '/pt-br/integrantes',
       },
-      items: [
-        {
-          id: 'real-time-object-detection',
-          title: 'Detecção de Objetos em Tempo Real',
-          category: 'computerVision',
-          summary: 'Modelos para identificação e rastreamento de objetos em imagens e vídeos.',
-          description:
-            'Desenvolvimento e avaliação de arquiteturas de detecção capazes de rodar em tempo real sobre cenas urbanas, com ênfase em rastreamento sob oclusão e iluminação variável.',
-          highlights: ['Detecção e rastreamento em vídeo', 'Inferência em hardware embarcado', 'Bases anotadas de cenas urbanas'],
-          team: ['Rafael Martins', 'Lucas Andrade', 'Bruno Oliveira'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'intelligent-image-segmentation',
-          title: 'Segmentação Inteligente de Imagens',
-          category: 'appliedResearch',
-          summary: 'Estudos com redes neurais para segmentação de cenas e estruturas visuais.',
-          description:
-            'Segmentação semântica aplicada a imagens aéreas e terrestres, apoiando a análise de vegetação, cultivos e uso do solo.',
-          highlights: ['Segmentação de imagens aéreas', 'Apoio à análise agrícola', 'Comparação entre arquiteturas de rede'],
-          team: ['Juliana Pereira', 'Camila Souza'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'pattern-recognition',
-          title: 'Reconhecimento de Padrões',
-          category: 'computerVision',
-          summary: 'Classificação e análise de padrões para apoio a pesquisas e soluções.',
-          description:
-            'Técnicas de classificação aplicadas a dados biológicos e industriais, da extração de características à validação dos modelos resultantes.',
-          highlights: ['Classificação automática de espécies', 'Extração de características', 'Validação e métricas de erro'],
-          team: ['Juliana Pereira', 'Gabriel Alves'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'pibic-articles-2026',
-          title: 'Artigos PIBIC 2026',
-          category: 'pibicArticles',
-          summary: 'Produção científica com resultados, metodologias e relatórios de iniciação científica.',
-          description:
-            'Conjunto de artigos e relatórios produzidos pelos bolsistas de iniciação científica do laboratório, cobrindo metodologia, experimentos e resultados do ciclo.',
-          highlights: ['Relatórios de iniciação científica', 'Artigos publicados', 'Metodologias documentadas'],
-          team: ['Rafael Martins', 'Camila Souza', 'Gabriel Alves'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: '3d-vision-and-reconstruction',
-          title: 'Visão 3D e Reconstrução',
-          category: 'appliedResearch',
-          summary: 'Projetos com percepção espacial, profundidade e reconstrução tridimensional.',
-          description:
-            'Reconstrução de ambientes a partir de conjuntos de imagens e sensores de profundidade, com aplicações em mapeamento e navegação autônoma.',
-          highlights: ['Reconstrução por nuvem de pontos', 'Estimativa de profundidade', 'Mapeamento de ambientes internos'],
-          team: ['Lucas Andrade', 'Bruno Oliveira'],
-          image: '',
-          status: 'current',
-        },
-        {
-          id: 'deep-learning-for-visual-analysis',
-          title: 'Deep Learning para Análise Visual',
-          category: 'extension',
-          summary: 'Aplicações de aprendizado profundo em cenários de pesquisa e inovação.',
-          description:
-            'Iniciativa de extensão que leva modelos de aprendizado profundo a demandas de parceiros, transformando a pesquisa do laboratório em ferramentas aplicáveis.',
-          highlights: ['Parcerias com instituições externas', 'Capacitações e oficinas', 'Protótipos para demandas reais'],
-          team: ['Rafael Martins', 'Mariana Costa'],
-          image: '',
-          status: 'current',
-        },
-      ],
+      states: {
+        loading: 'Carregando projetos…',
+        error: 'Não foi possível carregar os projetos. Verifique se o backend está no ar.',
+        retry: 'Tentar novamente',
+      },
     },
     login: {
       meta: {
@@ -781,6 +759,185 @@ export const translations: Record<Locale, Translations> = {
         noAccount: 'Não possui uma conta?',
         registerNow: 'Cadastre-se',
         terms: 'Termos e Serviços',
+        submitting: 'Entrando…',
+        error: 'Usuário ou senha inválidos.',
+      },
+    },
+    dashboard: {
+      meta: {
+        title: 'Inovisão — Área de integrantes',
+        description: 'Área de integrantes do laboratório Inovisão: cadastro de projetos, pessoas e agenda.',
+      },
+      greeting: 'Olá, {name}',
+      paragraph: 'Tudo o que é cadastrado aqui é o que aparece no site público.',
+      signOut: 'Sair',
+      auth: {
+        heading: 'Área de integrantes',
+        paragraph: 'Entre com sua conta do Inovisão para cadastrar projetos, pessoas e agenda.',
+        loginLabel: 'Abrir login',
+      },
+      states: {
+        loading: 'Carregando dados…',
+        error: 'Não foi possível falar com o servidor. Verifique se o backend está no ar.',
+        retry: 'Tentar novamente',
+        saving: 'Salvando…',
+        saved: 'Salvo.',
+      },
+      sectionsLabel: 'Seções do painel',
+      sections: [
+        { id: 'dashboard-overview', label: 'Visão geral' },
+        { id: 'dashboard-projects', label: 'Projetos' },
+        { id: 'dashboard-manage', label: 'Cadastros' },
+        { id: 'dashboard-review', label: 'Auditoria' },
+        { id: 'dashboard-users', label: 'Contas' },
+        { id: 'dashboard-activity', label: 'Atividades' },
+        { id: 'dashboard-agenda', label: 'Agenda' },
+      ],
+      metrics: {
+        heading: 'Visão geral',
+        projects: 'Projetos cadastrados',
+        members: 'Integrantes ativos',
+        formerMembers: 'Ex-integrantes',
+        upcomingEvents: 'Próximos compromissos',
+      },
+      projects: {
+        heading: 'Projetos',
+        progressLabel: '{progress}% concluído',
+        deadlineLabel: 'Próxima entrega',
+        teamLabel: 'Equipe',
+        viewAllLabel: 'Ver página pública',
+        viewAllHref: '/pt-br/projetos',
+        emptyState: 'Nenhum projeto cadastrado ainda.',
+      },
+      activity: {
+        heading: 'Atividades recentes',
+        emptyState: 'Nada cadastrado ainda.',
+        createdLabel: 'cadastrou',
+        updatedLabel: 'atualizou',
+        kinds: { project: 'Projeto', member: 'Integrante', event: 'Compromisso' },
+      },
+      agenda: {
+        heading: 'Próximos compromissos',
+        emptyState: 'Nada agendado ainda.',
+      },
+      review: {
+        heading: 'Auditoria de submissões',
+        paragraph: 'Decida quais pessoas e projetos vão para o site público. Todo cadastro nasce pendente até ser aprovado aqui.',
+        filterLabel: 'Filtrar submissões por situação',
+        filters: [
+          { id: 'pending', label: 'Pendentes' },
+          { id: 'approved', label: 'Aprovadas' },
+          { id: 'rejected', label: 'Recusadas' },
+          { id: 'all', label: 'Todas' },
+        ],
+        emptyState: 'Nenhuma submissão nesta situação.',
+        approveLabel: 'Aprovar',
+        rejectLabel: 'Recusar',
+        revertLabel: 'Voltar para pendente',
+        noteLabel: 'Parecer',
+        notePlaceholder: 'Opcional: explique a decisão para quem enviou.',
+        submittedByLabel: 'Enviado por {name}',
+        statusLabels: { pending: 'Pendente', approved: 'Aprovado', rejected: 'Recusado' },
+        kinds: { member: 'Pessoa', project: 'Projeto' },
+      },
+      profile: {
+        heading: 'Meu cadastro',
+        statusHeadings: {
+          none: 'Comece seu cadastro',
+          pending: 'Cadastro em análise',
+          rejected: 'Cadastro recusado',
+        },
+        statusParagraphs: {
+          none: 'Preencha seus dados e sua foto. A auditoria confere antes de publicar.',
+          pending: 'Seus dados foram enviados e aguardam a análise. Você pode continuar editando enquanto isso.',
+          rejected: 'Seu cadastro foi recusado. Ajuste os dados e ele volta para a fila.',
+        },
+        reviewNoteLabel: 'Parecer da auditoria',
+      },
+      users: {
+        heading: 'Contas do portal',
+        paragraph: 'Decida quem entra e o que cada pessoa pode fazer.',
+        roleLabel: 'Papel',
+        roles: { candidate: 'Candidato', authenticated: 'Integrante', host: 'Host (auditor)' },
+        blockLabel: 'Bloquear',
+        unblockLabel: 'Desbloquear',
+        blockedLabel: 'Bloqueado',
+        emptyState: 'Nenhuma conta cadastrada ainda.',
+        selfLabel: 'Você',
+      },
+      manage: {
+        heading: 'Cadastros',
+        saveLabel: 'Salvar',
+        cancelLabel: 'Cancelar',
+        idLabel: 'ID',
+        requiredLabel: 'obrigatório',
+        englishSuffix: '(inglês)',
+        noneLabel: 'Nenhum',
+        yesLabel: 'Sim',
+        noLabel: 'Não',
+        statusLabels: { current: 'Integrante ativo', former: 'Ex-integrante' },
+        linksHint: 'Um link por linha, no formato rótulo|url',
+        highlightsHint: 'Um destaque por linha',
+        members: {
+          heading: 'Integrantes',
+          emptyState: 'Nenhuma pessoa cadastrada ainda.',
+          newLabel: 'Nova pessoa',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir esta pessoa definitivamente?',
+          fields: {
+            name: 'Nome completo',
+            status: 'Situação',
+            category: 'Categoria',
+            role: 'Função',
+            researchArea: 'Área de pesquisa',
+            bio: 'Biografia',
+            photo: 'Foto',
+            photoPosition: 'Posição da foto (object-position do CSS)',
+            academicBackground: 'Formação acadêmica',
+            startDate: 'Data de entrada',
+            endDate: 'Data de saída',
+            birthDate: 'Data de nascimento',
+            links: 'Links',
+            displayOrder: 'Ordem de exibição',
+          },
+        },
+        projects: {
+          heading: 'Projetos',
+          emptyState: 'Nenhum projeto cadastrado ainda.',
+          newLabel: 'Novo projeto',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este projeto definitivamente?',
+          fields: {
+            title: 'Título',
+            category: 'Categoria',
+            summary: 'Resumo (cartão)',
+            description: 'Descrição (painel de detalhes)',
+            highlights: 'Destaques',
+            cover: 'Imagem de capa',
+            coverPosition: 'Posição da capa (object-position do CSS)',
+            featured: 'Exibir na página inicial',
+            progress: 'Progresso (%)',
+            nextMilestone: 'Próxima entrega',
+            owner: 'Responsável',
+            team: 'Equipe',
+            displayOrder: 'Ordem de exibição',
+          },
+        },
+        events: {
+          heading: 'Agenda',
+          emptyState: 'Nenhum compromisso cadastrado ainda.',
+          newLabel: 'Novo compromisso',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este compromisso definitivamente?',
+          fields: {
+            title: 'Título',
+            startsAt: 'Data e hora',
+            place: 'Local',
+          },
+        },
       },
     },
   },

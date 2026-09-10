@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DashboardSection from '../../components/dashboard/DashboardSection.astro';
+import { getTranslations } from '../../i18n/utils';
+
+const t = getTranslations('pt-BR');
+---
+
+<BaseLayout title={t.dashboard.meta.title} description={t.dashboard.meta.description} pageKey="dashboard">
+  <DashboardSection
+    content={t.dashboard}
+    peopleContent={t.people}
+    projectsContent={t.projects}
+    locale={'pt-BR'}
+  />
+</BaseLayout>

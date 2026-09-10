@@ -1,21 +1,14 @@
-import type { FormerPeopleMember, PeopleMember } from '../../i18n/translations';
+import type { Member, MemberLink, MemberLinkKind, MemberProjectRef } from '../../types/content';
 
 export type PeopleDetailsLocale = 'en' | 'pt-BR';
-export type PeopleLinkKind = 'github' | 'linkedin' | 'instagram' | 'lattes' | 'website' | 'other';
+export type PeopleLinkKind = MemberLinkKind;
+export type PeoplePublicLink = MemberLink;
+export type PeoplePublicProject = MemberProjectRef;
 
-export interface PeoplePublicLink {
-  kind: PeopleLinkKind;
-  label: string;
-  href?: string;
-}
-
-export interface PeoplePublicProject {
-  projectId: string;
-  title: string;
-  visibility: 'public';
-  relation: 'owner' | 'participant';
-}
-
+/**
+ * Detalhes públicos de um integrante. Vêm inteiramente do cadastro no painel
+ * (biografia, links e projetos vinculados) — não há dados escritos no código.
+ */
 export interface PeoplePublicDetails {
   bio: string;
   links: PeoplePublicLink[];
@@ -57,50 +50,6 @@ export const peopleDetailsLabels: Record<
     participant: 'Participante',
   },
 };
-
-const rafaelMockLinks: PeoplePublicLink[] = [
-  { kind: 'github', label: 'GitHub', href: 'https://github.com/inovisao-lab' },
-  { kind: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/inovisao-lab' },
-  { kind: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/inovisao.lab' },
-  { kind: 'website', label: 'YouTube', href: 'https://www.youtube.com/@inovisao-lab' },
-];
-
-const githubLinkedInMockLinks: PeoplePublicLink[] = [
-  { kind: 'github', label: 'GitHub', href: 'https://github.com/mock-vision-research' },
-  { kind: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/mock-vision-research' },
-];
-
-const youtubeLinkedInMockLinks: PeoplePublicLink[] = [
-  { kind: 'website', label: 'YouTube', href: 'https://www.youtube.com/@mock-3d-vision' },
-  { kind: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/mock-3d-vision' },
-];
-
-const lattesOnlyMockLinks: PeoplePublicLink[] = [
-  { kind: 'lattes', label: 'Lattes', href: 'https://lattes.cnpq.br/1234567890123456' },
-];
-
-const githubYoutubeMockLinks: PeoplePublicLink[] = [
-  { kind: 'github', label: 'GitHub', href: 'https://github.com/mock-deep-learning' },
-  { kind: 'website', label: 'YouTube', href: 'https://www.youtube.com/@mock-deep-learning' },
-];
-
-const instagramOnlyMockLinks: PeoplePublicLink[] = [
-  { kind: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/mock.visual.lab' },
-];
-
-const githubLinkedInInstagramMockLinks: PeoplePublicLink[] = [
-  { kind: 'github', label: 'GitHub', href: 'https://github.com/mock-ai-data' },
-  { kind: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/mock-ai-data' },
-  { kind: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/mock.ai.data' },
-];
-
-const fiveMockLinks: PeoplePublicLink[] = [
-  { kind: 'github', label: 'GitHub', href: 'https://github.com/mock-medical-ai' },
-  { kind: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/mock-medical-ai' },
-  { kind: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/mock.medical.ai' },
-  { kind: 'website', label: 'YouTube', href: 'https://www.youtube.com/@mock-medical-ai' },
-  { kind: 'lattes', label: 'Lattes', href: 'https://lattes.cnpq.br/9876543210987654' },
-];
 
 interface ParsedBirthDate {
   year: number;
@@ -313,9 +262,9 @@ export function getPeoplePublicDetails(member: PeopleMember, locale: PeopleDetai
 
 export function getFormerPeoplePublicDetails(member: FormerPeopleMember): PeoplePublicDetails {
   return {
-    bio: '',
-    links: [],
-    projects: [],
+    bio: member.bio,
+    links: member.links,
+    projects: member.projects,
     birthDate: member.birthDate,
   };
 }

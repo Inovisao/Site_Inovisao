@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ChangeEvent, MouseEvent } from 'react';
+import type { ChangeEvent, ComponentProps, MouseEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import SmoothInput from '../form/SmoothInput';
 import loginImage from '../../assets/images/login.png';
 import ilustracaoDecorativa from '../../assets/images/ilustracao_decorativa.png';
 import type { Locale } from '../../i18n/config';
+import { ROUTES } from '../../i18n/routes';
+import { login } from '../../lib/auth';
 import { getTranslations } from '../../i18n/utils';
 
 interface LoginModalProps {
@@ -32,7 +34,29 @@ export default function LoginModal({ locale, onClose }: LoginModalProps) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [passwordValue, setPasswordValue] = useState('');
   const [visualPassword, setVisualPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
+  // Autenticação real: o users-permissions do Strapi valida usuário e senha e
+  // devolve o JWT que autoriza os cadastros feitos no painel.
+  const handleSubmit: NonNullable<ComponentProps<'form'>['onSubmit']> = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    const identifier = usernameInputRef.current?.value.trim() ?? '';
+
+    setSubmitting(true);
+    setLoginError(null);
+
+    try {
+      await login(identifier, passwordValue);
+      window.location.assign(ROUTES.dashboard[locale]);
+    } catch {
+      setLoginError(t.error);
+      setSubmitting(false);
+    }
+  };
+
   const passwordToggleLabel =
     locale === 'pt-BR'
       ? passwordVisible
@@ -195,7 +219,7 @@ export default function LoginModal({ locale, onClose }: LoginModalProps) {
         />
 
         <div className="absolute inset-y-0 right-[2%] z-20 flex w-[38%] items-center justify-center px-[4%]">
-          <form className="flex w-full max-w-xs flex-col gap-y-[6%] text-white">
+          <form className="flex w-full max-w-xs flex-col gap-y-[6%] text-white" onSubmit={handleSubmit}>
             <h2 id={dialogTitleId} className="mb-[8%] text-[clamp(1.6rem,3.6vw,3rem)] font-semibold leading-none">
               {t.heading}
             </h2>
@@ -279,11 +303,18 @@ export default function LoginModal({ locale, onClose }: LoginModalProps) {
               </a>
             </div>
 
+            {loginError && (
+              <p className="rounded-lg bg-red-500/15 px-3 py-2 text-[clamp(0.5rem,1vw,0.78rem)] text-red-100" role="alert">
+                {loginError}
+              </p>
+            )}
+
             <button
-              type="button"
+              type="submit"
+              disabled={submitting}
               className="mt-[6%] rounded-full bg-[#FEB13F] py-[4%] text-[clamp(0.55rem,1.1vw,0.85rem)] font-semibold text-white hover:bg-[#FEB13F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
-              {t.submit}
+              {submitting ? t.submitting : t.submit}
             </button>
           </form>
         </div>
