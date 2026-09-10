@@ -77,6 +77,19 @@
   background: rgba(32, 40, 99, 0.52);
 }
 
+/* O Astro atualiza este texto nas trocas de página; ele deve existir, mas não aparecer na tela. */
+.astro-route-announcer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

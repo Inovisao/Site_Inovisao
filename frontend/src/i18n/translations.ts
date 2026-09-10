@@ -1,11 +1,8 @@
 import type { Locale } from './config';
 import type { PeopleCategory, ProjectCategory } from '../types/content';
 
-// ---------------------------------------------------------------------------
-// Este arquivo guarda APENAS textos de interface (títulos, rótulos, mensagens).
-// Conteúdo — integrantes, projetos e agenda — não mora aqui: vem do Strapi, do
-// que os próprios integrantes cadastram no painel (ver src/lib/strapi.ts).
-// ---------------------------------------------------------------------------
+export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers';
+export type PeopleFilterId = 'all' | PeopleCategory | 'formerMembers';
 
 // Mensagens de carregamento/erro usadas por todo bloco que busca dados no Strapi.
 export interface DataStateTranslations {
@@ -20,7 +17,7 @@ export interface PeopleTranslations {
   paragraph: string;
   directoryHeading: string;
   filterLabel: string;
-  filters: Array<{ id: 'all' | PeopleCategory; label: string }>;
+  filters: Array<{ id: PeopleFilterId; label: string }>;
   resultsLabel: string;
   emptyState: string;
   portraitLabel: string;
@@ -345,6 +342,7 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordinator' },
         { id: 'researchers', label: 'Researchers' },
         { id: 'volunteers', label: 'Volunteers' },
+        { id: 'formerMembers', label: 'Former Members' },
       ],
       resultsLabel: '{count} members are displayed.',
       emptyState: 'There are no members in this category at the moment.',
@@ -686,6 +684,7 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordenador' },
         { id: 'researchers', label: 'Pesquisadores' },
         { id: 'volunteers', label: 'Voluntários' },
+        { id: 'formerMembers', label: 'Membros Anteriores' },
       ],
       resultsLabel: '{count} integrantes exibidos.',
       emptyState: 'Não há integrantes nesta categoria no momento.',
