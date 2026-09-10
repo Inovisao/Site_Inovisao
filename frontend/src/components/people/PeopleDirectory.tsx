@@ -1,6 +1,11 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import type { PeopleFilterId, PeopleTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
+import type { FormerPeopleMember, PeopleMember } from '../../types/content';
+import { fetchMembers } from '../../lib/strapi';
+import { useStrapiResource } from '../../lib/useStrapiResource';
+import DataState from '../common/DataState';
 import FormerMembersSection from './FormerMembersSection';
 import type { PeopleCardMember } from './PeopleMemberCard';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
@@ -12,9 +17,10 @@ interface PeopleDirectoryProps {
   locale: Locale;
 }
 
-export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
+export default function PeopleDirectory({ content, locale }: PeopleDirectoryProps) {
   const [selectedFilter, setSelectedFilter] = useState<PeopleFilterId>('all');
-  const [openedName, setOpenedName] = useState<string | null>(null);
+  // Id (documentId) do integrante aberto no painel de detalhes.
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const detailsLabels = peopleDetailsLabels[locale];
@@ -31,15 +37,16 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
     [data],
   );
 
+  // O filtro "membros anteriores" troca a lista do grid; os demais filtram por categoria.
   const members = useMemo<PeopleCardMember[]>(() => {
     if (selectedFilter === 'formerMembers') {
-      return content.formerMembers;
+      return formerMembers;
     }
 
     return selectedFilter === 'all'
-      ? content.members
-      : content.members.filter((member) => member.category === selectedFilter);
-  }, [content.formerMembers, content.members, selectedFilter]);
+      ? currentMembers
+      : currentMembers.filter((member) => member.category === selectedFilter);
+  }, [currentMembers, formerMembers, selectedFilter]);
 
   const openedMember = openedId === null ? null : ((data ?? []).find((member) => member.id === openedId) ?? null);
   const openedDetails = openedMember === null ? null : getPeoplePublicDetails(openedMember);
@@ -93,7 +100,7 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
             {members.map((member) => (
               <motion.div
                 layout={!shouldReduceMotion}
-                key={`${member.status}:${member.name}`}
+                key={member.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
@@ -140,7 +147,7 @@ export default function PeopleDirectory({ content }: PeopleDirectoryProps) {
         {selectedFilter === 'all' && (
           <FormerMembersSection
             heading={content.formerMembersHeading}
-            members={content.formerMembers}
+            members={formerMembers}
             portraitLabel={content.portraitLabel}
             openLabel={detailsLabels.openDetails}
             shouldReduceMotion={shouldReduceMotion}
