@@ -1,7 +1,8 @@
 import type { Locale } from './config';
 import type { PeopleCategory, ProjectCategory } from '../types/content';
 
-export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers';
+// Filtros da página de Integrantes: as categorias de PeopleCategory mais a
+// opção de ver os membros anteriores no mesmo grid.
 export type PeopleFilterId = 'all' | PeopleCategory | 'formerMembers';
 
 // Mensagens de carregamento/erro usadas por todo bloco que busca dados no Strapi.
