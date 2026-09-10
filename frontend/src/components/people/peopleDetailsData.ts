@@ -162,7 +162,7 @@ const mockBirthDates: Record<string, string> = {
   'bruno oliveira': '1996-07-08',
   'mariana costa': '2001-03-22',
   'gabriel alves': '2003-11-30',
-  'ana beatriz lima': '1995-08-20',
+  'ana beatriz lima': '1995-09-10',
 };
 
 const detailsByLocale: Record<PeopleDetailsLocale, Record<string, PeoplePublicDetails>> = {
