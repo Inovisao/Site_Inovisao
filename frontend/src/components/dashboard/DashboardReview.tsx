@@ -5,6 +5,25 @@ import type { SubmissionStatus } from '../../types/content';
 import type { Collection } from '../../lib/adminApi';
 import { updateEntry } from '../../lib/adminApi';
 import { EntityGlyph } from './dashboardIcons';
+import { Avatar, BreathingDot, CountPill, FOCUS_RING, PANEL, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
+
+const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ['year', 31536000],
+  ['month', 2592000],
+  ['week', 604800],
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+];
+
+function formatRelativeTime(iso: string, locale: string): string {
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
+  for (const [unit, unitSeconds] of RELATIVE_UNITS) {
+    if (Math.abs(seconds) >= unitSeconds) return formatter.format(Math.round(seconds / unitSeconds), unit);
+  }
+  return formatter.format(Math.round(seconds), 'second');
+}
 
 /**
  * Auditoria das submissões (só para o papel Host): a fila de pessoas e projetos
@@ -12,29 +31,38 @@ import { EntityGlyph } from './dashboardIcons';
  * garantida no backend — quem submete não consegue aprovar a si mesmo.
  */
 
+// Um bloco do dossiê (perfil, trilha, publicações...), com o que o auditor lê antes de decidir.
+export interface DossierSection {
+  heading: string;
+  entries: Array<{ label: string; meta?: string; href?: string }>;
+}
+
 export interface ReviewItem {
   documentId: string;
-  collection: Extract<Collection, 'members' | 'projects'>;
-  kind: 'member' | 'project';
+  collection: Extract<Collection, 'members' | 'projects' | 'publications'>;
+  kind: 'member' | 'project' | 'publication';
   title: string;
   submittedBy?: string;
   status: SubmissionStatus;
   reviewNote: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  // Foto da pessoa (itens de integrante), para o auditor reconhecer quem é.
+  image?: string;
+  dossier: DossierSection[];
 }
 
 interface DashboardReviewProps {
   content: DashboardTranslations;
   items: ReviewItem[];
   jwt: string;
+  locale: string;
   // Aviso de alçada, exibido a quem audita só a própria equipe.
   scopeHint?: string;
   onChanged: () => void;
 }
 
-const CARD_CLASSES = 'rounded-2xl border border-[#202863]/10 bg-white shadow-[0_6px_18px_rgba(32,40,99,0.05)]';
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
 
 const STATUS_TONES: Record<SubmissionStatus, string> = {
   pending: 'bg-[#fdf3e2] text-[#8a5a12]',
@@ -44,19 +72,31 @@ const STATUS_TONES: Record<SubmissionStatus, string> = {
 
 export function StatusBadge({ status, label }: { status: SubmissionStatus; label: string }) {
   return (
-    <span className={`rounded-full px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wide ${STATUS_TONES[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wide ${STATUS_TONES[status]}`}>
+      {status === 'pending' && <BreathingDot />}
       {label}
     </span>
   );
 }
 
-export default function DashboardReview({ content, items, jwt, scopeHint, onChanged }: DashboardReviewProps) {
+export default function DashboardReview({ content, items, jwt, locale, scopeHint, onChanged }: DashboardReviewProps) {
   const { review } = content;
   const [selectedStatus, setSelectedStatus] = useState<SubmissionStatus | 'all'>('pending');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [openDossier, setOpenDossier] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
+
+  // Histórico: o que já foi decidido, do mais recente para o mais antigo.
+  const history = useMemo(
+    () =>
+      items
+        .filter((item) => item.reviewedAt && item.status !== 'pending')
+        .sort((a, b) => new Date(b.reviewedAt ?? 0).getTime() - new Date(a.reviewedAt ?? 0).getTime())
+        .slice(0, 12),
+    [items],
+  );
 
   const visibleItems = useMemo(
     () => (selectedStatus === 'all' ? items : items.filter((item) => item.status === selectedStatus)),
@@ -84,11 +124,14 @@ export default function DashboardReview({ content, items, jwt, scopeHint, onChan
   };
 
   return (
-    <section id="dashboard-review" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-review-heading">
-      <h2 id="dashboard-review-heading" className="text-lg font-bold text-[#101d70]">
-        {review.heading}
-      </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#40527a]">{scopeHint ?? review.paragraph}</p>
+    <section id="dashboard-review" className="scroll-mt-28" aria-labelledby="dashboard-review-heading">
+      <div className={PANEL}>
+      <SectionHeader
+        id="dashboard-review-heading"
+        title={review.heading}
+        description={scopeHint ?? review.paragraph}
+        badge={<CountPill>{items.filter((item) => item.status === 'pending').length}</CountPill>}
+      />
 
       <div className="mt-4 flex flex-wrap gap-2 sm:gap-3" role="toolbar" aria-label={review.filterLabel}>
         {review.filters.map((filter) => {
@@ -118,7 +161,7 @@ export default function DashboardReview({ content, items, jwt, scopeHint, onChan
         </p>
       )}
 
-      <div className={`${CARD_CLASSES} mt-4 px-5 py-2`}>
+      <div className="mt-5">
         {visibleItems.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{review.emptyState}</p>
         ) : (
@@ -135,14 +178,18 @@ export default function DashboardReview({ content, items, jwt, scopeHint, onChan
                     animate={{ opacity: 1, y: 0 }}
                     exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                     transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
-                    className="border-b border-[#202863]/8 py-4 last:border-b-0"
+                    className={ROW}
                   >
                     <div className="flex flex-wrap items-start gap-4">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
-                          <EntityGlyph kind={item.kind} />
-                        </svg>
-                      </span>
+                      {item.kind === 'member' ? (
+                        <Avatar name={item.title} image={item.image} size={40} />
+                      ) : (
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
+                            <EntityGlyph kind={item.kind} />
+                          </svg>
+                        </span>
+                      )}
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -156,6 +203,72 @@ export default function DashboardReview({ content, items, jwt, scopeHint, onChan
                         <p className="mt-0.5 font-mono text-[0.68rem] text-[#8894b4]">
                           {content.manage.idLabel}: {item.documentId}
                         </p>
+
+                        {item.dossier.length > 0 && (
+                          <button
+                            type="button"
+                            aria-expanded={openDossier === key}
+                            onClick={() => setOpenDossier((current) => (current === key ? null : key))}
+                            className={`mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f4f6fb] px-3 py-1.5 text-xs font-bold text-[#202863] transition hover:bg-[#eaf0fb] ${FOCUS_RING}`}
+                          >
+                            {openDossier === key ? review.dossier.closeLabel : review.dossier.openLabel}
+                            <svg
+                              viewBox="0 0 24 24"
+                              className={`h-3.5 w-3.5 transition-transform duration-200 ${openDossier === key ? 'rotate-180' : ''}`}
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              aria-hidden="true"
+                            >
+                              <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+                            </svg>
+                          </button>
+                        )}
+
+                        <AnimatePresence initial={false}>
+                          {openDossier === key && (
+                            <motion.div
+                              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                              animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+                              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                              transition={{ duration: shouldReduceMotion ? 0.12 : 0.26, ease: 'easeOut' }}
+                              className="overflow-hidden"
+                            >
+                              <dl className={`${SURFACE} mt-3 grid gap-3 p-4 sm:grid-cols-2`}>
+                                {item.dossier.map((section) => (
+                                  <div key={section.heading} className="min-w-0">
+                                    <dt className="text-[0.68rem] font-bold uppercase tracking-wide text-[#8894b4]">{section.heading}</dt>
+                                    <dd className="mt-1.5">
+                                      {section.entries.length === 0 ? (
+                                        <p className="text-xs text-slate-500">{review.dossier.emptyState}</p>
+                                      ) : (
+                                        <ul className="space-y-1">
+                                          {section.entries.map((entry, index) => (
+                                            <li key={`${entry.label}-${index}`} className="text-xs leading-snug text-[#40527a]">
+                                              {entry.href ? (
+                                                <a
+                                                  href={entry.href}
+                                                  target="_blank"
+                                                  rel="noreferrer"
+                                                  className={`font-semibold text-[#2f6be6] hover:underline ${FOCUS_RING} rounded-sm`}
+                                                >
+                                                  {entry.label}
+                                                </a>
+                                              ) : (
+                                                <span className="font-semibold text-[#101d70]">{entry.label}</span>
+                                              )}
+                                              {entry.meta && <span className="text-[#8894b4]"> · {entry.meta}</span>}
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      )}
+                                    </dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
 
                         <label className="mt-3 block">
                           <span className="text-xs font-bold uppercase tracking-wide text-[#8894b4]">{review.noteLabel}</span>
@@ -208,6 +321,59 @@ export default function DashboardReview({ content, items, jwt, scopeHint, onChan
             </AnimatePresence>
           </ul>
         )}
+      </div>
+
+      </div>
+
+      <div className={`${PANEL} mt-6`}>
+      <h3 className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[#8894b4]">{review.history.heading}</h3>
+      <div className="relative mt-2 pl-2">
+        {history.length > 0 && (
+          <motion.span
+            aria-hidden="true"
+            className="absolute bottom-3 left-[1.35rem] top-3 w-px origin-top bg-gradient-to-b from-[#2f6be6]/60 via-[#202863]/20 to-transparent"
+            initial={shouldReduceMotion ? false : { scaleY: 0 }}
+            whileInView={{ scaleY: 1 }}
+            viewport={{ once: true, margin: '-60px' }}
+            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          />
+        )}
+        {history.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-500">{review.history.emptyState}</p>
+        ) : (
+          <ol>
+            {history.map((item, index) => (
+              <Reveal
+                as="li"
+                key={`${item.collection}-${item.documentId}-history`}
+                delay={index * 0.04}
+                className="relative flex flex-wrap items-center gap-3 py-3"
+              >
+                <span
+                  className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#202863]/10 bg-white text-[#5a6a92] shadow-[0_2px_8px_rgba(32,40,99,0.08)]"
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <EntityGlyph kind={item.kind} />
+                  </svg>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-[#101d70]">
+                    {item.title} <span className="font-medium text-[#8894b4]">· {review.kinds[item.kind]}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#5a6a92]">
+                    {review.history.decidedLabel
+                      .replace('{name}', item.reviewedBy ?? '—')
+                      .replace('{time}', item.reviewedAt ? formatRelativeTime(item.reviewedAt, locale) : '')}
+                    {item.reviewNote ? ` — “${item.reviewNote}”` : ''}
+                  </p>
+                </div>
+                <StatusBadge status={item.status} label={review.statusLabels[item.status]} />
+              </Reveal>
+            ))}
+          </ol>
+        )}
+      </div>
       </div>
     </section>
   );

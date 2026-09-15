@@ -3,16 +3,25 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import { clearSession, getSession, type Session } from '../../lib/auth';
-import { fetchSessionInfo, listEntries, type SessionInfo } from '../../lib/adminApi';
-import { mapEvent, mapMember, mapProject, StrapiError } from '../../lib/strapi';
-import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from '../../lib/strapi';
-import { OPEN_LOGIN_EVENT } from '../../lib/loginEvent';
+import { fetchSessionInfo, listEntries, updateEntry, type SessionInfo } from '../../lib/adminApi';
+import { mapEvent, mapMember, mapProject, mapTrailStep, StrapiError } from '../../lib/strapi';
+import type {
+  StrapiEventEntity,
+  StrapiMemberEntity,
+  StrapiProjectEntity,
+  StrapiPublicationEntity,
+  StrapiTrailStepEntity,
+} from '../../lib/strapi';
+import { OPEN_LOGIN_EVENT, OPEN_REGISTER_EVENT } from '../../lib/loginEvent';
 import AnimatedCount from '../common/AnimatedCount';
 import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
-import DashboardReview, { StatusBadge, type ReviewItem } from './DashboardReview';
+import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
+import DashboardTrail from './DashboardTrail';
+import DemoDock from './DemoDock';
 import DashboardUsers from './DashboardUsers';
 import { DashboardGlyph, EntityGlyph, type DashboardEntityKind, type DashboardIcon } from './dashboardIcons';
+import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CountPill, FOCUS_RING, Panel, ProgressRing, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
 interface DashboardAppProps {
   content: DashboardTranslations;
@@ -23,10 +32,7 @@ interface DashboardAppProps {
   locale: Locale;
 }
 
-const CARD_CLASSES = 'rounded-2xl border border-[#202863]/10 bg-white shadow-[0_6px_18px_rgba(32,40,99,0.05)]';
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
 
 const getInitials = (name: string) =>
   name
@@ -68,42 +74,37 @@ interface DerivedActivity {
   time: string;
 }
 
-/** Trilha lateral: acompanha a rolagem, como em Navigation.tsx. */
-function SectionRail({ sections, label }: { sections: DashboardTranslations['sections']; label: string }) {
-  const [activeId, setActiveId] = useState(sections[0]?.id ?? '');
+/**
+ * Seletor de telas do painel: vertical à esquerda no desktop, faixa horizontal
+ * rolável no celular. O realce desliza entre os itens com layoutId.
+ */
+function SectionRail({
+  sections,
+  label,
+  active,
+  badges,
+  onSelect,
+}: {
+  sections: DashboardTranslations['sections'];
+  label: string;
+  active: string;
+  badges: Record<string, number>;
+  onSelect: (id: string) => void;
+}) {
   const shouldReduceMotion = useReducedMotion();
 
-  useEffect(() => {
-    const elements = sections
-      .map(({ id }) => document.getElementById(id))
-      .filter((section): section is HTMLElement => section !== null);
-    if (elements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setActiveId(visible.target.id);
-      },
-      { rootMargin: '-96px 0px -55% 0px', threshold: 0 },
-    );
-
-    elements.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, [sections]);
-
   return (
-    <nav aria-label={label} className="hidden lg:block">
-      <ul className="sticky top-28 flex flex-col gap-1">
+    <nav aria-label={label} className="lg:sticky lg:top-28 lg:self-start">
+      <ul className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
         {sections.map((section) => {
-          const isActive = section.id === activeId;
+          const isActive = section.id === active;
           return (
-            <li key={section.id}>
-              <a
-                href={`#${section.id}`}
-                aria-current={isActive ? 'true' : undefined}
-                className={`relative block rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors duration-200 ease-out ${FOCUS_RING} ${
+            <li key={section.id} className="shrink-0">
+              <button
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => onSelect(section.id)}
+                className={`relative block w-full whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition-colors duration-200 ease-out ${FOCUS_RING} ${
                   isActive ? 'text-[#101d70]' : 'text-[#5a6a92] hover:text-[#202863]'
                 }`}
               >
@@ -111,12 +112,23 @@ function SectionRail({ sections, label }: { sections: DashboardTranslations['sec
                   <motion.span
                     aria-hidden="true"
                     layoutId={shouldReduceMotion ? undefined : 'dashboard-rail-indicator'}
-                    className="absolute inset-0 rounded-lg bg-[#eaf0fb]"
+                    className="absolute inset-0 rounded-xl bg-white shadow-[0_6px_18px_rgba(32,40,99,0.08)] ring-1 ring-[#202863]/8"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   />
                 )}
-                <span className="relative">{section.label}</span>
-              </a>
+                <span className="relative flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${isActive ? 'bg-[#2f6be6]' : 'bg-[#202863]/20'}`}
+                  />
+                  {section.label}
+                  {badges[section.id] ? (
+                    <span className="ml-auto rounded-full bg-[#2f6be6] px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums leading-none text-white">
+                      {badges[section.id]}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
             </li>
           );
         })}
@@ -125,42 +137,34 @@ function SectionRail({ sections, label }: { sections: DashboardTranslations['sec
   );
 }
 
-function MetricCard({
-  icon,
-  label,
-  value,
-  index,
-}: {
-  icon: DashboardIcon;
-  label: string;
-  value: number;
-  index: number;
-}) {
+function Metric({ icon, label, value, index }: { icon: DashboardIcon; label: string; value: number; index: number }) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <motion.article
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+    <motion.div
+      className="relative px-5 py-5 first:pl-0 lg:py-2"
+      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: shouldReduceMotion ? 0.12 : 0.3,
-        ease: 'easeOut',
-        delay: shouldReduceMotion ? 0 : index * 0.06,
-      }}
-      className={`${CARD_CLASSES} p-5 motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-[0_14px_30px_rgba(32,40,99,0.10)]`}
+      transition={{ duration: shouldReduceMotion ? 0.12 : 0.45, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.08 + index * 0.07 }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium leading-snug text-[#40527a]">{label}</p>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <DashboardGlyph icon={icon} />
-          </svg>
-        </span>
+      <div className="flex items-center gap-2 text-[#5a6a92]">
+        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-[#2f6be6]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <DashboardGlyph icon={icon} />
+        </svg>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</p>
       </div>
-      <p className="mt-3 text-4xl font-bold tabular-nums leading-none text-[#101d70]">
+      <p className="mt-2 text-[2.6rem] font-bold tabular-nums leading-none text-[#101d70]">
         <AnimatedCount value={value} />
       </p>
-    </motion.article>
+      {/* Filete de acento: cresce da esquerda logo depois do número aparecer. */}
+      <motion.span
+        aria-hidden="true"
+        className="mt-3 block h-[3px] w-12 origin-left rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
+        initial={shouldReduceMotion ? false : { scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.4 + index * 0.07 }}
+      />
+    </motion.div>
   );
 }
 
@@ -170,14 +174,26 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const [members, setMembers] = useState<StrapiMemberEntity[]>([]);
   const [projects, setProjects] = useState<StrapiProjectEntity[]>([]);
   const [events, setEvents] = useState<StrapiEventEntity[]>([]);
+  const [publications, setPublications] = useState<StrapiPublicationEntity[]>([]);
+  const [trailSteps, setTrailSteps] = useState<StrapiTrailStepEntity[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  // Tela aberta no painel (uma por vez) — atividades e agenda moram na visão geral.
+  const [activeView, setActiveView] = useState('dashboard-overview');
+  // Aba aberta nos cadastros (uma superfície, em vez de quatro caixas empilhadas).
+  const [manageTab, setManageTab] = useState<'projects' | 'publications' | 'members' | 'events'>('projects');
   // Quem entrou e se tem o papel Host (auditor).
   const [sessionInfo, setSessionInfo] = useState<SessionInfo | null>(null);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    setSession(getSession());
+    const stored = getSession();
+    setSession(stored);
     setSessionChecked(true);
+
+    // Links "Criar conta" do site chegam aqui com ?register=1: abre o cadastro direto.
+    if (!stored && new URLSearchParams(window.location.search).get('register') === '1') {
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent(OPEN_REGISTER_EVENT)), 150);
+    }
   }, []);
 
   const load = useCallback(async () => {
@@ -185,15 +201,19 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     setStatus('loading');
 
     try {
-      const [memberList, projectList, eventList, info] = await Promise.all([
+      const [memberList, projectList, eventList, publicationList, stepList, info] = await Promise.all([
         listEntries<StrapiMemberEntity>('members', session.jwt),
         listEntries<StrapiProjectEntity>('projects', session.jwt),
         listEntries<StrapiEventEntity>('events', session.jwt),
+        listEntries<StrapiPublicationEntity>('publications', session.jwt),
+        listEntries<StrapiTrailStepEntity>('trail-steps', session.jwt),
         fetchSessionInfo(session.jwt),
       ]);
       setMembers(memberList);
       setProjects(projectList);
       setEvents(eventList);
+      setPublications(publicationList);
+      setTrailSteps(stepList);
       setSessionInfo(info);
       setStatus('ready');
     } catch (error) {
@@ -236,6 +256,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       ...projects.map((entity) => ({ entity, kind: 'project' as const, title: entity.title })),
       ...members.map((entity) => ({ entity, kind: 'member' as const, title: entity.name })),
       ...events.map((entity) => ({ entity, kind: 'event' as const, title: entity.title })),
+      ...publications.map((entity) => ({ entity, kind: 'publication' as const, title: entity.title })),
     ].map(({ entity, kind, title }) => {
       const updatedAt = entity.updatedAt ?? entity.createdAt ?? new Date().toISOString();
       const wasCreated = !entity.updatedAt || entity.updatedAt === entity.createdAt;
@@ -250,7 +271,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     });
 
     return entries.sort((a, b) => b.timestamp - a.timestamp).slice(0, 8);
-  }, [content.activity.createdLabel, content.activity.updatedLabel, events, locale, members, projects]);
+  }, [content.activity.createdLabel, content.activity.updatedLabel, events, locale, members, projects, publications]);
 
   const isHost = sessionInfo?.isHost ?? false;
   // Coordenador audita só a própria equipe; o Host audita tudo.
@@ -263,6 +284,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
    * mas não tranca a pessoa para fora do portal.
    */
   const hasFullAccess = isHost || (sessionInfo?.accessGranted ?? false);
+  // Papel exibido no cartão de saudação (só rótulo; a regra vale no servidor).
+  const roleType = isHost ? 'host' : isCoordinator ? 'coordinator' : hasFullAccess ? 'authenticated' : 'candidate';
   // Situação mostrada na tela de espera (quem chega aqui ainda não foi aprovado).
   const waitingStatus = profileStatus === 'approved' ? 'pending' : profileStatus;
 
@@ -271,7 +294,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       content.sections.filter((section) => {
         if (section.id === 'dashboard-review') return canReview;
         if (section.id === 'dashboard-users') return isHost;
-        return true;
+        // Atividades e agenda não são telas: ficam dentro da visão geral.
+        return section.id !== 'dashboard-activity' && section.id !== 'dashboard-agenda';
       }),
     [canReview, content.sections, isHost],
   );
@@ -289,6 +313,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
   const visibleProjects = useMemo(() => projects.filter(isMine), [isMine, projects]);
   const visibleEvents = useMemo(() => events.filter(isMine), [events, isMine]);
+  const visiblePublications = useMemo(() => publications.filter(isMine), [isMine, publications]);
   // Integrantes na gestão: o Host vê todos; a pessoa, só o próprio cadastro.
   const visibleMembers = useMemo(
     () => (isHost ? members : members.filter((member) => member.documentId === sessionInfo?.profileId)),
@@ -301,31 +326,121 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [members, sessionInfo?.profileId],
   );
 
+  const mappedTrailSteps = useMemo(() => trailSteps.map((entity) => mapTrailStep(entity, locale)), [locale, trailSteps]);
+
+  // Etapas concluídas pela pessoa logada (guardadas no próprio cadastro).
+  const ownTrailProgress = useMemo<string[]>(
+    () => (Array.isArray(ownMember?.trailProgress) ? ownMember.trailProgress.filter((id): id is string => typeof id === 'string') : []),
+    [ownMember],
+  );
+
+  const ownProfile = useMemo(
+    () => (ownMember ? mapMember(ownMember, locale) : null),
+    [locale, ownMember],
+  );
+  const trailPercent = mappedTrailSteps.length === 0 ? 0 : Math.round((ownTrailProgress.length / mappedTrailSteps.length) * 100);
+
+  const toggleTrailStep = useCallback(
+    async (stepId: string, done: boolean) => {
+      if (!session || !ownMember) return;
+      const next = done ? [...new Set([...ownTrailProgress, stepId])] : ownTrailProgress.filter((id) => id !== stepId);
+      await updateEntry('members', ownMember.documentId, { trailProgress: next }, session.jwt);
+      await load();
+    },
+    [load, ownMember, ownTrailProgress, session],
+  );
+
   /*
-   * Fila de auditoria. O Host vê tudo; o coordenador vê a própria equipe: as
-   * pessoas que o declararam orientador e os projetos de que ele é responsável.
-   * O servidor recusa qualquer decisão fora disso (backend/src/utils/submission.ts).
+   * Dossiê de cada submissão: o que o auditor lê antes de decidir. Para uma
+   * pessoa, o perfil, a trilha, as publicações e os projetos dela; para um
+   * projeto ou publicação, os dados e a equipe.
    */
-  const reviewItems = useMemo<ReviewItem[]>(
-    () => {
-      const profileId = sessionInfo?.profileId;
-      const reviewableProjects = isHost
-        ? projects
-        : projects.filter((project) => project.owner?.documentId === profileId);
-      const reviewableMembers = isHost
-        ? members
-        : members.filter((member) => member.advisor?.documentId === profileId);
+  const buildMemberDossier = useCallback(
+    (member: StrapiMemberEntity): DossierSection[] => {
+      const d = content.review.dossier;
+      const mapped = mapMember(member, locale);
+      const completed = Array.isArray(member.trailProgress) ? member.trailProgress.length : 0;
+      const memberProjects = projects.filter(
+        (project) =>
+          project.owner?.documentId === member.documentId ||
+          (project.team ?? []).some((teamMember) => teamMember.documentId === member.documentId),
+      );
+      const memberPublications = publications.filter(
+        (publication) =>
+          publication.submittedByUsername === member.submittedByUsername ||
+          (publication.members ?? []).some((author) => author.documentId === member.documentId),
+      );
 
       return [
-      ...reviewableProjects.map((project) => ({
-        documentId: project.documentId,
-        collection: 'projects' as const,
-        kind: 'project' as const,
-        title: project.title,
-        submittedBy: project.submittedByUsername ?? undefined,
-        status: project.submissionStatus ?? 'pending',
-        reviewNote: project.reviewNote ?? '',
-      })),
+        {
+          heading: d.profileHeading,
+          entries: [
+            ...(mapped.status === 'current'
+              ? [
+                  { label: mapped.role || '—', meta: peopleContent.filters.find((f) => f.id === mapped.category)?.label },
+                  ...(mapped.researchArea ? [{ label: mapped.researchArea }] : []),
+                ]
+              : [{ label: mapped.academicBackground || '—', meta: `${mapped.startDate} – ${mapped.endDate}` }]),
+            { label: member.advisor?.name ?? d.noAdvisor },
+            ...(mapped.bio ? [{ label: mapped.bio }] : []),
+          ],
+        },
+        {
+          heading: d.trailHeading,
+          entries:
+            mappedTrailSteps.length === 0
+              ? []
+              : [
+                  {
+                    label: content.trail.progressLabel
+                      .replace('{done}', String(completed))
+                      .replace('{total}', String(mappedTrailSteps.length)),
+                  },
+                ],
+        },
+        {
+          heading: d.linksHeading,
+          entries: mapped.links.map((link) => ({ label: link.label, href: link.href })),
+        },
+        {
+          heading: d.publicationsHeading,
+          entries: memberPublications.map((publication) => ({
+            label: publication.title,
+            meta: [publication.venue, publication.year].filter(Boolean).join(' · '),
+            href: publication.url ?? undefined,
+          })),
+        },
+        {
+          heading: d.projectsHeading,
+          entries: memberProjects.map((project) => ({
+            label: project.title,
+            meta: projectsContent.filters.find((f) => f.id === project.category)?.label,
+          })),
+        },
+      ];
+    },
+    [content.review.dossier, content.trail.progressLabel, locale, mappedTrailSteps.length, peopleContent.filters, projects, projectsContent.filters, publications],
+  );
+
+  /*
+   * Fila de auditoria. O Host vê tudo; o coordenador vê a própria equipe: as
+   * pessoas que o declararam orientador, os projetos de que ele é responsável
+   * e as publicações enviadas pelos orientandos. O servidor recusa qualquer
+   * decisão fora disso (backend/src/utils/submission.ts).
+   */
+  const reviewItems = useMemo<ReviewItem[]>(() => {
+    const d = content.review.dossier;
+    const profileId = sessionInfo?.profileId;
+    const reviewableMembers = isHost ? members : members.filter((member) => member.advisor?.documentId === profileId);
+    const adviseeUsernames = new Set(
+      reviewableMembers.map((member) => member.submittedByUsername).filter((name): name is string => Boolean(name)),
+    );
+    const reviewableProjects = isHost ? projects : projects.filter((project) => project.owner?.documentId === profileId);
+    const reviewablePublications = isHost
+      ? publications
+      : publications.filter((publication) => publication.submittedByUsername && adviseeUsernames.has(publication.submittedByUsername));
+
+    return [
       ...reviewableMembers.map((member) => ({
         documentId: member.documentId,
         collection: 'members' as const,
@@ -334,11 +449,151 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
         submittedBy: member.submittedByUsername ?? undefined,
         status: member.submissionStatus ?? 'pending',
         reviewNote: member.reviewNote ?? '',
+        reviewedBy: member.reviewedByUsername ?? undefined,
+        reviewedAt: member.reviewedAt ?? undefined,
+        image: mapMember(member, locale).image || undefined,
+        dossier: buildMemberDossier(member),
       })),
-      ];
-    },
-    [isHost, members, projects, sessionInfo?.profileId],
-  );
+      ...reviewableProjects.map((project) => ({
+        documentId: project.documentId,
+        collection: 'projects' as const,
+        kind: 'project' as const,
+        title: project.title,
+        submittedBy: project.submittedByUsername ?? undefined,
+        status: project.submissionStatus ?? 'pending',
+        reviewNote: project.reviewNote ?? '',
+        reviewedBy: project.reviewedByUsername ?? undefined,
+        reviewedAt: project.reviewedAt ?? undefined,
+        dossier: [
+          {
+            heading: d.projectsHeading,
+            entries: [
+              { label: projectsContent.filters.find((f) => f.id === project.category)?.label ?? '', meta: project.summary ?? undefined },
+              ...(project.owner ? [{ label: project.owner.name }] : []),
+              ...(project.team ?? []).map((teamMember) => ({ label: teamMember.name })),
+            ],
+          },
+        ],
+      })),
+      ...reviewablePublications.map((publication) => ({
+        documentId: publication.documentId,
+        collection: 'publications' as const,
+        kind: 'publication' as const,
+        title: publication.title,
+        submittedBy: publication.submittedByUsername ?? undefined,
+        status: publication.submissionStatus ?? 'pending',
+        reviewNote: publication.reviewNote ?? '',
+        reviewedBy: publication.reviewedByUsername ?? undefined,
+        reviewedAt: publication.reviewedAt ?? undefined,
+        dossier: [
+          {
+            heading: d.publicationsHeading,
+            entries: [
+              { label: publication.authors ?? '—', meta: [publication.venue, publication.year].filter(Boolean).join(' · ') },
+              ...(publication.url ? [{ label: publication.url, href: publication.url }] : []),
+              ...(publication.doi ? [{ label: `DOI ${publication.doi}` }] : []),
+            ],
+          },
+        ],
+      })),
+    ];
+  }, [buildMemberDossier, content.review.dossier, isHost, locale, members, projects, projectsContent.filters, publications, sessionInfo?.profileId]);
+
+  /*
+   * "Próximos passos": o que espera por cada pessoa, derivado do estado —
+   * cadastro incompleto, próxima etapa da trilha, envio recusado, fila.
+   */
+  const nextSteps = useMemo(() => {
+    const n = content.nextSteps;
+    const items: Array<{ id: string; label: string; view: string }> = [];
+
+    if (ownMember) {
+      const missing = [
+        !ownMember.photo && content.manage.members.fields.photo,
+        !ownMember.bio && content.manage.members.fields.bio,
+        !(Array.isArray(ownMember.links) && ownMember.links.length > 0) && content.manage.members.fields.links,
+      ].filter((label): label is string => Boolean(label));
+      if (missing.length > 0) {
+        items.push({ id: 'profile', label: n.completeProfile.replace('{missing}', missing.join(', ').toLowerCase()), view: 'dashboard-manage' });
+      }
+    }
+
+    const nextStep = [...mappedTrailSteps]
+      .sort((a, b) => a.displayOrder - b.displayOrder)
+      .find((step) => !ownTrailProgress.includes(step.id));
+    if (nextStep) {
+      items.push({
+        id: 'trail',
+        label: ownTrailProgress.length === 0 ? n.startTrail : n.continueTrail.replace('{step}', nextStep.title),
+        view: 'dashboard-trail',
+      });
+    }
+
+    const rejected = [...visibleProjects, ...visiblePublications, ...(ownMember ? [ownMember] : [])].find(
+      (entity) => entity.submissionStatus === 'rejected',
+    );
+    if (rejected) {
+      items.push({
+        id: 'rejected',
+        label: n.fixRejected.replace('{title}', 'title' in rejected ? rejected.title : rejected.name),
+        view: 'dashboard-manage',
+      });
+    }
+
+    const awaiting = [...visibleProjects, ...visiblePublications].filter((entity) => entity.submissionStatus === 'pending').length;
+    if (awaiting > 0) items.push({ id: 'awaiting', label: n.awaitingReview.replace('{count}', String(awaiting)), view: 'dashboard-manage' });
+
+    if (canReview) {
+      const pending = reviewItems.filter((item) => item.status === 'pending').length;
+      if (pending > 0) {
+        items.push({
+          id: 'queue',
+          label: (isHost ? n.queuePending : n.teamPending).replace('{count}', String(pending)),
+          view: 'dashboard-review',
+        });
+      }
+    }
+
+    const [nextEvent] = upcomingEvents;
+    if (nextEvent) {
+      items.push({
+        id: 'event',
+        label: n.nextEvent
+          .replace('{title}', nextEvent.title)
+          .replace('{when}', new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(nextEvent.startsAt))),
+        view: 'dashboard-overview',
+      });
+    }
+
+    return items;
+  }, [canReview, content.manage.members.fields, content.nextSteps, isHost, locale, mappedTrailSteps, ownMember, ownTrailProgress, reviewItems, upcomingEvents, visibleProjects, visiblePublications]);
+
+  // Equipe do coordenador (orientandos) ou, para o Host, os integrantes ativos — com progresso na trilha.
+  const teamMembers = useMemo(() => {
+    const profileId = sessionInfo?.profileId;
+    const base = isHost
+      ? members.filter((member) => member.status !== 'former' && member.documentId !== profileId)
+      : members.filter((member) => member.advisor?.documentId === profileId);
+    return base.map((member) => {
+      const done = Array.isArray(member.trailProgress) ? member.trailProgress.length : 0;
+      const pending = [member, ...projects.filter((project) => project.submittedByUsername === member.submittedByUsername)].filter(
+        (entity) => entity.submissionStatus === 'pending',
+      ).length;
+      return { entity: member, mapped: mapMember(member, locale), done, pending };
+    });
+  }, [isHost, locale, members, projects, sessionInfo?.profileId]);
+
+  // Contagens na trilha lateral: fila para quem audita, recusados para quem cadastra.
+  const railBadges = useMemo<Record<string, number>>(() => {
+    const badges: Record<string, number> = {};
+    const pendingQueue = reviewItems.filter((item) => item.status === 'pending').length;
+    if (canReview && pendingQueue > 0) badges['dashboard-review'] = pendingQueue;
+    const rejectedOwn = [...visibleProjects, ...visiblePublications, ...(ownMember ? [ownMember] : [])].filter(
+      (entity) => entity.submissionStatus === 'rejected',
+    ).length;
+    if (rejectedOwn > 0) badges['dashboard-manage'] = rejectedOwn;
+    return badges;
+  }, [canReview, ownMember, reviewItems, visibleProjects, visiblePublications]);
 
   // Opções dos formulários: categorias iguais às dos filtros públicos e a lista
   // de integrantes cadastrados para vincular responsável e equipe.
@@ -355,9 +610,17 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [members],
   );
 
-  const memberFields = useMemo<FieldDef[]>(
-    () => [
+  /*
+   * Cadastro de pessoa = o que o card e o painel de detalhes mostram: foto,
+   * nome, função, área, bio, links, idade; ex-integrante troca função/área por
+   * formação e período. Campos técnicos (ordem de exibição) só para o Host.
+   */
+  const memberFields = useMemo<FieldDef[]>(() => {
+    const isFormer = (values: Record<string, unknown>) => values.status === 'former';
+    const isCurrent = (values: Record<string, unknown>) => values.status !== 'former';
+    return [
       { name: 'name', kind: 'text', required: true },
+      { name: 'photo', kind: 'image' },
       {
         name: 'status',
         kind: 'select',
@@ -366,40 +629,37 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
           { value: 'former', label: content.manage.statusLabels.former },
         ],
       },
-      { name: 'category', kind: 'select', options: memberCategories },
-      { name: 'role', kind: 'text', translatable: true },
-      { name: 'researchArea', kind: 'text', translatable: true },
+      { name: 'category', kind: 'select', options: memberCategories, visibleWhen: isCurrent },
+      { name: 'role', kind: 'text', translatable: true, visibleWhen: isCurrent },
+      { name: 'researchArea', kind: 'text', translatable: true, visibleWhen: isCurrent },
+      { name: 'academicBackground', kind: 'text', translatable: true, visibleWhen: isFormer },
+      { name: 'startDate', kind: 'date', visibleWhen: isFormer },
+      { name: 'endDate', kind: 'date', visibleWhen: isFormer },
       { name: 'bio', kind: 'textarea', translatable: true },
-      { name: 'photo', kind: 'image' },
-      { name: 'photoPosition', kind: 'text' },
-      { name: 'academicBackground', kind: 'text', translatable: true },
-      { name: 'startDate', kind: 'date' },
-      { name: 'endDate', kind: 'date' },
       { name: 'birthDate', kind: 'date' },
-      { name: 'links', kind: 'lines', hint: content.manage.linksHint },
       { name: 'advisor', kind: 'relationOne', options: memberOptions },
-      { name: 'displayOrder', kind: 'number' },
-    ],
-    [content.manage.linksHint, content.manage.statusLabels, memberCategories, memberOptions],
-  );
+      { name: 'links', kind: 'lines', hint: content.manage.linksHint, wide: true },
+      ...(isHost ? [{ name: 'displayOrder', kind: 'number' } as FieldDef] : []),
+    ];
+  }, [content.manage.linksHint, content.manage.statusLabels, isHost, memberCategories, memberOptions]);
 
+  // Cadastro de projeto = o card e o painel de detalhes de Projetos, mais o
+  // andamento usado no painel. Destaque na home e ordem são decisão do Host.
   const projectFields = useMemo<FieldDef[]>(
     () => [
       { name: 'title', kind: 'text', required: true, translatable: true },
       { name: 'category', kind: 'select', options: projectCategories },
+      { name: 'cover', kind: 'image' },
       { name: 'summary', kind: 'textarea', translatable: true },
       { name: 'description', kind: 'textarea', translatable: true },
-      { name: 'highlights', kind: 'lines', translatable: true, hint: content.manage.highlightsHint },
-      { name: 'cover', kind: 'image' },
-      { name: 'coverPosition', kind: 'text' },
-      { name: 'featured', kind: 'checkbox' },
-      { name: 'progress', kind: 'number' },
-      { name: 'nextMilestone', kind: 'text', translatable: true },
+      { name: 'highlights', kind: 'lines', translatable: true, hint: content.manage.highlightsHint, wide: true },
       { name: 'owner', kind: 'relationOne', options: memberOptions },
       { name: 'team', kind: 'relationMany', options: memberOptions },
-      { name: 'displayOrder', kind: 'number' },
+      { name: 'progress', kind: 'number' },
+      { name: 'nextMilestone', kind: 'text', translatable: true },
+      ...(isHost ? [{ name: 'featured', kind: 'checkbox' } as FieldDef, { name: 'displayOrder', kind: 'number' } as FieldDef] : []),
     ],
-    [content.manage.highlightsHint, memberOptions, projectCategories],
+    [content.manage.highlightsHint, isHost, memberOptions, projectCategories],
   );
 
   const eventFields = useMemo<FieldDef[]>(
@@ -411,55 +671,106 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [],
   );
 
+  const publicationFields = useMemo<FieldDef[]>(
+    () => [
+      { name: 'title', kind: 'text', required: true, translatable: true },
+      {
+        name: 'kind',
+        kind: 'select',
+        options: (['journal', 'conference', 'thesis', 'chapter', 'other'] as const).map((kind) => ({
+          value: kind,
+          label: content.manage.publicationKinds[kind],
+        })),
+      },
+      { name: 'authors', kind: 'text' },
+      { name: 'venue', kind: 'text' },
+      { name: 'year', kind: 'number' },
+      { name: 'url', kind: 'text' },
+      { name: 'doi', kind: 'text' },
+      { name: 'abstract', kind: 'textarea', translatable: true },
+      { name: 'members', kind: 'relationMany', options: memberOptions },
+      { name: 'displayOrder', kind: 'number' },
+    ],
+    [content.manage.publicationKinds, memberOptions],
+  );
+
   if (!sessionChecked) return null;
 
   if (!session) {
     return (
-      <section className="bg-white px-5 py-24 sm:px-8">
-        <div className={`${CARD_CLASSES} mx-auto max-w-lg p-8 text-center`}>
+      <section className="dashboard-canvas px-5 py-24 sm:px-8">
+        <motion.div
+          className={`${SURFACE} mx-auto max-w-lg p-8 text-center`}
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0.12 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
           <h2 className="text-2xl font-bold text-[#101d70]">{content.auth.heading}</h2>
           <p className="mt-3 text-sm leading-relaxed text-[#40527a]">{content.auth.paragraph}</p>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_LOGIN_EVENT))}
-            className={`mt-6 min-h-11 rounded-full bg-[#202863] px-7 py-2.5 text-sm font-bold text-white transition duration-200 ease-out hover:bg-[#2f6be6] ${FOCUS_RING}`}
-          >
-            {content.auth.loginLabel}
-          </button>
-        </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_LOGIN_EVENT))} className={BUTTON_PRIMARY}>
+              {content.auth.loginLabel}
+            </button>
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(OPEN_REGISTER_EVENT))} className={BUTTON_SECONDARY}>
+              {content.auth.registerLabel}
+            </button>
+          </div>
+        </motion.div>
+        <DemoDock content={content.demo} />
       </section>
     );
   }
 
   return (
-    <section className="bg-white px-5 pb-16 pt-8 sm:px-8">
-      <div className="mx-auto grid max-w-[1432px] gap-8 lg:grid-cols-[188px_minmax(0,1fr)]">
-        <SectionRail sections={sections} label={content.sectionsLabel} />
+    <section className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8">
+      <div className="mx-auto grid max-w-[1432px] gap-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+        <SectionRail sections={sections} label={content.sectionsLabel} active={activeView} badges={railBadges} onSelect={setActiveView} />
 
         <div className="min-w-0">
-          <div className={`${CARD_CLASSES} flex flex-wrap items-center justify-between gap-4 p-5`}>
-            <div className="flex items-center gap-3">
-              <span
-                className="grid h-12 w-12 place-items-center rounded-full bg-[#dfe9ff] text-base font-bold text-[#2f6be6]"
-                aria-hidden="true"
+          <motion.div
+            className="flex flex-wrap items-center justify-between gap-4 border-b border-[#202863]/10 pb-6"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0.12 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="flex items-center gap-4">
+              {/* Foto da pessoa com o anel da trilha em volta: o progresso se desenha na chegada. */}
+              <ProgressRing
+                percent={trailPercent}
+                size={76}
+                label={content.identity.trailLabel.replace('{percent}', String(trailPercent))}
               >
-                {getInitials(session.user.username)}
-              </span>
+                <Avatar name={ownProfile?.name ?? session.user.username} image={ownProfile?.image} size={60} className="ring-2 ring-white" />
+              </ProgressRing>
               <div className="min-w-0">
-                <p className="text-base font-bold leading-snug text-[#101d70]">
-                  {content.greeting.replace('{name}', session.user.username)}
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-lg font-bold leading-snug text-[#101d70]">
+                    {content.greeting.replace('{name}', ownProfile?.name ?? session.user.username)}
+                  </p>
+                  <span className="rounded-full bg-[#eaf0fb] px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#202863]">
+                    {content.users.roles[roleType]}
+                  </span>
+                </div>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-[#5a6a92]">
+                  {ownProfile?.status === 'current' && ownProfile.role && <span>{ownProfile.role}</span>}
+                  {ownMember?.createdAt && (
+                    <span>
+                      {content.identity.memberSince.replace(
+                        '{date}',
+                        new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(new Date(ownMember.createdAt)),
+                      )}
+                    </span>
+                  )}
+                  {mappedTrailSteps.length > 0 && (
+                    <span className="font-semibold text-[#2f6be6]">{content.identity.trailLabel.replace('{percent}', String(trailPercent))}</span>
+                  )}
                 </p>
-                <p className="mt-0.5 text-sm text-[#5a6a92]">{content.paragraph}</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={signOut}
-              className={`rounded-md border border-[#202863] px-5 py-2 text-sm font-bold text-[#202863] transition hover:bg-[#202863] hover:text-white ${FOCUS_RING}`}
-            >
+            <button type="button" onClick={signOut} className={BUTTON_SECONDARY}>
               {content.signOut}
             </button>
-          </div>
+          </motion.div>
 
           {status !== 'ready' ? (
             <DataState status={status} labels={content.states} onRetry={() => void load()} />
@@ -470,7 +781,38 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
              * auditoria aprova (a regra também vale no servidor).
              */
             <section id="dashboard-overview" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-profile-heading">
-              <div className={`${CARD_CLASSES} p-6`}>
+              {/* Onde a pessoa está no caminho: conta → cadastro → análise → aprovação. */}
+              <ol className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {content.onboarding.steps.map((step, index) => {
+                  const position = waitingStatus === 'none' ? 0 : waitingStatus === 'rejected' ? 1 : 2;
+                  const reached = index <= position;
+                  const current = index === position;
+                  return (
+                    <motion.li
+                      key={step.title}
+                      className="relative pt-4"
+                      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : index * 0.08 }}
+                    >
+                      <motion.span
+                        aria-hidden="true"
+                        className={`absolute left-0 top-0 h-[3px] w-full origin-left rounded-full ${reached ? 'bg-gradient-to-r from-[#2f6be6] to-[#202863]' : 'bg-[#202863]/10'}`}
+                        initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.2 + index * 0.1 }}
+                      />
+                      <p className={`text-[0.66rem] font-bold uppercase tracking-[0.14em] ${reached ? 'text-[#2f6be6]' : 'text-[#8894b4]'}`}>
+                        {String(index + 1).padStart(2, '0')}
+                      </p>
+                      <p className={`mt-1 text-sm font-bold ${current ? 'text-[#101d70]' : reached ? 'text-[#202863]' : 'text-[#8894b4]'}`}>{step.title}</p>
+                      <p className="mt-0.5 text-xs leading-snug text-[#5a6a92]">{step.description}</p>
+                    </motion.li>
+                  );
+                })}
+              </ol>
+
+              <div className={`${SURFACE} p-6`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 id="dashboard-profile-heading" className="text-lg font-bold text-[#101d70]">
                     {content.profile.statusHeadings[waitingStatus]}
@@ -528,110 +870,360 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               </div>
             </section>
           ) : (
-            <>
-              <section id="dashboard-overview" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-overview-heading">
-                <h2 id="dashboard-overview-heading" className="text-lg font-bold text-[#101d70]">
-                  {content.metrics.heading}
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <MetricCard icon="projects" label={content.metrics.projects} value={mappedProjects.length} index={0} />
-                  <MetricCard icon="members" label={content.metrics.members} value={activeMembers.length} index={1} />
-                  <MetricCard icon="formerMembers" label={content.metrics.formerMembers} value={formerMembers.length} index={2} />
-                  <MetricCard icon="events" label={content.metrics.upcomingEvents} value={upcomingEvents.length} index={3} />
-                </div>
-              </section>
+            /*
+             * Uma tela por vez: a trilha lateral escolhe a vista e a troca é um
+             * fade curto. Visão geral reúne números, atividades e agenda; o
+             * resto tem tela própria.
+             */
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeView}
+                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: shouldReduceMotion ? 0.1 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-8"
+              >
+                {activeView === 'dashboard-overview' && (
+                  <>
+              <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+              <Panel id="dashboard-next-heading" title={content.nextSteps.heading} badge={<CountPill>{nextSteps.length}</CountPill>}>
+                {nextSteps.length === 0 ? (
+                  <p className="mt-5 text-sm text-[#5a6a92]">{content.nextSteps.allDone}</p>
+                ) : (
+                  <ol className="mt-4">
+                    {nextSteps.map((step, index) => (
+                      <li key={step.id}>
+                        <button
+                          type="button"
+                          onClick={() => setActiveView(step.view)}
+                          className={`${ROW} w-[calc(100%+1.5rem)] text-left ${FOCUS_RING}`}
+                        >
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#eaf0fb] text-[0.7rem] font-bold text-[#2f6be6]">
+                            {index + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#101d70]">{step.label}</span>
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="h-4 w-4 shrink-0 text-[#8894b4] transition-transform duration-300 motion-safe:group-hover/row:translate-x-1"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            aria-hidden="true"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
+                          </svg>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Panel>
 
-              <section id="dashboard-projects" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-projects-heading">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 id="dashboard-projects-heading" className="text-lg font-bold text-[#101d70]">
-                    {content.projects.heading}
-                  </h2>
-                  <a
-                    href={content.projects.viewAllHref}
-                    className={`group/link inline-flex items-center gap-1.5 rounded-sm text-sm font-bold text-[#202863] ${FOCUS_RING}`}
-                  >
-                    {content.projects.viewAllLabel}
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-4 w-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover/link:translate-x-1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
-                    </svg>
-                  </a>
+              <Panel id="dashboard-overview-heading" title={content.metrics.heading} delay={0.06}>
+                <div className="mt-2 grid grid-cols-2 gap-x-6 divide-x divide-[#202863]/10">
+                  <Metric icon="projects" label={content.metrics.projects} value={mappedProjects.length} index={0} />
+                  <Metric icon="members" label={content.metrics.members} value={activeMembers.length} index={1} />
+                  <Metric icon="formerMembers" label={content.metrics.formerMembers} value={formerMembers.length} index={2} />
+                  <Metric icon="events" label={content.metrics.upcomingEvents} value={upcomingEvents.length} index={3} />
                 </div>
+              </Panel>
+              </div>
+
+              {canReview && (
+                <Panel
+                  className="mt-6"
+                  id="dashboard-team-heading"
+                  title={isHost ? content.team.headingHost : content.team.headingCoordinator}
+                  badge={<CountPill>{teamMembers.length}</CountPill>}
+                >
+                  {teamMembers.length === 0 ? (
+                    <p className="mt-5 text-sm text-[#5a6a92]">{content.team.emptyState}</p>
+                  ) : (
+                    <ul className="mt-4 grid gap-x-10 md:grid-cols-2">
+                      {teamMembers.map(({ entity, mapped, done, pending }, index) => (
+                        <Reveal as="li" key={entity.documentId} delay={index * 0.04} className={ROW}>
+                          <Avatar name={mapped.name} image={mapped.image} size={40} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-sm font-bold text-[#101d70]">{mapped.name}</p>
+                              {pending > 0 && (
+                                <span className="rounded-full bg-[#fdf3e2] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide text-[#8a5a12]">
+                                  {pending} {content.team.pendingLabel}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-1.5 flex items-center gap-2">
+                              <div className="h-1 w-full max-w-[160px] overflow-hidden rounded-full bg-[#202863]/10" aria-hidden="true">
+                                <motion.div
+                                  className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
+                                  initial={false}
+                                  animate={{ width: `${mappedTrailSteps.length ? Math.round((done / mappedTrailSteps.length) * 100) : 0}%` }}
+                                  transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: [0.22, 1, 0.36, 1] }}
+                                />
+                              </div>
+                              <span className="text-[0.7rem] font-semibold tabular-nums text-[#5a6a92]">
+                                {done}/{mappedTrailSteps.length}
+                              </span>
+                            </div>
+                          </div>
+                        </Reveal>
+                      ))}
+                    </ul>
+                  )}
+                </Panel>
+              )}
+
+              <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+                <Panel as="section" className="min-w-0" id="dashboard-activity-heading" title={content.activity.heading}>
+                  <div className="relative mt-5 pl-2">
+                    {/* Trilho vertical que se desenha de cima para baixo ao entrar na tela. */}
+                    <motion.span
+                      aria-hidden="true"
+                      className="absolute bottom-3 left-[1.35rem] top-3 w-px origin-top bg-gradient-to-b from-[#2f6be6]/60 via-[#202863]/20 to-transparent"
+                      initial={shouldReduceMotion ? false : { scaleY: 0 }}
+                      whileInView={{ scaleY: 1 }}
+                      viewport={{ once: true, margin: '-60px' }}
+                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                    <ul>
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        {activity.map((item) => (
+                          <motion.li
+                            key={item.id}
+                            layout={!shouldReduceMotion}
+                            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                            transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
+                            className="group/activity relative flex items-start gap-4 py-3"
+                          >
+                            <span
+                              className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#202863]/10 bg-white text-[#2f6be6] shadow-[0_2px_8px_rgba(32,40,99,0.08)] transition-transform duration-300 ease-out motion-safe:group-hover/activity:scale-110"
+                              aria-hidden="true"
+                            >
+                              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                <EntityGlyph kind={item.kind} />
+                              </svg>
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm leading-snug text-[#40527a]">
+                                {content.activity.kinds[item.kind]} <span className="font-bold text-[#101d70]">{item.title}</span>{' '}
+                                {item.action}
+                              </p>
+                              <p className="mt-1 text-xs font-medium text-[#8894b4]">{item.time}</p>
+                            </div>
+                          </motion.li>
+                        ))}
+                      </AnimatePresence>
+                    </ul>
+                    {activity.length === 0 && (
+                      <p className="py-8 text-center text-sm text-slate-500">{content.activity.emptyState}</p>
+                    )}
+                  </div>
+                </Panel>
+
+                <Panel
+                  as="section"
+                  className="min-w-0"
+                  delay={0.06}
+                  id="dashboard-agenda-heading"
+                  title={content.agenda.heading}
+                  badge={<CountPill>{upcomingEvents.length}</CountPill>}
+                >
+                  <div className="mt-5">
+                    {upcomingEvents.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-slate-500">{content.agenda.emptyState}</p>
+                    ) : (
+                      <ul>
+                        {upcomingEvents.map((event, index) => {
+                          const date = new Date(event.startsAt);
+                          return (
+                            <Reveal as="li" key={event.id} delay={index * 0.06} className={ROW}>
+                              <div className="flex w-12 shrink-0 flex-col items-center border-r border-[#202863]/10 pr-3 text-[#202863]">
+                                <span className="text-xl font-bold leading-none tabular-nums">
+                                  {new Intl.DateTimeFormat(locale, { day: '2-digit' }).format(date)}
+                                </span>
+                                <span className="mt-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#2f6be6]">
+                                  {new Intl.DateTimeFormat(locale, { month: 'short' }).format(date).replace('.', '')}
+                                </span>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-bold leading-snug text-[#101d70]">{event.title}</p>
+                                <p className="mt-1 text-xs font-medium text-[#8894b4]">
+                                  {new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)}
+                                  {event.place ? ` · ${event.place}` : ''}
+                                </p>
+                              </div>
+                            </Reveal>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </Panel>
+              </div>
+                  </>
+                )}
+
+                {activeView === 'dashboard-projects' && (
+              <section id="dashboard-projects" className={`${SURFACE} scroll-mt-28 p-6 sm:p-7`} aria-labelledby="dashboard-projects-heading">
+                <SectionHeader
+                  id="dashboard-projects-heading"
+                  title={content.projects.heading}
+                  badge={<CountPill>{mappedProjects.length}</CountPill>}
+                  action={
+                    <a
+                      href={content.projects.viewAllHref}
+                      className={`group/link inline-flex items-center gap-1.5 rounded-sm text-sm font-bold text-[#202863] ${FOCUS_RING}`}
+                    >
+                      {content.projects.viewAllLabel}
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-4 w-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover/link:translate-x-1"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
+                      </svg>
+                    </a>
+                  }
+                />
 
                 {mappedProjects.length === 0 ? (
                   <p className="mt-6 text-center text-slate-500">{content.projects.emptyState}</p>
                 ) : (
-                  <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {mappedProjects.map((project) => (
-                      <article
-                        key={project.id}
-                        className={`${CARD_CLASSES} flex flex-col p-5 motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-[0_14px_30px_rgba(32,40,99,0.10)]`}
-                      >
-                        <span className="w-fit rounded-full bg-[#f4f6fb] px-3 py-1 text-xs font-semibold text-[#202863]">
-                          {projectsContent.filters.find((filter) => filter.id === project.category)?.label}
-                        </span>
-                        <h3 className="mt-3 text-base font-bold leading-snug text-[#101d70]">{project.title}</h3>
-
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-xs font-semibold text-[#40527a]">
-                            <span>{content.projects.progressLabel.replace('{progress}', String(project.progress))}</span>
-                            <span className="tabular-nums text-[#2f6be6]">{project.progress}%</span>
+                  /* Lista apoiada no fundo: cada projeto é uma linha com o progresso desenhado embaixo do título. */
+                  <ul className="mt-4">
+                    {mappedProjects.map((project, index) => (
+                      <Reveal as="li" key={project.id} delay={index * 0.05} className={ROW}>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <h3 className="text-[0.98rem] font-bold leading-snug text-[#101d70]">
+                              {project.submissionStatus === 'approved' ? (
+                                <a
+                                  href={`${content.projects.viewAllHref}?project=${encodeURIComponent(project.id)}`}
+                                  className={`rounded-sm hover:text-[#2f6be6] hover:underline ${FOCUS_RING}`}
+                                >
+                                  {project.title}
+                                </a>
+                              ) : (
+                                project.title
+                              )}
+                            </h3>
+                            <span className="rounded-full bg-[#eaf0fb] px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#202863]">
+                              {projectsContent.filters.find((filter) => filter.id === project.category)?.label}
+                            </span>
                           </div>
-                          <div
-                            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#eef3ff]"
-                            role="progressbar"
-                            aria-valuenow={project.progress}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                          >
-                            <motion.div
-                              className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
-                              initial={{ width: shouldReduceMotion ? `${project.progress}%` : '0%' }}
-                              whileInView={{ width: `${project.progress}%` }}
-                              viewport={{ once: true, margin: '-60px' }}
-                              transition={{ duration: shouldReduceMotion ? 0 : 0.85, ease: 'easeOut' }}
-                            />
+                          <div className="mt-2.5 flex items-center gap-3">
+                            <div
+                              className="h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-[#202863]/10"
+                              role="progressbar"
+                              aria-valuenow={project.progress}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={content.projects.progressLabel.replace('{progress}', String(project.progress))}
+                            >
+                              <motion.div
+                                className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
+                                initial={{ width: shouldReduceMotion ? `${project.progress}%` : '0%' }}
+                                whileInView={{ width: `${project.progress}%` }}
+                                viewport={{ once: true, margin: '-60px' }}
+                                transition={{ duration: shouldReduceMotion ? 0 : 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+                              />
+                            </div>
+                            <span className="text-xs font-semibold tabular-nums text-[#2f6be6]">{project.progress}%</span>
+                            {project.nextMilestone && (
+                              <span className="hidden truncate text-xs text-[#8894b4] sm:inline">
+                                {content.projects.deadlineLabel}: {project.nextMilestone}
+                              </span>
+                            )}
                           </div>
                         </div>
-
-                        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#202863]/10 pt-4">
-                          <div className="min-w-0">
-                            <p className="text-[0.7rem] font-semibold uppercase tracking-wide text-[#8894b4]">
-                              {content.projects.deadlineLabel}
-                            </p>
-                            <p className="mt-1 truncate text-sm font-semibold text-[#40527a]">{project.nextMilestone || '—'}</p>
-                          </div>
-                          <ul className="flex shrink-0 -space-x-2" aria-label={content.projects.teamLabel}>
-                            {project.team.map((member) => (
-                              <li
-                                key={member.id}
-                                title={member.name}
-                                className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#dfe9ff] text-[0.7rem] font-bold text-[#2f6be6] shadow-[0_2px_6px_rgba(32,40,99,0.12)]"
-                              >
-                                {getInitials(member.name)}
-                                <span className="sr-only">{member.name}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </article>
+                        <ul className="flex shrink-0 -space-x-2" aria-label={content.projects.teamLabel}>
+                          {project.team.map((member) => (
+                            <li
+                              key={member.id}
+                              title={member.name}
+                              className="grid h-8 w-8 place-items-center rounded-full border-2 border-[#f7f9fd] bg-[#dfe9ff] text-[0.7rem] font-bold text-[#2f6be6] transition-transform duration-300 group-hover/row:-translate-y-0.5"
+                            >
+                              {getInitials(member.name)}
+                              <span className="sr-only">{member.name}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </Reveal>
                     ))}
-                  </div>
+                  </ul>
                 )}
               </section>
+                )}
 
-              <section id="dashboard-manage" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-manage-heading">
-                <h2 id="dashboard-manage-heading" className="text-lg font-bold text-[#101d70]">
-                  {content.manage.heading}
-                </h2>
-                <div className="mt-4 grid gap-4">
+                {activeView === 'dashboard-trail' && (
+              <DashboardTrail
+                content={content}
+                steps={mappedTrailSteps}
+                completed={ownTrailProgress}
+                onToggle={ownMember ? toggleTrailStep : undefined}
+                canEdit={canReview}
+                rawSteps={trailSteps}
+                jwt={session.jwt}
+                onChanged={() => void load()}
+              />
+                )}
+
+                {activeView === 'dashboard-manage' && (
+              <section id="dashboard-manage" className={`${SURFACE} scroll-mt-28 p-6 sm:p-7`} aria-labelledby="dashboard-manage-heading">
+                <SectionHeader
+                  id="dashboard-manage-heading"
+                  title={content.manage.heading}
+                  description={isHost ? undefined : content.manage.onlyMineHint}
+                />
+                {/* Abas: o indicador desliza entre elas com layoutId. */}
+                <div className="mt-5 flex flex-wrap gap-1 border-b border-[#202863]/10" role="tablist" aria-label={content.manage.heading}>
+                  {(
+                    [
+                      ['projects', content.manage.projects.heading, visibleProjects.length],
+                      ['publications', content.manage.publications.heading, visiblePublications.length],
+                      ['members', isHost ? content.manage.members.heading : content.profile.heading, visibleMembers.length],
+                      ['events', content.manage.events.heading, visibleEvents.length],
+                    ] as const
+                  ).map(([tab, label, count]) => {
+                    const isActive = manageTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setManageTab(tab)}
+                        className={`relative -mb-px inline-flex items-center gap-2 rounded-t-lg px-4 py-2.5 text-sm font-semibold transition-colors duration-200 ${FOCUS_RING} ${
+                          isActive ? 'text-[#101d70]' : 'text-[#5a6a92] hover:text-[#202863]'
+                        }`}
+                      >
+                        {label}
+                        <span className={`rounded-full px-1.5 py-0.5 text-[0.65rem] font-bold tabular-nums ${isActive ? 'bg-[#202863] text-white' : 'bg-[#eaf0fb] text-[#202863]'}`}>
+                          {count}
+                        </span>
+                        {isActive && (
+                          <motion.span
+                            aria-hidden="true"
+                            layoutId={shouldReduceMotion ? undefined : 'dashboard-manage-tab'}
+                            className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
+                            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-6" role="tabpanel">
+                  {manageTab === 'projects' && (
                   <ManagePanel
+                    bare
                     collection="projects"
                     labels={content.manage}
                     formLabels={content.manage.projects}
@@ -653,7 +1245,37 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     jwt={session.jwt}
                     onChanged={() => void load()}
                   />
+                  )}
+                  {manageTab === 'publications' && (
                   <ManagePanel
+                    bare
+                    collection="publications"
+                    labels={content.manage}
+                    formLabels={content.manage.publications}
+                    stateLabels={content.states}
+                    fields={publicationFields}
+                    scopeHint={isHost ? undefined : content.manage.onlyMineHint}
+                    rows={visiblePublications.map((publication) => ({
+                      documentId: publication.documentId,
+                      label: publication.title,
+                      note: publication.reviewNote ?? undefined,
+                      badge: (
+                        <StatusBadge
+                          status={publication.submissionStatus ?? 'pending'}
+                          label={content.review.statusLabels[publication.submissionStatus ?? 'pending']}
+                        />
+                      ),
+                    }))}
+                    entityById={
+                      new Map(publications.map((publication) => [publication.documentId, publication as unknown as Record<string, unknown>]))
+                    }
+                    jwt={session.jwt}
+                    onChanged={() => void load()}
+                  />
+                  )}
+                  {manageTab === 'members' && (
+                  <ManagePanel
+                    bare
                     collection="members"
                     labels={content.manage}
                     formLabels={
@@ -677,7 +1299,10 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     jwt={session.jwt}
                     onChanged={() => void load()}
                   />
+                  )}
+                  {manageTab === 'events' && (
                   <ManagePanel
+                    bare
                     collection="events"
                     labels={content.manage}
                     formLabels={content.manage.events}
@@ -689,104 +1314,31 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     jwt={session.jwt}
                     onChanged={() => void load()}
                   />
+                  )}
                 </div>
               </section>
+                )}
 
-              {canReview && (
-                <DashboardReview
-                  content={content}
-                  items={reviewItems}
-                  jwt={session.jwt}
-                  scopeHint={isHost ? undefined : content.review.teamScopeHint}
-                  onChanged={() => void load()}
-                />
-              )}
+                {activeView === 'dashboard-review' && canReview && (
+                  <DashboardReview
+                    content={content}
+                    items={reviewItems}
+                    jwt={session.jwt}
+                    locale={locale}
+                    scopeHint={isHost ? undefined : content.review.teamScopeHint}
+                    onChanged={() => void load()}
+                  />
+                )}
 
-              {isHost && <DashboardUsers content={content} jwt={session.jwt} currentUserId={session.user.id} />}
-
-              <div className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_336px]">
-                <section id="dashboard-activity" className="min-w-0 scroll-mt-28" aria-labelledby="dashboard-activity-heading">
-                  <h2 id="dashboard-activity-heading" className="text-lg font-bold text-[#101d70]">
-                    {content.activity.heading}
-                  </h2>
-                  <div className={`${CARD_CLASSES} mt-4 px-5 py-2`}>
-                    <ul>
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {activity.map((item) => (
-                          <motion.li
-                            key={item.id}
-                            layout={!shouldReduceMotion}
-                            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                            transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
-                            className="group/activity flex items-start gap-4 border-b border-[#202863]/8 py-4 last:border-b-0"
-                          >
-                            <span
-                              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6] motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/activity:scale-105"
-                              aria-hidden="true"
-                            >
-                              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
-                                <EntityGlyph kind={item.kind} />
-                              </svg>
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm leading-snug text-[#40527a]">
-                                {content.activity.kinds[item.kind]} <span className="font-bold text-[#101d70]">{item.title}</span>{' '}
-                                {item.action}
-                              </p>
-                              <p className="mt-1 text-xs font-medium text-[#8894b4]">{item.time}</p>
-                            </div>
-                          </motion.li>
-                        ))}
-                      </AnimatePresence>
-                    </ul>
-                    {activity.length === 0 && (
-                      <p className="py-8 text-center text-sm text-slate-500">{content.activity.emptyState}</p>
-                    )}
-                  </div>
-                </section>
-
-                <section id="dashboard-agenda" className="min-w-0 scroll-mt-28" aria-labelledby="dashboard-agenda-heading">
-                  <h2 id="dashboard-agenda-heading" className="text-lg font-bold text-[#101d70]">
-                    {content.agenda.heading}
-                  </h2>
-                  <div className={`${CARD_CLASSES} mt-4 px-5 py-2`}>
-                    {upcomingEvents.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-slate-500">{content.agenda.emptyState}</p>
-                    ) : (
-                      <ul>
-                        {upcomingEvents.map((event) => {
-                          const date = new Date(event.startsAt);
-                          return (
-                            <li key={event.id} className="flex items-center gap-4 border-b border-[#202863]/8 py-4 last:border-b-0">
-                              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#f4f6fb] text-[#202863]">
-                                <span className="text-lg font-bold leading-none tabular-nums">
-                                  {new Intl.DateTimeFormat(locale, { day: '2-digit' }).format(date)}
-                                </span>
-                                <span className="mt-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-[#2f6be6]">
-                                  {new Intl.DateTimeFormat(locale, { month: 'short' }).format(date).replace('.', '')}
-                                </span>
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold leading-snug text-[#101d70]">{event.title}</p>
-                                <p className="mt-1 text-xs font-medium text-[#8894b4]">
-                                  {new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)}
-                                  {event.place ? ` · ${event.place}` : ''}
-                                </p>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                </section>
-              </div>
-            </>
+                {activeView === 'dashboard-users' && isHost && (
+                  <DashboardUsers content={content} jwt={session.jwt} currentUserId={session.user.id} />
+                )}
+              </motion.div>
+            </AnimatePresence>
           )}
         </div>
       </div>
+      <DemoDock content={content.demo} currentUsername={session.user.username} />
     </section>
   );
 }

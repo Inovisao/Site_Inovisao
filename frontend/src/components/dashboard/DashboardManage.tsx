@@ -5,6 +5,7 @@ import type { DashboardFormTranslations, DashboardTranslations } from '../../i18
 import type { Collection } from '../../lib/adminApi';
 import { createEntry, deleteEntry, updateEntry, uploadImage } from '../../lib/adminApi';
 import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from '../../lib/strapi';
+import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD_CLASSES, FOCUS_RING, INPUT_CLASSES, ROW } from './dashboardUi';
 
 /**
  * Cadastros da área de integrantes: criar, editar e excluir projetos, pessoas e
@@ -34,18 +35,17 @@ interface FieldDef {
   translatable?: boolean;
   options?: Array<{ value: string; label: string }>;
   hint?: string;
+  // Só aparece quando a condição vale para os valores atuais (ex.: campos de ex-integrante).
+  visibleWhen?: (values: Record<string, unknown>) => boolean;
+  // Ocupa a linha inteira do grid.
+  wide?: boolean;
 }
 
 type FieldValue = string | boolean | string[] | File | null;
 type FormValues = Record<string, FieldValue>;
 
-const INPUT_CLASSES =
-  'w-full rounded-lg border border-[#202863]/15 bg-white px-3 py-2 text-sm text-[#101d70] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition focus:border-[#2f6be6] focus:outline-none focus:ring-2 focus:ring-[#2f6be6]/25';
 
-const CARD_CLASSES = 'rounded-2xl border border-[#202863]/10 bg-white shadow-[0_6px_18px_rgba(32,40,99,0.05)]';
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
 
 // Texto multilinha → lista, e vice-versa (destaques do projeto).
 const linesToArray = (value: string): string[] =>
@@ -108,6 +108,8 @@ interface ManagePanelProps {
   canCreate?: boolean;
   // Aviso exibido acima da lista (ex.: "você vê apenas o que enviou").
   scopeHint?: string;
+  // Sem caixa nem título próprio: usado dentro das abas de Cadastros.
+  bare?: boolean;
 }
 
 function initialValues(fields: FieldDef[], entity?: Record<string, unknown>): FormValues {
@@ -233,7 +235,7 @@ function Field({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-bold uppercase tracking-wide text-[#8894b4]">
+      <label htmlFor={id} className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-[#5a6a92]">
         {label}
         {field.required && <span className="ml-1 font-medium normal-case text-[#c0483f]">({labels.requiredLabel})</span>}
       </label>
@@ -346,13 +348,19 @@ export default function ManagePanel({
   onChanged,
   canCreate = true,
   scopeHint,
+  bare = false,
 }: ManagePanelProps) {
   // null = formulário fechado; '' = criando; documentId = editando aquele registro.
   const [editing, setEditing] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A versão em inglês fica recolhida: é opcional e não pode competir com o cadastro principal.
+  const [englishOpen, setEnglishOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion();
+
+  const visibleFields = fields.filter((field) => !field.visibleWhen || field.visibleWhen(values));
+  const translatableFields = visibleFields.filter((field) => field.translatable);
 
   const openForm = (documentId: string) => {
     setError(null);
@@ -406,15 +414,14 @@ export default function ManagePanel({
   };
 
   return (
-    <article className={`${CARD_CLASSES} p-5`}>
+    <article className={bare ? '' : `${CARD_CLASSES} p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-[#101d70]">{formLabels.heading}</h3>
+        {bare ? <span /> : <h3 className="text-base font-bold text-[#101d70]">{formLabels.heading}</h3>}
         {canCreate && (
-          <button
-            type="button"
-            onClick={() => openForm('')}
-            className={`min-h-10 rounded-full bg-[#202863] px-5 py-2 text-sm font-semibold text-white transition duration-200 ease-out hover:bg-[#2f6be6] ${FOCUS_RING}`}
-          >
+          <button type="button" onClick={() => openForm('')} className={BUTTON_PRIMARY}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+            </svg>
             {formLabels.newLabel}
           </button>
         )}
@@ -427,17 +434,15 @@ export default function ManagePanel({
       ) : (
         <ul className="mt-4">
           {rows.map((row) => (
-            <li
-              key={row.documentId}
-              className="flex flex-wrap items-center gap-3 border-b border-[#202863]/8 py-3 last:border-b-0"
-            >
+            <li key={row.documentId} className={`${ROW} ${editing === row.documentId ? 'bg-white/80' : ''}`}>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate text-sm font-bold text-[#101d70]">{row.label}</p>
                   {row.badge}
                 </div>
-                <p className="mt-0.5 truncate font-mono text-[0.7rem] text-[#8894b4]">
-                  {labels.idLabel}: {row.documentId}
+                <p className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-md bg-[#f4f6fb] px-2 py-0.5 font-mono text-[0.66rem] text-[#5a6a92]">
+                  <span className="font-sans font-bold uppercase tracking-wide text-[#8894b4]">{labels.idLabel}</span>
+                  <span className="truncate">{row.documentId}</span>
                 </p>
                 {row.note && (
                   <p className="mt-1.5 rounded-lg bg-[#f4f6fb] px-3 py-2 text-xs leading-snug text-[#40527a]">
@@ -449,15 +454,11 @@ export default function ManagePanel({
               <button
                 type="button"
                 onClick={() => openForm(row.documentId)}
-                className={`rounded-full bg-[#f4f6fb] px-4 py-1.5 text-xs font-bold text-[#202863] transition hover:bg-[#eaf0fb] ${FOCUS_RING}`}
+                className={`inline-flex min-h-9 items-center rounded-full bg-[#eaf0fb] px-4 py-1.5 text-xs font-bold text-[#202863] transition duration-200 hover:bg-[#dfe9ff] ${FOCUS_RING}`}
               >
                 {formLabels.editLabel}
               </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(row.documentId)}
-                className={`rounded-full bg-[#fdeeed] px-4 py-1.5 text-xs font-bold text-[#a63b32] transition hover:bg-[#fbdedb] ${FOCUS_RING}`}
-              >
+              <button type="button" onClick={() => handleDelete(row.documentId)} className={BUTTON_DANGER}>
                 {formLabels.deleteLabel}
               </button>
             </li>
@@ -475,9 +476,9 @@ export default function ManagePanel({
             transition={{ duration: shouldReduceMotion ? 0.12 : 0.28, ease: 'easeOut' }}
             className="overflow-hidden"
           >
-            <div className="mt-5 grid gap-4 border-t border-[#202863]/10 pt-5 sm:grid-cols-2">
-              {fields.map((field) => (
-                <div key={field.name} className={field.kind === 'textarea' ? 'sm:col-span-2' : undefined}>
+            <div className="mt-5 grid gap-4 rounded-2xl border border-[#202863]/10 bg-white/70 p-5 sm:grid-cols-2">
+              {visibleFields.map((field) => (
+                <div key={field.name} className={field.kind === 'textarea' || field.wide ? 'sm:col-span-2' : undefined}>
                   <Field
                     field={field}
                     label={formLabels.fields[field.name] ?? field.name}
@@ -485,19 +486,56 @@ export default function ManagePanel({
                     onChange={(next) => setValues((current) => ({ ...current, [field.name]: next }))}
                     labels={labels}
                   />
-                  {field.translatable && (
-                    <div className="mt-3">
-                      <Field
-                        field={{ ...field, required: false, translatable: false }}
-                        label={`${formLabels.fields[field.name] ?? field.name} ${labels.englishSuffix}`}
-                        value={values[`${field.name}En`] ?? ''}
-                        onChange={(next) => setValues((current) => ({ ...current, [`${field.name}En`]: next }))}
-                        labels={labels}
-                      />
-                    </div>
-                  )}
                 </div>
               ))}
+
+              {translatableFields.length > 0 && (
+                <div className="sm:col-span-2">
+                  <button
+                    type="button"
+                    aria-expanded={englishOpen}
+                    onClick={() => setEnglishOpen((open) => !open)}
+                    className={`inline-flex items-center gap-2 rounded-full px-1 py-1 text-xs font-bold text-[#5a6a92] transition-colors hover:text-[#202863] ${FOCUS_RING}`}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${englishOpen ? 'rotate-90' : ''}`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      aria-hidden="true"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" />
+                    </svg>
+                    {labels.englishGroup}
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {englishOpen && (
+                      <motion.div
+                        initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                        animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+                        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                        transition={{ duration: shouldReduceMotion ? 0.12 : 0.26, ease: 'easeOut' }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-3 grid gap-4 border-t border-[#202863]/10 pt-4 sm:grid-cols-2">
+                          {translatableFields.map((field) => (
+                            <div key={`${field.name}En`} className={field.kind === 'textarea' ? 'sm:col-span-2' : undefined}>
+                              <Field
+                                field={{ ...field, required: false, translatable: false }}
+                                label={`${formLabels.fields[field.name] ?? field.name} ${labels.englishSuffix}`}
+                                value={values[`${field.name}En`] ?? ''}
+                                onChange={(next) => setValues((current) => ({ ...current, [`${field.name}En`]: next }))}
+                                labels={labels}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
             </div>
 
             {error && (
@@ -507,18 +545,16 @@ export default function ManagePanel({
             )}
 
             <div className="mt-5 flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={busy}
-                className={`min-h-10 rounded-full bg-[#202863] px-6 py-2 text-sm font-semibold text-white transition duration-200 ease-out hover:bg-[#2f6be6] disabled:opacity-60 ${FOCUS_RING}`}
-              >
+              <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
+                {busy && (
+                  <span
+                    className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                )}
                 {busy ? stateLabels.saving : labels.saveLabel}
               </button>
-              <button
-                type="button"
-                onClick={closeForm}
-                className={`min-h-10 rounded-full bg-[#f4f6fb] px-6 py-2 text-sm font-semibold text-[#202863] transition hover:bg-[#eaf0fb] ${FOCUS_RING}`}
-              >
+              <button type="button" onClick={closeForm} className={BUTTON_SECONDARY}>
                 {labels.cancelLabel}
               </button>
             </div>

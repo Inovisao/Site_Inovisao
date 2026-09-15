@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { DashboardTranslations } from '../../i18n/translations';
 import type { PortalRoleType, PortalUser } from '../../lib/adminApi';
 import { listPortalUsers, updatePortalUser } from '../../lib/adminApi';
+import { CountPill, FOCUS_RING, PANEL, ROW, SectionHeader } from './dashboardUi';
 
 /**
  * Contas do portal, administradas pelo próprio site (só para o Host): é aqui
@@ -17,10 +18,7 @@ interface DashboardUsersProps {
   currentUserId: number;
 }
 
-const CARD_CLASSES = 'rounded-2xl border border-[#202863]/10 bg-white shadow-[0_6px_18px_rgba(32,40,99,0.05)]';
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
 
 const ROLE_ORDER: PortalRoleType[] = ['candidate', 'authenticated', 'host'];
 
@@ -62,11 +60,13 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
   };
 
   return (
-    <section id="dashboard-users" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-users-heading">
-      <h2 id="dashboard-users-heading" className="text-lg font-bold text-[#101d70]">
-        {labels.heading}
-      </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#40527a]">{labels.paragraph}</p>
+    <section id="dashboard-users" className={`${PANEL} scroll-mt-28`} aria-labelledby="dashboard-users-heading">
+      <SectionHeader
+        id="dashboard-users-heading"
+        title={labels.heading}
+        description={labels.paragraph}
+        badge={<CountPill>{users.length}</CountPill>}
+      />
 
       {error && (
         <p className="mt-4 rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]" role="alert">
@@ -74,7 +74,7 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
         </p>
       )}
 
-      <div className={`${CARD_CLASSES} mt-4 px-5 py-2`}>
+      <div className="mt-5">
         {users.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{labels.emptyState}</p>
         ) : (
@@ -91,7 +91,7 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
                     ease: 'easeOut',
                     delay: shouldReduceMotion ? 0 : index * 0.03,
                   }}
-                  className="flex flex-wrap items-center gap-3 border-b border-[#202863]/8 py-4 last:border-b-0"
+                  className={ROW}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
