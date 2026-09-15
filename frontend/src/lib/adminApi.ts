@@ -1,6 +1,12 @@
 import { authHeaders } from './auth';
 import { STRAPI_URL, StrapiError } from './strapi';
-import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from './strapi';
+import type {
+  StrapiEventEntity,
+  StrapiMemberEntity,
+  StrapiProjectEntity,
+  StrapiPublicationEntity,
+  StrapiTrailStepEntity,
+} from './strapi';
 
 /**
  * Operações de cadastro do painel (criar, editar e excluir). Trabalham com as
@@ -8,12 +14,14 @@ import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from 
  * campo. Cada registro é endereçado pelo seu documentId.
  */
 
-export type Collection = 'members' | 'projects' | 'events';
+export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps';
 
 export const COLLECTION_POPULATE: Record<Collection, string> = {
   members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[advisor]=true',
   projects: 'populate[cover]=true&populate[owner]=true&populate[team]=true',
   events: '',
+  publications: 'populate[members]=true',
+  'trail-steps': '',
 };
 
 interface ListResponse<T> {
@@ -96,7 +104,7 @@ export async function uploadImage(file: File, jwt: string): Promise<number> {
   return uploaded[0].id;
 }
 
-export type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity };
+export type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity, StrapiPublicationEntity, StrapiTrailStepEntity };
 
 export type PortalRoleType = 'candidate' | 'authenticated' | 'coordinator' | 'host';
 

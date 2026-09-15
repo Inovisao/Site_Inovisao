@@ -9,7 +9,12 @@ import type {
   ProjectCategory,
   ProjectItem,
   ProjectTeamMember,
+  Publication,
+  PublicationKind,
   SubmissionStatus,
+  TrailStage,
+  TrailStep,
+  TrailStepKind,
 } from '../types/content';
 import type { Locale } from '../i18n/config';
 
@@ -71,6 +76,9 @@ interface StrapiMemberEntity {
   submittedByUsername?: string | null;
   // Orientador declarado no cadastro: define a equipe de um coordenador.
   advisor?: { documentId?: string; name?: string } | null;
+  // Etapas da trilha concluídas (documentIds), marcadas pela própria pessoa.
+  trailProgress?: unknown;
+  reviewedByUsername?: string | null;
   projects?: StrapiProjectEntity[] | null;
   ownedProjects?: StrapiProjectEntity[] | null;
   updatedAt?: string;
@@ -99,8 +107,46 @@ interface StrapiProjectEntity {
   reviewNote?: string | null;
   reviewedAt?: string | null;
   submittedByUsername?: string | null;
+  reviewedByUsername?: string | null;
   owner?: StrapiMemberEntity | null;
   team?: StrapiMemberEntity[] | null;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+interface StrapiPublicationEntity {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  kind?: PublicationKind | null;
+  authors?: string | null;
+  venue?: string | null;
+  year?: number | null;
+  url?: string | null;
+  doi?: string | null;
+  abstract?: string | null;
+  abstractEn?: string | null;
+  members?: StrapiMemberEntity[] | null;
+  displayOrder?: number | null;
+  submissionStatus?: SubmissionStatus | null;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  reviewedByUsername?: string | null;
+  submittedByUsername?: string | null;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+interface StrapiTrailStepEntity {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  url?: string | null;
+  kind?: TrailStepKind | null;
+  stage?: TrailStage | null;
+  displayOrder?: number | null;
   updatedAt?: string;
   createdAt?: string;
 }
@@ -227,6 +273,30 @@ export const mapProject = (entity: StrapiProjectEntity, locale: Locale): Project
   team: (entity.team ?? []).map(mapTeamMember),
 });
 
+export const mapPublication = (entity: StrapiPublicationEntity, locale: Locale): Publication => ({
+  id: entity.documentId,
+  submissionStatus: entity.submissionStatus ?? 'pending',
+  title: pick(locale, entity.title, entity.titleEn),
+  kind: entity.kind ?? 'other',
+  authors: entity.authors ?? '',
+  venue: entity.venue ?? '',
+  year: entity.year ?? null,
+  url: entity.url ?? '',
+  doi: entity.doi ?? '',
+  abstract: pick(locale, entity.abstract, entity.abstractEn),
+  members: (entity.members ?? []).map(mapTeamMember),
+});
+
+export const mapTrailStep = (entity: StrapiTrailStepEntity, locale: Locale): TrailStep => ({
+  id: entity.documentId,
+  title: pick(locale, entity.title, entity.titleEn),
+  description: pick(locale, entity.description, entity.descriptionEn),
+  url: entity.url ?? '',
+  kind: entity.kind ?? 'other',
+  stage: entity.stage ?? 'onboarding',
+  displayOrder: entity.displayOrder ?? 0,
+});
+
 export const mapEvent = (entity: StrapiEventEntity, locale: Locale): LabEvent => ({
   id: entity.documentId,
   title: pick(locale, entity.title, entity.titleEn),
@@ -257,6 +327,13 @@ export async function fetchProjects(locale: Locale): Promise<ProjectItem[]> {
   return response.data.map((entity) => mapProject(entity, locale));
 }
 
+export async function fetchPublications(locale: Locale): Promise<Publication[]> {
+  const response = await strapiFetch<StrapiListResponse<StrapiPublicationEntity>>(
+    `/api/publications?${APPROVED_ONLY}&populate[members]=true&sort[0]=year:desc&sort[1]=displayOrder:asc&pagination[pageSize]=200`,
+  );
+  return response.data.map((entity) => mapPublication(entity, locale));
+}
+
 export async function fetchEvents(locale: Locale): Promise<LabEvent[]> {
   const response = await strapiFetch<StrapiListResponse<StrapiEventEntity>>(
     `/api/events?sort[0]=startsAt:asc&pagination[pageSize]=200`,
@@ -264,4 +341,12 @@ export async function fetchEvents(locale: Locale): Promise<LabEvent[]> {
   return response.data.map((entity) => mapEvent(entity, locale));
 }
 
-export type { StrapiEventEntity, StrapiListResponse, StrapiMemberEntity, StrapiProjectEntity, StrapiSingleResponse };
+export type {
+  StrapiEventEntity,
+  StrapiListResponse,
+  StrapiMemberEntity,
+  StrapiProjectEntity,
+  StrapiPublicationEntity,
+  StrapiSingleResponse,
+  StrapiTrailStepEntity,
+};
