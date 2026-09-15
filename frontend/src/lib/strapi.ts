@@ -69,6 +69,8 @@ interface StrapiMemberEntity {
   reviewNote?: string | null;
   reviewedAt?: string | null;
   submittedByUsername?: string | null;
+  // Orientador declarado no cadastro: define a equipe de um coordenador.
+  advisor?: { documentId?: string; name?: string } | null;
   projects?: StrapiProjectEntity[] | null;
   ownedProjects?: StrapiProjectEntity[] | null;
   updatedAt?: string;
@@ -110,6 +112,7 @@ interface StrapiEventEntity {
   startsAt: string;
   place?: string | null;
   placeEn?: string | null;
+  submittedByUsername?: string | null;
   updatedAt?: string;
   createdAt?: string;
 }

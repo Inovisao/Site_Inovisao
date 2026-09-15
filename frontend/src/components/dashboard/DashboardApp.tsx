@@ -28,9 +28,6 @@ const CARD_CLASSES = 'rounded-2xl border border-[#202863]/10 bg-white shadow-[0_
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
 
-// Seções da trilha lateral que só o Host enxerga.
-const HOST_ONLY_SECTIONS = ['dashboard-review', 'dashboard-users'];
-
 const getInitials = (name: string) =>
   name
     .replace(/^(Prof\.|Dr\.|Dra\.)\s+/i, '')
@@ -256,13 +253,46 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   }, [content.activity.createdLabel, content.activity.updatedLabel, events, locale, members, projects]);
 
   const isHost = sessionInfo?.isHost ?? false;
+  // Coordenador audita só a própria equipe; o Host audita tudo.
+  const isCoordinator = sessionInfo?.isCoordinator ?? false;
+  const canReview = isHost || isCoordinator;
   const profileStatus = sessionInfo?.profileStatus ?? 'none';
-  // O painel completo só abre depois que a auditoria aprova o cadastro da pessoa.
-  const hasFullAccess = isHost || profileStatus === 'approved';
+  /*
+   * O painel completo abre na primeira aprovação e continua aberto: editar o
+   * próprio cadastro devolve o registro para a fila (e tira do site público),
+   * mas não tranca a pessoa para fora do portal.
+   */
+  const hasFullAccess = isHost || (sessionInfo?.accessGranted ?? false);
+  // Situação mostrada na tela de espera (quem chega aqui ainda não foi aprovado).
+  const waitingStatus = profileStatus === 'approved' ? 'pending' : profileStatus;
 
   const sections = useMemo(
-    () => content.sections.filter((section) => !HOST_ONLY_SECTIONS.includes(section.id) || isHost),
-    [content.sections, isHost],
+    () =>
+      content.sections.filter((section) => {
+        if (section.id === 'dashboard-review') return canReview;
+        if (section.id === 'dashboard-users') return isHost;
+        return true;
+      }),
+    [canReview, content.sections, isHost],
+  );
+
+  /*
+   * Escopo dos cadastros. O servidor já recusa editar o que é de outra pessoa
+   * (ver backend/src/utils/submission.ts); aqui a lista também só mostra o que
+   * é dela, para o painel não oferecer um botão que vai falhar.
+   */
+  const isMine = useCallback(
+    (entity: { submittedByUsername?: string | null }) =>
+      isHost || (!!sessionInfo?.username && entity.submittedByUsername === sessionInfo.username),
+    [isHost, sessionInfo?.username],
+  );
+
+  const visibleProjects = useMemo(() => projects.filter(isMine), [isMine, projects]);
+  const visibleEvents = useMemo(() => events.filter(isMine), [events, isMine]);
+  // Integrantes na gestão: o Host vê todos; a pessoa, só o próprio cadastro.
+  const visibleMembers = useMemo(
+    () => (isHost ? members : members.filter((member) => member.documentId === sessionInfo?.profileId)),
+    [isHost, members, sessionInfo?.profileId],
   );
 
   // Cadastro da própria pessoa, usado na tela de espera.
@@ -271,9 +301,23 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [members, sessionInfo?.profileId],
   );
 
+  /*
+   * Fila de auditoria. O Host vê tudo; o coordenador vê a própria equipe: as
+   * pessoas que o declararam orientador e os projetos de que ele é responsável.
+   * O servidor recusa qualquer decisão fora disso (backend/src/utils/submission.ts).
+   */
   const reviewItems = useMemo<ReviewItem[]>(
-    () => [
-      ...projects.map((project) => ({
+    () => {
+      const profileId = sessionInfo?.profileId;
+      const reviewableProjects = isHost
+        ? projects
+        : projects.filter((project) => project.owner?.documentId === profileId);
+      const reviewableMembers = isHost
+        ? members
+        : members.filter((member) => member.advisor?.documentId === profileId);
+
+      return [
+      ...reviewableProjects.map((project) => ({
         documentId: project.documentId,
         collection: 'projects' as const,
         kind: 'project' as const,
@@ -282,7 +326,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
         status: project.submissionStatus ?? 'pending',
         reviewNote: project.reviewNote ?? '',
       })),
-      ...members.map((member) => ({
+      ...reviewableMembers.map((member) => ({
         documentId: member.documentId,
         collection: 'members' as const,
         kind: 'member' as const,
@@ -291,8 +335,9 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
         status: member.submissionStatus ?? 'pending',
         reviewNote: member.reviewNote ?? '',
       })),
-    ],
-    [members, projects],
+      ];
+    },
+    [isHost, members, projects, sessionInfo?.profileId],
   );
 
   // Opções dos formulários: categorias iguais às dos filtros públicos e a lista
@@ -332,9 +377,10 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       { name: 'endDate', kind: 'date' },
       { name: 'birthDate', kind: 'date' },
       { name: 'links', kind: 'lines', hint: content.manage.linksHint },
+      { name: 'advisor', kind: 'relationOne', options: memberOptions },
       { name: 'displayOrder', kind: 'number' },
     ],
-    [content.manage.linksHint, content.manage.statusLabels, memberCategories],
+    [content.manage.linksHint, content.manage.statusLabels, memberCategories, memberOptions],
   );
 
   const projectFields = useMemo<FieldDef[]>(
@@ -427,14 +473,14 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               <div className={`${CARD_CLASSES} p-6`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 id="dashboard-profile-heading" className="text-lg font-bold text-[#101d70]">
-                    {content.profile.statusHeadings[profileStatus]}
+                    {content.profile.statusHeadings[waitingStatus]}
                   </h2>
-                  {profileStatus !== 'none' && (
-                    <StatusBadge status={profileStatus} label={content.review.statusLabels[profileStatus]} />
+                  {waitingStatus !== 'none' && (
+                    <StatusBadge status={waitingStatus} label={content.review.statusLabels[waitingStatus]} />
                   )}
                 </div>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#40527a]">
-                  {content.profile.statusParagraphs[profileStatus]}
+                  {content.profile.statusParagraphs[waitingStatus]}
                 </p>
 
                 {ownMember?.reviewNote && (
@@ -591,9 +637,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     formLabels={content.manage.projects}
                     stateLabels={content.states}
                     fields={projectFields}
-                    rows={projects.map((project) => ({
+                    scopeHint={isHost ? undefined : content.manage.onlyMineHint}
+                    rows={visibleProjects.map((project) => ({
                       documentId: project.documentId,
                       label: project.title,
+                      note: project.reviewNote ?? undefined,
                       badge: (
                         <StatusBadge
                           status={project.submissionStatus ?? 'pending'}
@@ -608,12 +656,16 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                   <ManagePanel
                     collection="members"
                     labels={content.manage}
-                    formLabels={content.manage.members}
+                    formLabels={
+                      isHost ? content.manage.members : { ...content.manage.members, heading: content.profile.heading }
+                    }
                     stateLabels={content.states}
                     fields={memberFields}
-                    rows={members.map((member) => ({
+                    canCreate={isHost || !ownMember}
+                    rows={visibleMembers.map((member) => ({
                       documentId: member.documentId,
                       label: member.name,
+                      note: member.reviewNote ?? undefined,
                       badge: (
                         <StatusBadge
                           status={member.submissionStatus ?? 'pending'}
@@ -631,7 +683,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     formLabels={content.manage.events}
                     stateLabels={content.states}
                     fields={eventFields}
-                    rows={events.map((event) => ({ documentId: event.documentId, label: event.title }))}
+                    scopeHint={isHost ? undefined : content.manage.onlyMineHint}
+                    rows={visibleEvents.map((event) => ({ documentId: event.documentId, label: event.title }))}
                     entityById={new Map(events.map((event) => [event.documentId, event as unknown as Record<string, unknown>]))}
                     jwt={session.jwt}
                     onChanged={() => void load()}
@@ -639,12 +692,17 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 </div>
               </section>
 
-              {isHost && (
-                <>
-                  <DashboardReview content={content} items={reviewItems} jwt={session.jwt} onChanged={() => void load()} />
-                  <DashboardUsers content={content} jwt={session.jwt} currentUserId={session.user.id} />
-                </>
+              {canReview && (
+                <DashboardReview
+                  content={content}
+                  items={reviewItems}
+                  jwt={session.jwt}
+                  scopeHint={isHost ? undefined : content.review.teamScopeHint}
+                  onChanged={() => void load()}
+                />
               )}
+
+              {isHost && <DashboardUsers content={content} jwt={session.jwt} currentUserId={session.user.id} />}
 
               <div className="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_336px]">
                 <section id="dashboard-activity" className="min-w-0 scroll-mt-28" aria-labelledby="dashboard-activity-heading">

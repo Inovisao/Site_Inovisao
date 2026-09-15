@@ -26,6 +26,8 @@ interface DashboardReviewProps {
   content: DashboardTranslations;
   items: ReviewItem[];
   jwt: string;
+  // Aviso de alçada, exibido a quem audita só a própria equipe.
+  scopeHint?: string;
   onChanged: () => void;
 }
 
@@ -48,7 +50,7 @@ export function StatusBadge({ status, label }: { status: SubmissionStatus; label
   );
 }
 
-export default function DashboardReview({ content, items, jwt, onChanged }: DashboardReviewProps) {
+export default function DashboardReview({ content, items, jwt, scopeHint, onChanged }: DashboardReviewProps) {
   const { review } = content;
   const [selectedStatus, setSelectedStatus] = useState<SubmissionStatus | 'all'>('pending');
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -86,7 +88,7 @@ export default function DashboardReview({ content, items, jwt, onChanged }: Dash
       <h2 id="dashboard-review-heading" className="text-lg font-bold text-[#101d70]">
         {review.heading}
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#40527a]">{review.paragraph}</p>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#40527a]">{scopeHint ?? review.paragraph}</p>
 
       <div className="mt-4 flex flex-wrap gap-2 sm:gap-3" role="toolbar" aria-label={review.filterLabel}>
         {review.filters.map((filter) => {

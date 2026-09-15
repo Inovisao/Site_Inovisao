@@ -89,6 +89,8 @@ interface EntityRow {
   label: string;
   // Selo de situação da submissão (pendente/aprovado/recusado).
   badge?: ReactNode;
+  // Parecer deixado pela auditoria, quando houver.
+  note?: string;
 }
 
 interface ManagePanelProps {
@@ -104,6 +106,8 @@ interface ManagePanelProps {
   onChanged: () => void;
   // Falso quando a pessoa já tem o registro que podia criar (o próprio perfil).
   canCreate?: boolean;
+  // Aviso exibido acima da lista (ex.: "você vê apenas o que enviou").
+  scopeHint?: string;
 }
 
 function initialValues(fields: FieldDef[], entity?: Record<string, unknown>): FormValues {
@@ -341,6 +345,7 @@ export default function ManagePanel({
   jwt,
   onChanged,
   canCreate = true,
+  scopeHint,
 }: ManagePanelProps) {
   // null = formulário fechado; '' = criando; documentId = editando aquele registro.
   const [editing, setEditing] = useState<string | null>(null);
@@ -415,6 +420,8 @@ export default function ManagePanel({
         )}
       </div>
 
+      {scopeHint && <p className="mt-2 text-xs text-[#5a6a92]">{scopeHint}</p>}
+
       {rows.length === 0 ? (
         <p className="py-6 text-sm text-slate-500">{formLabels.emptyState}</p>
       ) : (
@@ -432,6 +439,12 @@ export default function ManagePanel({
                 <p className="mt-0.5 truncate font-mono text-[0.7rem] text-[#8894b4]">
                   {labels.idLabel}: {row.documentId}
                 </p>
+                {row.note && (
+                  <p className="mt-1.5 rounded-lg bg-[#f4f6fb] px-3 py-2 text-xs leading-snug text-[#40527a]">
+                    <span className="font-bold uppercase tracking-wide text-[#8894b4]">{labels.reviewNoteLabel}: </span>
+                    {row.note}
+                  </p>
+                )}
               </div>
               <button
                 type="button"

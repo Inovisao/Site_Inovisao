@@ -125,6 +125,8 @@ export interface DashboardTranslations {
     noteLabel: string;
     notePlaceholder: string;
     submittedByLabel: string;
+    // Aviso exibido ao coordenador, que decide só sobre a própria equipe.
+    teamScopeHint: string;
     statusLabels: { pending: string; approved: string; rejected: string };
     kinds: { member: string; project: string };
   };
@@ -140,7 +142,7 @@ export interface DashboardTranslations {
     heading: string;
     paragraph: string;
     roleLabel: string;
-    roles: { candidate: string; authenticated: string; host: string };
+    roles: { candidate: string; authenticated: string; coordinator: string; host: string };
     blockLabel: string;
     unblockLabel: string;
     blockedLabel: string;
@@ -161,6 +163,10 @@ export interface DashboardTranslations {
     statusLabels: { current: string; former: string };
     linksHint: string;
     highlightsHint: string;
+    // Explica ao integrante que ele só enxerga o que enviou.
+    onlyMineHint: string;
+    // Parecer da auditoria, exibido na linha do cadastro quando houver.
+    reviewNoteLabel: string;
     members: DashboardFormTranslations;
     projects: DashboardFormTranslations;
     events: DashboardFormTranslations;
@@ -496,6 +502,7 @@ export const translations: Record<Locale, Translations> = {
         noteLabel: 'Review note',
         notePlaceholder: 'Optional: explain the decision to whoever submitted it.',
         submittedByLabel: 'Submitted by {name}',
+        teamScopeHint: 'You decide on the people you advise and the projects you are responsible for.',
         statusLabels: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
         kinds: { member: 'Person', project: 'Project' },
       },
@@ -517,7 +524,12 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Portal accounts',
         paragraph: 'Decide who gets in and what each person can do.',
         roleLabel: 'Role',
-        roles: { candidate: 'Candidate', authenticated: 'Member', host: 'Host (reviewer)' },
+        roles: {
+          candidate: 'Candidate',
+          authenticated: 'Member',
+          coordinator: 'Coordinator (own team)',
+          host: 'Host (reviewer)',
+        },
         blockLabel: 'Block',
         unblockLabel: 'Unblock',
         blockedLabel: 'Blocked',
@@ -537,6 +549,8 @@ export const translations: Record<Locale, Translations> = {
         statusLabels: { current: 'Active member', former: 'Former member' },
         linksHint: 'One link per line, in the format label|url',
         highlightsHint: 'One highlight per line',
+        onlyMineHint: 'You see and edit only the records you submitted.',
+        reviewNoteLabel: 'Reviewer note',
         members: {
           heading: 'People',
           emptyState: 'No person registered yet.',
@@ -558,6 +572,7 @@ export const translations: Record<Locale, Translations> = {
             endDate: 'End date',
             birthDate: 'Date of birth',
             links: 'Links',
+            advisor: 'Advisor',
             displayOrder: 'Display order',
           },
         },
@@ -838,6 +853,7 @@ export const translations: Record<Locale, Translations> = {
         noteLabel: 'Parecer',
         notePlaceholder: 'Opcional: explique a decisão para quem enviou.',
         submittedByLabel: 'Enviado por {name}',
+        teamScopeHint: 'Você decide sobre as pessoas que orienta e os projetos de que é responsável.',
         statusLabels: { pending: 'Pendente', approved: 'Aprovado', rejected: 'Recusado' },
         kinds: { member: 'Pessoa', project: 'Projeto' },
       },
@@ -859,7 +875,12 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Contas do portal',
         paragraph: 'Decida quem entra e o que cada pessoa pode fazer.',
         roleLabel: 'Papel',
-        roles: { candidate: 'Candidato', authenticated: 'Integrante', host: 'Host (auditor)' },
+        roles: {
+          candidate: 'Candidato',
+          authenticated: 'Integrante',
+          coordinator: 'Coordenador (própria equipe)',
+          host: 'Host (auditor)',
+        },
         blockLabel: 'Bloquear',
         unblockLabel: 'Desbloquear',
         blockedLabel: 'Bloqueado',
@@ -879,6 +900,8 @@ export const translations: Record<Locale, Translations> = {
         statusLabels: { current: 'Integrante ativo', former: 'Ex-integrante' },
         linksHint: 'Um link por linha, no formato rótulo|url',
         highlightsHint: 'Um destaque por linha',
+        onlyMineHint: 'Você vê e edita apenas os cadastros que enviou.',
+        reviewNoteLabel: 'Parecer da auditoria',
         members: {
           heading: 'Integrantes',
           emptyState: 'Nenhuma pessoa cadastrada ainda.',
@@ -900,6 +923,7 @@ export const translations: Record<Locale, Translations> = {
             endDate: 'Data de saída',
             birthDate: 'Data de nascimento',
             links: 'Links',
+            advisor: 'Orientador',
             displayOrder: 'Ordem de exibição',
           },
         },

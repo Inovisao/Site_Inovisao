@@ -11,7 +11,7 @@ import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from 
 export type Collection = 'members' | 'projects' | 'events';
 
 export const COLLECTION_POPULATE: Record<Collection, string> = {
-  members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true',
+  members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[advisor]=true',
   projects: 'populate[cover]=true&populate[owner]=true&populate[team]=true',
   events: '',
 };
@@ -98,15 +98,19 @@ export async function uploadImage(file: File, jwt: string): Promise<number> {
 
 export type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity };
 
-export type PortalRoleType = 'candidate' | 'authenticated' | 'host';
+export type PortalRoleType = 'candidate' | 'authenticated' | 'coordinator' | 'host';
 
 export interface SessionInfo {
   id: number;
   username: string;
-  // Verdadeiro para quem tem o papel Host no Strapi: só ele audita as submissões.
+  // Verdadeiro para quem tem o papel Host no Strapi: audita tudo e administra contas.
   isHost: boolean;
-  // Situação do cadastro da própria pessoa; "approved" libera o painel completo.
+  // Coordenador: audita apenas a própria equipe (orientandos e projetos sob sua responsabilidade).
+  isCoordinator: boolean;
+  // Situação do cadastro: define o que está publicado no site.
   profileStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  // Acesso ao painel: concedido na primeira aprovação, mantido enquanto não for recusado.
+  accessGranted: boolean;
   profileId: string | null;
 }
 
