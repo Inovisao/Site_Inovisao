@@ -8,33 +8,32 @@
 
 import { factories } from '@strapi/strapi';
 import {
-  applySubmissionRules,
+  applyWriteRules,
   ensureOwnership,
-  restrictPublicReads,
+  restrictReads,
   stampSubmitter,
 } from '../../../utils/submission';
 
 export default factories.createCoreController('api::project.project', ({ strapi }) => ({
   async find(ctx) {
-    restrictPublicReads(ctx as never);
+    await restrictReads(strapi, ctx as never, 'api::project.project');
     return super.find(ctx);
   },
 
   async findOne(ctx) {
-    restrictPublicReads(ctx as never);
+    await restrictReads(strapi, ctx as never, 'api::project.project');
     return super.findOne(ctx);
   },
 
   async create(ctx) {
-    await applySubmissionRules(strapi, ctx as never, 'create');
+    if (!(await applyWriteRules(strapi, ctx as never, 'api::project.project', 'create'))) return;
     const response = await super.create(ctx);
     await stampSubmitter(strapi, 'api::project.project', response?.data?.documentId, ctx.state.user);
     return response;
   },
 
   async update(ctx) {
-    if (!(await ensureOwnership(strapi, ctx as never, 'api::project.project'))) return;
-    await applySubmissionRules(strapi, ctx as never, 'update');
+    if (!(await applyWriteRules(strapi, ctx as never, 'api::project.project', 'update'))) return;
     return super.update(ctx);
   },
 

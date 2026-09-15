@@ -10,7 +10,11 @@ import type { Core } from '@strapi/strapi';
  * boa vontade do cliente: as regras valem no servidor.
  *
  * Regras:
- *  - campos de auditoria são de escrita exclusiva do Host;
+ *  - campos de auditoria são do Host e, dentro da própria equipe, do
+ *    Coordenador: ele decide sobre as pessoas que orienta e os projetos de que
+ *    é responsável, e sobre mais nada;
+ *  - a agenda não passa por auditoria (é interna), mas também tem dono: só quem
+ *    criou o compromisso, ou o Host, edita e apaga;
  *  - quem não é Host só edita/apaga o que ele mesmo submeteu;
  *  - quem não é Host tem no máximo um cadastro de integrante (o seu);
  *  - visitante só lê o que foi aprovado.
@@ -20,11 +24,29 @@ export const HOST_ROLE_NAME = 'Host';
 export const HOST_ROLE_TYPE = 'host';
 export const CANDIDATE_ROLE_NAME = 'Candidate';
 export const CANDIDATE_ROLE_TYPE = 'candidate';
+export const COORDINATOR_ROLE_NAME = 'Coordinator';
+export const COORDINATOR_ROLE_TYPE = 'coordinator';
 
-// Campos que só o Host pode escrever. "submittedBy*" é preenchido pelo servidor.
-const REVIEW_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt', 'submittedBy', 'submittedByUsername'] as const;
+// Campos da decisão: quem audita escreve, e só esses.
+const DECISION_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt'];
+// Preenchidos pelo servidor; ninguém escreve pela API.
+const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted'];
 
-export type SubmissionUid = 'api::member.member' | 'api::project.project';
+/**
+ * Acompanha a decisão com o acesso ao portal.
+ *
+ * Publicação e acesso são coisas diferentes: a edição de um cadastro aprovado
+ * devolve o registro para a fila (some do site até alguém reaprovar), mas quem
+ * já foi aprovado uma vez não perde o painel por causa de um ajuste de texto —
+ * senão ninguém conseguiria corrigir o próprio cadastro, e um coordenador
+ * ficaria sem auditar a equipe por ter trocado a própria bio.
+ */
+function syncAccess(data: Record<string, unknown>): void {
+  if (data.submissionStatus === 'approved') data.accessGranted = true;
+  if (data.submissionStatus === 'rejected') data.accessGranted = false;
+}
+
+export type SubmissionUid = 'api::member.member' | 'api::project.project' | 'api::event.event';
 
 interface AuthenticatedUser {
   id: number;
@@ -40,16 +62,73 @@ type RequestContext = {
   forbidden: (message?: string) => unknown;
 };
 
-export async function isHost(strapi: Core.Strapi, user?: AuthenticatedUser | null): Promise<boolean> {
-  if (!user) return false;
-  if (user.role?.type) return user.role.type === HOST_ROLE_TYPE;
+async function roleTypeOf(strapi: Core.Strapi, user?: AuthenticatedUser | null): Promise<string | null> {
+  if (!user) return null;
+  if (user.role?.type) return user.role.type;
 
   // O papel nem sempre vem populado no token; nesse caso busca uma vez.
   const stored = await strapi
     .query('plugin::users-permissions.user')
     .findOne({ where: { id: user.id }, populate: ['role'] });
 
-  return stored?.role?.type === HOST_ROLE_TYPE;
+  return stored?.role?.type ?? null;
+}
+
+export async function isHost(strapi: Core.Strapi, user?: AuthenticatedUser | null): Promise<boolean> {
+  return (await roleTypeOf(strapi, user)) === HOST_ROLE_TYPE;
+}
+
+export async function isCoordinator(strapi: Core.Strapi, user?: AuthenticatedUser | null): Promise<boolean> {
+  return (await roleTypeOf(strapi, user)) === COORDINATOR_ROLE_TYPE;
+}
+
+/**
+ * Alçada do Coordenador: ele decide sobre o cadastro de quem declara ser
+ * orientado por ele e sobre os projetos em que ele é o responsável. Qualquer
+ * outro registro fica fora do alcance dele.
+ *
+ * Ninguém audita a própria submissão: um coordenador que se apontasse como
+ * o próprio orientador, ou que fosse o responsável por um projeto que ele mesmo
+ * enviou, se aprovaria sozinho. Quem decide sobre o coordenador é o Host.
+ */
+export async function canReview(
+  strapi: Core.Strapi,
+  user: AuthenticatedUser | null | undefined,
+  uid: SubmissionUid,
+  documentId?: string,
+): Promise<boolean> {
+  if (await isHost(strapi, user)) return true;
+  if (!user || !documentId || !(await isCoordinator(strapi, user))) return false;
+
+  // O coordenador é identificado pelo cadastro de integrante que ele submeteu.
+  const profile = await findOwnMember(strapi, user.id);
+  if (!profile) return false;
+
+  if (uid === 'api::member.member') {
+    const member = (await strapi
+      .documents(uid)
+      .findOne({ documentId, populate: ['advisor', 'submittedBy'] as never })) as {
+      advisor?: { documentId?: string };
+      submittedBy?: { id?: number };
+    } | null;
+
+    if (!member || member.submittedBy?.id === user.id) return false;
+    return member.advisor?.documentId === profile.documentId;
+  }
+
+  if (uid === 'api::project.project') {
+    const project = (await strapi
+      .documents(uid)
+      .findOne({ documentId, populate: ['owner', 'submittedBy'] as never })) as {
+      owner?: { documentId?: string };
+      submittedBy?: { id?: number };
+    } | null;
+
+    if (!project || project.submittedBy?.id === user.id) return false;
+    return project.owner?.documentId === profile.documentId;
+  }
+
+  return false;
 }
 
 /** Cadastro de integrante ligado a um usuário (o "meu perfil" do candidato). */
@@ -63,29 +142,69 @@ export async function findOwnMember(strapi: Core.Strapi, userId: number) {
 }
 
 /**
- * Limpa o corpo da requisição antes de criar/atualizar: quem não é Host não
- * escreve campo de auditoria. Na criação, o registro entra sempre como pendente.
+ * Decide se a escrita pode seguir e limpa o corpo da requisição conforme o
+ * papel de quem pediu. É a única porta de escrita de integrantes e projetos:
+ *
+ *  - Host: escreve tudo;
+ *  - quem audita a própria equipe (Coordenador): escreve APENAS a decisão —
+ *    não reescreve o conteúdo de ninguém;
+ *  - autor: escreve o conteúdo do que é dele, nunca a decisão;
+ *  - criação: entra sempre como pendente.
+ *
+ * Devolve false quando a requisição já foi respondida com 403.
  */
-export async function applySubmissionRules(
+export async function applyWriteRules(
   strapi: Core.Strapi,
   ctx: RequestContext,
+  uid: SubmissionUid,
   operation: 'create' | 'update',
-): Promise<void> {
+): Promise<boolean> {
   const data = ctx.request.body?.data;
-  if (!data) return;
+  const user = ctx.state.user;
 
-  const host = await isHost(strapi, ctx.state.user);
+  // Campos de controle nunca vêm do cliente, seja quem for.
+  if (data) for (const field of SERVER_FIELDS) delete data[field];
 
-  if (!host) {
-    for (const field of REVIEW_FIELDS) delete data[field];
-  } else if (operation === 'update' && data.submissionStatus) {
-    // Carimba a data sempre que o Host decide, sem depender do formulário.
-    data.reviewedAt = new Date().toISOString();
+  if (await isHost(strapi, user)) {
+    if (data && operation === 'update' && data.submissionStatus) {
+      data.reviewedAt = new Date().toISOString();
+      syncAccess(data);
+    }
+    return true;
   }
 
-  if (operation === 'create' && !host) {
-    data.submissionStatus = 'pending';
+  if (operation === 'update' && (await canReview(strapi, user, uid, ctx.params?.id))) {
+    // Auditor da própria equipe: fica só com a decisão.
+    if (data) {
+      for (const field of Object.keys(data)) {
+        if (!DECISION_FIELDS.includes(field)) delete data[field];
+      }
+      if (data.submissionStatus) {
+        data.reviewedAt = new Date().toISOString();
+        syncAccess(data);
+      }
+    }
+    return true;
   }
+
+  if (data) for (const field of DECISION_FIELDS) delete data[field];
+
+  if (operation === 'create') {
+    if (data) data.submissionStatus = 'pending';
+    return true;
+  }
+
+  if (!(await ensureOwnership(strapi, ctx, uid))) return false;
+
+  /*
+   * O autor editou o próprio registro: ele volta para a fila. Sem isso, um
+   * cadastro aprovado uma vez poderia ser reescrito e ir ao ar sem passar por
+   * ninguém. O parecer anterior é mantido, para a pessoa continuar vendo o que
+   * lhe foi pedido até sair a nova decisão.
+   */
+  if (data) data.submissionStatus = 'pending';
+
+  return true;
 }
 
 /**
@@ -132,14 +251,38 @@ export async function ensureSingleProfile(strapi: Core.Strapi, ctx: RequestConte
 }
 
 /**
- * Leitura pública: quem não está autenticado só enxerga o que foi aprovado.
- * Integrantes logados veem tudo, para acompanhar as próprias submissões.
+ * Escopo de leitura. Submissão pendente é dado pessoal de quem enviou, então:
+ *
+ *  - visitante: só o que foi aprovado;
+ *  - integrante: o aprovado mais as próprias submissões;
+ *  - coordenador: o mesmo, mais as submissões da equipe dele;
+ *  - Host: tudo.
  */
-export function restrictPublicReads(ctx: RequestContext): void {
-  if (ctx.state.user) return;
-
+export async function restrictReads(strapi: Core.Strapi, ctx: RequestContext, uid: SubmissionUid): Promise<void> {
+  const user = ctx.state.user;
   const query = ctx.query as { filters?: Record<string, unknown> };
-  query.filters = { ...(query.filters ?? {}), submissionStatus: { $eq: 'approved' } };
+  const incoming = query.filters;
+
+  if (user && (await isHost(strapi, user))) return;
+
+  const allowed: Array<Record<string, unknown>> = [{ submissionStatus: { $eq: 'approved' } }];
+
+  if (user) {
+    // Pelo nome de usuário, e não pela relação: a REST API do Strapi não aceita
+    // filtrar por relação com o usuário (o mesmo motivo de submittedByUsername existir).
+    if (user.username) allowed.push({ submittedByUsername: { $eq: user.username } });
+
+    if (await isCoordinator(strapi, user)) {
+      const profile = await findOwnMember(strapi, user.id);
+      if (profile) {
+        if (uid === 'api::member.member') allowed.push({ advisor: { documentId: { $eq: profile.documentId } } });
+        if (uid === 'api::project.project') allowed.push({ owner: { documentId: { $eq: profile.documentId } } });
+      }
+    }
+  }
+
+  // Preserva o filtro que veio na requisição e soma o escopo por cima.
+  query.filters = incoming ? { $and: [incoming, { $or: allowed }] } : { $or: allowed };
 }
 
 /** Registra quem submeteu, logo após a criação. */

@@ -595,6 +595,11 @@ export interface ApiEventEvent extends Struct.CollectionTypeSchema {
     placeEn: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     startsAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
     title: Schema.Attribute.String & Schema.Attribute.Required;
     titleEn: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
@@ -649,6 +654,9 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
   attributes: {
     academicBackground: Schema.Attribute.String;
     academicBackgroundEn: Schema.Attribute.String;
+    accessGranted: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    advisees: Schema.Attribute.Relation<'oneToMany', 'api::member.member'>;
+    advisor: Schema.Attribute.Relation<'manyToOne', 'api::member.member'>;
     bio: Schema.Attribute.Text;
     bioEn: Schema.Attribute.Text;
     birthDate: Schema.Attribute.Date;

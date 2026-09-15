@@ -8,35 +8,34 @@
 
 import { factories } from '@strapi/strapi';
 import {
-  applySubmissionRules,
+  applyWriteRules,
   ensureOwnership,
   ensureSingleProfile,
-  restrictPublicReads,
+  restrictReads,
   stampSubmitter,
 } from '../../../utils/submission';
 
 export default factories.createCoreController('api::member.member', ({ strapi }) => ({
   async find(ctx) {
-    restrictPublicReads(ctx as never);
+    await restrictReads(strapi, ctx as never, 'api::member.member');
     return super.find(ctx);
   },
 
   async findOne(ctx) {
-    restrictPublicReads(ctx as never);
+    await restrictReads(strapi, ctx as never, 'api::member.member');
     return super.findOne(ctx);
   },
 
   async create(ctx) {
     if (!(await ensureSingleProfile(strapi, ctx as never))) return;
-    await applySubmissionRules(strapi, ctx as never, 'create');
+    if (!(await applyWriteRules(strapi, ctx as never, 'api::member.member', 'create'))) return;
     const response = await super.create(ctx);
     await stampSubmitter(strapi, 'api::member.member', response?.data?.documentId, ctx.state.user);
     return response;
   },
 
   async update(ctx) {
-    if (!(await ensureOwnership(strapi, ctx as never, 'api::member.member'))) return;
-    await applySubmissionRules(strapi, ctx as never, 'update');
+    if (!(await applyWriteRules(strapi, ctx as never, 'api::member.member', 'update'))) return;
     return super.update(ctx);
   },
 

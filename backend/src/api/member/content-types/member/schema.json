@@ -120,6 +120,22 @@
     },
     "submittedByUsername": {
       "type": "string"
+    },
+    "advisor": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::member.member",
+      "inversedBy": "advisees"
+    },
+    "advisees": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::member.member",
+      "mappedBy": "advisor"
+    },
+    "accessGranted": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

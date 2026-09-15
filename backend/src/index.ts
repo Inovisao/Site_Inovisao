@@ -2,6 +2,8 @@ import type { Core } from '@strapi/strapi';
 import {
   CANDIDATE_ROLE_NAME,
   CANDIDATE_ROLE_TYPE,
+  COORDINATOR_ROLE_NAME,
+  COORDINATOR_ROLE_TYPE,
   HOST_ROLE_NAME,
   HOST_ROLE_TYPE,
 } from './utils/submission';
@@ -81,6 +83,21 @@ async function ensureCandidateRole(strapi: Core.Strapi) {
  * src/utils/submission.ts). Basta atribuir o papel ao usuário no admin:
  * Content Manager → User → Role.
  */
+/**
+ * Papel do coordenador: cadastra como qualquer integrante e, além disso, decide
+ * sobre a própria equipe — as pessoas que o declaram orientador e os projetos
+ * de que ele é responsável. A alçada é conferida a cada requisição no
+ * controller (ver src/utils/submission.ts), não por permissão de rota.
+ */
+async function ensureCoordinatorRole(strapi: Core.Strapi) {
+  return ensureRole(
+    strapi,
+    COORDINATOR_ROLE_TYPE,
+    COORDINATOR_ROLE_NAME,
+    'Audita as submissões da própria equipe: orientandos e projetos sob sua responsabilidade.',
+  );
+}
+
 async function ensureHostRole(strapi: Core.Strapi) {
   return ensureRole(
     strapi,
@@ -110,6 +127,9 @@ export default {
 
     await ensureCandidateRole(strapi);
     await ensurePermissions(strapi, CANDIDATE_ROLE_TYPE, authenticatedActions);
+
+    await ensureCoordinatorRole(strapi);
+    await ensurePermissions(strapi, COORDINATOR_ROLE_TYPE, authenticatedActions);
 
     await ensureHostRole(strapi);
     await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS]);
