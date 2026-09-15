@@ -136,6 +136,18 @@
     "accessGranted": {
       "type": "boolean",
       "default": false
+    },
+    "trailProgress": {
+      "type": "json"
+    },
+    "reviewedByUsername": {
+      "type": "string"
+    },
+    "publications": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::publication.publication",
+      "mappedBy": "members"
     }
   }
 }

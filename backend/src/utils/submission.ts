@@ -30,7 +30,10 @@ export const COORDINATOR_ROLE_TYPE = 'coordinator';
 // Campos da decisão: quem audita escreve, e só esses.
 const DECISION_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt'];
 // Preenchidos pelo servidor; ninguém escreve pela API.
-const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted'];
+const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted', 'reviewedByUsername'];
+// Campos pessoais que não vão para o site: o autor escreve sem devolver o
+// registro para a fila (o progresso na trilha de conhecimento, por exemplo).
+const PRIVATE_FIELDS = ['trailProgress'];
 
 /**
  * Acompanha a decisão com o acesso ao portal.
@@ -41,12 +44,22 @@ const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted'];
  * senão ninguém conseguiria corrigir o próprio cadastro, e um coordenador
  * ficaria sem auditar a equipe por ter trocado a própria bio.
  */
-function syncAccess(data: Record<string, unknown>): void {
-  if (data.submissionStatus === 'approved') data.accessGranted = true;
-  if (data.submissionStatus === 'rejected') data.accessGranted = false;
+function syncAccess(data: Record<string, unknown>, uid: SubmissionUid, reviewer?: AuthenticatedUser | null): void {
+  // Só o cadastro de integrante carrega acesso ao portal.
+  if (uid === 'api::member.member') {
+    if (data.submissionStatus === 'approved') data.accessGranted = true;
+    if (data.submissionStatus === 'rejected') data.accessGranted = false;
+  }
+  // Fica registrado quem decidiu, para a trilha de auditoria.
+  if (reviewer?.username) data.reviewedByUsername = reviewer.username;
 }
 
-export type SubmissionUid = 'api::member.member' | 'api::project.project' | 'api::event.event';
+export type SubmissionUid =
+  | 'api::member.member'
+  | 'api::project.project'
+  | 'api::event.event'
+  | 'api::publication.publication'
+  | 'api::trail-step.trail-step';
 
 interface AuthenticatedUser {
   id: number;
@@ -128,6 +141,24 @@ export async function canReview(
     return project.owner?.documentId === profile.documentId;
   }
 
+  if (uid === 'api::publication.publication') {
+    // Publicação enviada por um orientando do coordenador.
+    const publication = (await strapi
+      .documents(uid)
+      .findOne({ documentId, populate: ['submittedBy'] as never })) as { submittedBy?: { id?: number } } | null;
+
+    if (!publication?.submittedBy?.id || publication.submittedBy.id === user.id) return false;
+    const author = await findOwnMember(strapi, publication.submittedBy.id);
+    const authorWithAdvisor = author
+      ? ((await strapi
+          .documents('api::member.member')
+          .findOne({ documentId: author.documentId, populate: ['advisor'] as never })) as {
+          advisor?: { documentId?: string };
+        } | null)
+      : null;
+    return authorWithAdvisor?.advisor?.documentId === profile.documentId;
+  }
+
   return false;
 }
 
@@ -168,7 +199,7 @@ export async function applyWriteRules(
   if (await isHost(strapi, user)) {
     if (data && operation === 'update' && data.submissionStatus) {
       data.reviewedAt = new Date().toISOString();
-      syncAccess(data);
+      syncAccess(data, uid, user);
     }
     return true;
   }
@@ -181,7 +212,7 @@ export async function applyWriteRules(
       }
       if (data.submissionStatus) {
         data.reviewedAt = new Date().toISOString();
-        syncAccess(data);
+        syncAccess(data, uid, user);
       }
     }
     return true;
@@ -201,8 +232,12 @@ export async function applyWriteRules(
    * cadastro aprovado uma vez poderia ser reescrito e ir ao ar sem passar por
    * ninguém. O parecer anterior é mantido, para a pessoa continuar vendo o que
    * lhe foi pedido até sair a nova decisão.
+   *
+   * Exceção: campos pessoais que não vão para o site (PRIVATE_FIELDS). Marcar
+   * uma etapa da trilha como concluída não é motivo para tirar alguém do ar.
    */
-  if (data) data.submissionStatus = 'pending';
+  const touchesPublicContent = data ? Object.keys(data).some((field) => !PRIVATE_FIELDS.includes(field)) : false;
+  if (data && touchesPublicContent) data.submissionStatus = 'pending';
 
   return true;
 }
@@ -250,6 +285,17 @@ export async function ensureSingleProfile(strapi: Core.Strapi, ctx: RequestConte
   return true;
 }
 
+/** Nomes de usuário de quem declara o coordenador como orientador. */
+async function adviseeUsernames(strapi: Core.Strapi, coordinatorProfileId: string): Promise<string[]> {
+  const advisees = (await strapi.documents('api::member.member').findMany({
+    filters: { advisor: { documentId: { $eq: coordinatorProfileId } } } as never,
+    fields: ['submittedByUsername'] as never,
+    limit: 500,
+  })) as Array<{ submittedByUsername?: string | null }>;
+
+  return advisees.map((member) => member.submittedByUsername).filter((name): name is string => Boolean(name));
+}
+
 /**
  * Escopo de leitura. Submissão pendente é dado pessoal de quem enviou, então:
  *
@@ -277,6 +323,10 @@ export async function restrictReads(strapi: Core.Strapi, ctx: RequestContext, ui
       if (profile) {
         if (uid === 'api::member.member') allowed.push({ advisor: { documentId: { $eq: profile.documentId } } });
         if (uid === 'api::project.project') allowed.push({ owner: { documentId: { $eq: profile.documentId } } });
+        if (uid === 'api::publication.publication') {
+          const names = await adviseeUsernames(strapi, profile.documentId);
+          if (names.length > 0) allowed.push({ submittedByUsername: { $in: names } });
+        }
       }
     }
   }
@@ -298,4 +348,16 @@ export async function stampSubmitter(
     documentId,
     data: { submittedBy: user.id, submittedByUsername: user.username } as never,
   });
+}
+
+/**
+ * Trilha de conhecimento: as etapas são definidas por quem coordena (Host ou
+ * Coordenador). Qualquer integrante lê; só eles escrevem.
+ */
+export async function ensureTrailEditor(strapi: Core.Strapi, ctx: RequestContext): Promise<boolean> {
+  const user = ctx.state.user;
+  if ((await isHost(strapi, user)) || (await isCoordinator(strapi, user))) return true;
+
+  ctx.forbidden('Only coordinators define the trail');
+  return false;
 }

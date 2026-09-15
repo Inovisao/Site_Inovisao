@@ -685,10 +685,15 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
     photo: Schema.Attribute.Media<'images'>;
     photoPosition: Schema.Attribute.String;
     projects: Schema.Attribute.Relation<'manyToMany', 'api::project.project'>;
+    publications: Schema.Attribute.Relation<
+      'manyToMany',
+      'api::publication.publication'
+    >;
     publishedAt: Schema.Attribute.DateTime;
     researchArea: Schema.Attribute.String;
     researchAreaEn: Schema.Attribute.String;
     reviewedAt: Schema.Attribute.DateTime;
+    reviewedByUsername: Schema.Attribute.String;
     reviewNote: Schema.Attribute.Text;
     role: Schema.Attribute.String;
     roleEn: Schema.Attribute.String;
@@ -706,6 +711,7 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
       'plugin::users-permissions.user'
     >;
     submittedByUsername: Schema.Attribute.String;
+    trailProgress: Schema.Attribute.JSON;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -760,6 +766,7 @@ export interface ApiProjectProject extends Struct.CollectionTypeSchema {
       Schema.Attribute.DefaultTo<0>;
     publishedAt: Schema.Attribute.DateTime;
     reviewedAt: Schema.Attribute.DateTime;
+    reviewedByUsername: Schema.Attribute.String;
     reviewNote: Schema.Attribute.Text;
     submissionStatus: Schema.Attribute.Enumeration<
       ['pending', 'approved', 'rejected']
@@ -779,6 +786,119 @@ export interface ApiProjectProject extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+  };
+}
+
+export interface ApiPublicationPublication extends Struct.CollectionTypeSchema {
+  collectionName: 'publications';
+  info: {
+    description: 'Publica\u00E7\u00F5es dos integrantes (artigos, trabalhos em eventos, teses). Passam pela auditoria como os projetos.';
+    displayName: 'Publication';
+    pluralName: 'publications';
+    singularName: 'publication';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    abstract: Schema.Attribute.Text;
+    abstractEn: Schema.Attribute.Text;
+    authors: Schema.Attribute.String;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    doi: Schema.Attribute.String;
+    kind: Schema.Attribute.Enumeration<
+      ['journal', 'conference', 'thesis', 'chapter', 'other']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'conference'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::publication.publication'
+    > &
+      Schema.Attribute.Private;
+    members: Schema.Attribute.Relation<'manyToMany', 'api::member.member'>;
+    publishedAt: Schema.Attribute.DateTime;
+    reviewedAt: Schema.Attribute.DateTime;
+    reviewedByUsername: Schema.Attribute.String;
+    reviewNote: Schema.Attribute.Text;
+    submissionStatus: Schema.Attribute.Enumeration<
+      ['pending', 'approved', 'rejected']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'pending'>;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    titleEn: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    url: Schema.Attribute.String;
+    venue: Schema.Attribute.String;
+    year: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 2100;
+          min: 1900;
+        },
+        number
+      >;
+  };
+}
+
+export interface ApiTrailStepTrailStep extends Struct.CollectionTypeSchema {
+  collectionName: 'trail_steps';
+  info: {
+    description: 'Etapas da trilha de conhecimento do laborat\u00F3rio. Definidas por Host e coordenadores; cada integrante marca o pr\u00F3prio progresso.';
+    displayName: 'Trail step';
+    pluralName: 'trail-steps';
+    singularName: 'trail-step';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    descriptionEn: Schema.Attribute.Text;
+    displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    kind: Schema.Attribute.Enumeration<
+      ['video', 'reading', 'course', 'practice', 'other']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'video'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-step.trail-step'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    stage: Schema.Attribute.Enumeration<
+      ['onboarding', 'fundamentals', 'research', 'advanced']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'onboarding'>;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    titleEn: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    url: Schema.Attribute.String;
   };
 }
 
@@ -1301,6 +1421,8 @@ declare module '@strapi/strapi' {
       'api::global.global': ApiGlobalGlobal;
       'api::member.member': ApiMemberMember;
       'api::project.project': ApiProjectProject;
+      'api::publication.publication': ApiPublicationPublication;
+      'api::trail-step.trail-step': ApiTrailStepTrailStep;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;

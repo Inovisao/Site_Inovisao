@@ -9,7 +9,17 @@ import {
 } from './utils/submission';
 
 // Conteúdos que o site consome e que a área de integrantes cadastra.
-const CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::event.event'] as const;
+const CONTENT_TYPES = [
+  'api::member.member',
+  'api::project.project',
+  'api::event.event',
+  'api::publication.publication',
+  // A trilha só é lida pelo site público? Não: é interna. Fica de fora do papel público abaixo.
+  'api::trail-step.trail-step',
+] as const;
+
+// O que o site público lê (a trilha de conhecimento é interna ao portal).
+const PUBLIC_CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::event.event', 'api::publication.publication'];
 
 // O site público só lê; quem está autenticado (integrante logado no painel) cadastra e edita.
 const PUBLIC_ACTIONS = ['find', 'findOne'] as const;
@@ -116,7 +126,7 @@ export default {
    * caixas na tela de Settings → Roles do admin.
    */
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
-    const publicActions = CONTENT_TYPES.flatMap((uid) => PUBLIC_ACTIONS.map((action) => `${uid}.${action}`));
+    const publicActions = PUBLIC_CONTENT_TYPES.flatMap((uid) => PUBLIC_ACTIONS.map((action) => `${uid}.${action}`));
     const authenticatedActions = [
       ...CONTENT_TYPES.flatMap((uid) => AUTHENTICATED_ACTIONS.map((action) => `${uid}.${action}`)),
       ...AUTHENTICATED_PLUGIN_ACTIONS,
