@@ -4,3 +4,6 @@
  * inteiro só por causa desta constante.
  */
 export const OPEN_LOGIN_EVENT = 'inovisao:open-login';
+
+/** Pedido para abrir a criação de conta. */
+export const OPEN_REGISTER_EVENT = 'inovisao:open-register';

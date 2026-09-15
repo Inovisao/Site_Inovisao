@@ -6,7 +6,8 @@ import type { Locale } from '../../i18n/config';
 import { getEquivalentPath } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
 import LoginModal from './LoginModal';
-import { OPEN_LOGIN_EVENT } from '../../lib/loginEvent';
+import RegisterModal from './RegisterModal';
+import { OPEN_LOGIN_EVENT, OPEN_REGISTER_EVENT } from '../../lib/loginEvent';
 
 interface NavigationProps {
   currentPath: string;
@@ -207,6 +208,7 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
   const [isOverHero, setIsOverHero] = useState(hasHero);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const panelId = useId();
   const shouldReduceMotion = useReducedMotion();
@@ -235,8 +237,13 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
   // o modal de login é da navegação, então ela escuta o pedido.
   useEffect(() => {
     const openLogin = () => setLoginOpen(true);
+    const openRegister = () => setRegisterOpen(true);
     window.addEventListener(OPEN_LOGIN_EVENT, openLogin);
-    return () => window.removeEventListener(OPEN_LOGIN_EVENT, openLogin);
+    window.addEventListener(OPEN_REGISTER_EVENT, openRegister);
+    return () => {
+      window.removeEventListener(OPEN_LOGIN_EVENT, openLogin);
+      window.removeEventListener(OPEN_REGISTER_EVENT, openRegister);
+    };
   }, []);
 
   // fecha o menu mobile ao trocar de rota (evita painel "preso" aberto após navegar).
@@ -392,7 +399,28 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
         <MoreMenu locale={locale} transparent={transparent} onOpenLogin={() => setLoginOpen(true)} />
       </nav>
     </header>
-    <AnimatePresence>{loginOpen && <LoginModal locale={locale} onClose={() => setLoginOpen(false)} />}</AnimatePresence>
+    <AnimatePresence>
+      {loginOpen && (
+        <LoginModal
+          locale={locale}
+          onClose={() => setLoginOpen(false)}
+          onRegister={() => {
+            setLoginOpen(false);
+            setRegisterOpen(true);
+          }}
+        />
+      )}
+      {registerOpen && (
+        <RegisterModal
+          locale={locale}
+          onClose={() => setRegisterOpen(false)}
+          onBackToLogin={() => {
+            setRegisterOpen(false);
+            setLoginOpen(true);
+          }}
+        />
+      )}
+    </AnimatePresence>
     </>
   );
 }
