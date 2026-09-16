@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { getNavItems, isActiveRoute } from '../../config/navigation';
 import { getMoreMenuItems } from '../../config/moreMenu';
 import type { Locale } from '../../i18n/config';
@@ -14,6 +14,9 @@ interface NavigationProps {
   // indica se a página atual possui a seção hero (por enquanto, só a Home).
   hasHero?: boolean;
   locale: Locale;
+  // Área de integrantes: a barra acompanha a rolagem (some ao descer, volta ao
+  // subir) sobre uma faixa fosca. Nas páginas públicas ela fica fixa e sólida.
+  portal?: boolean;
 }
 
 // usada apenas como estimativa inicial (SSR); o valor real vem de headerRef após montar.
@@ -204,9 +207,17 @@ function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
  * permanece sempre no estado sólido. Também controla o menu mobile, único
  * ponto da navegação com estado de abrir/fechar."
  */
-export default function Navigation({ currentPath, hasHero = false, locale }: NavigationProps) {
+export default function Navigation({ currentPath, hasHero = false, locale, portal = false }: NavigationProps) {
   const [isOverHero, setIsOverHero] = useState(hasHero);
   const [mobileOpen, setMobileOpen] = useState(false);
+  /*
+   * Deslocamento da barra, em px, preso à rolagem: rolar para baixo empurra a
+   * barra para cima na mesma medida (até a altura dela); rolar para cima a traz
+   * de volta na mesma medida. Uma mola suaviza e, quando a rolagem para no
+   * meio, encaixa no estado mais próximo (toda visível ou toda escondida).
+   */
+  const headerOffset = useMotionValue(0);
+  const headerY = useSpring(headerOffset, { stiffness: 260, damping: 32, mass: 0.6 });
   const [loginOpen, setLoginOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -232,6 +243,52 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [hasHero]);
+
+  useEffect(() => {
+    // Só o portal esconde a barra ao rolar; nas demais páginas ela não sai do lugar.
+    if (!portal || shouldReduceMotion) {
+      headerOffset.set(0);
+      return;
+    }
+
+    let lastY = window.scrollY;
+    let offset = 0;
+    let ticking = false;
+    let settleTimer = 0;
+
+    const update = () => {
+      const y = window.scrollY;
+      const height = headerRef.current?.offsetHeight ?? FALLBACK_HEADER_HEIGHT;
+      const delta = y - lastY;
+      lastY = y;
+
+      // Perto do topo a barra fica sempre no lugar; com o menu aberto, também.
+      if (y < 24 || mobileOpen) offset = 0;
+      else offset = Math.min(height, Math.max(0, offset + delta));
+
+      headerOffset.set(-offset);
+      ticking = false;
+
+      // Parou de rolar no meio do caminho: encaixa para o lado mais próximo.
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        offset = offset > height / 2 ? height : 0;
+        headerOffset.set(-offset);
+      }, 140);
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(settleTimer);
+    };
+  }, [headerOffset, mobileOpen, portal, shouldReduceMotion]);
 
   // A área de integrantes pede a entrada por aqui quando não há sessão salva:
   // o modal de login é da navegação, então ela escuta o pedido.
@@ -296,10 +353,27 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
 
   return (
     <>
-    <header
+    {/*
+      Faixa fosca fixa por trás da barra: com a barra no lugar, fica coberta;
+      quando a barra sobe, é o que sobra no topo — o conteúdo passa por baixo
+      desfocado, num gradiente que se dissolve. Não liga nem desliga: está
+      sempre lá, então nada pisca.
+    */}
+    {portal && !transparent && (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-white/80 via-white/35 to-transparent backdrop-blur-lg [mask-image:linear-gradient(to_bottom,black_20%,transparent)]"
+      />
+    )}
+    <motion.header
       ref={headerRef}
+      style={{ y: headerY }}
       className={`fixed inset-x-0 top-0 z-30 flex h-20 items-center px-6 transition-colors duration-300 ease-out md:px-10 ${
-        transparent ? 'bg-transparent' : 'border-b border-slate-900/10 bg-white/95 shadow-sm backdrop-blur-sm'
+        transparent
+          ? 'bg-transparent'
+          : portal
+            ? 'bg-gradient-to-b from-white/95 to-white/75 shadow-[0_1px_0_rgba(32,40,99,0.06),0_10px_30px_-18px_rgba(32,40,99,0.25)] backdrop-blur-md'
+            : 'border-b border-slate-900/10 bg-white/95 shadow-sm backdrop-blur-sm'
       }`}
     >
       <a
@@ -398,7 +472,7 @@ export default function Navigation({ currentPath, hasHero = false, locale }: Nav
             após o botão do menu hamburguer no mobile (que só mostra Home/People/Projects). */}
         <MoreMenu locale={locale} transparent={transparent} onOpenLogin={() => setLoginOpen(true)} />
       </nav>
-    </header>
+    </motion.header>
     <AnimatePresence>
       {loginOpen && (
         <LoginModal
