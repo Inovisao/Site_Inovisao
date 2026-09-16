@@ -132,7 +132,7 @@ html.language-transitioning #inovisao-language-transition {
   transform: translate3d(9px, 9px, 0) scale(0.76);
   background: #202863;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.035);
-  will-change: opacity, transform, filter;
+  will-change: opacity, transform;
   pointer-events: none;
 }
 

@@ -186,18 +186,46 @@ const asLinks = (value: unknown): MemberLink[] =>
       })
     : [];
 
-export async function strapiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${STRAPI_URL}${path}`, {
-    ...init,
-    headers: { Accept: 'application/json', ...(init?.headers ?? {}) },
-  });
+/*
+ * Cache curto das leituras públicas (por URL). A troca de idioma reaproveita a
+ * mesma resposta — só o mapeamento pt/en muda — e a navegação entre páginas
+ * não volta à rede a cada vez. Expira em 2 minutos; cadastros novos aparecem
+ * na próxima carga ou ao passar esse tempo.
+ */
+const READ_CACHE_TTL_MS = 2 * 60 * 1000;
+const readCache = new Map<string, { at: number; promise: Promise<unknown> }>();
 
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+/** Descarta o cache (o painel chama depois de salvar algo). */
+export function invalidateStrapiCache(): void {
+  readCache.clear();
+}
+
+export async function strapiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const cacheable = !init || !init.method || init.method === 'GET';
+  const cached = cacheable ? readCache.get(path) : undefined;
+  if (cached && Date.now() - cached.at < READ_CACHE_TTL_MS) return cached.promise as Promise<T>;
+
+  const request = (async () => {
+    const response = await fetch(`${STRAPI_URL}${path}`, {
+      ...init,
+      headers: { Accept: 'application/json', ...(init?.headers ?? {}) },
+    });
+
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+      throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+    }
+
+    return (await response.json()) as T;
+  })();
+
+  if (cacheable) {
+    readCache.set(path, { at: Date.now(), promise: request });
+    // Falha não fica em cache: a próxima tentativa volta à rede.
+    request.catch(() => readCache.delete(path));
   }
 
-  return (await response.json()) as T;
+  return request;
 }
 
 const memberProjectRefs = (entity: StrapiMemberEntity, locale: Locale): MemberProjectRef[] => {

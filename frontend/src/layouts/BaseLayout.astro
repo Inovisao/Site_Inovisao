@@ -66,7 +66,8 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
           grid.getAnimations({ subtree: true }).forEach((animation: Animation) => animation.cancel());
           grid.replaceChildren();
 
-          const cellSize = window.innerWidth < 640 ? 58 : 86;
+          // Telas largas usam célula maior: mesma textura com um terço a menos de camadas animadas.
+          const cellSize = window.innerWidth < 640 ? 58 : window.innerWidth > 1400 ? 104 : 86;
           const columns = Math.ceil(window.innerWidth / cellSize) + 1;
           const rows = Math.ceil(window.innerHeight / cellSize) + 1;
           const maxDistance = Math.max(1, columns + rows - 2);
@@ -117,15 +118,13 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
             const driftY = index % 3 === 0 ? -5 : 4;
 
             const keyframes: Keyframe[] = [
-              { opacity: 0, transform: 'translate3d(12px, 12px, 0) scale(0.72)', filter: 'blur(1.2px)', offset: 0 },
-              { opacity: 0.94, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0px)', offset: 0.28 },
-              {
-                opacity: 0.9,
-                transform: `translate3d(${driftX}px, ${driftY}px, 0) scale(0.97)`,
-                filter: 'blur(0.25px)',
-                offset: 0.58,
-              },
-              { opacity: 0, transform: 'translate3d(-13px, -13px, 0) scale(0.7)', filter: 'blur(1.2px)', offset: 1 },
+              // Só opacidade e transform: o compositor anima sem repintar, então a
+              // onda não trava mesmo enquanto a página nova hidrata as ilhas React.
+              // (O blur por pixel era o que engasgava, sobretudo no fim.)
+              { opacity: 0, transform: 'translate3d(12px, 12px, 0) scale(0.72)', offset: 0 },
+              { opacity: 0.94, transform: 'translate3d(0, 0, 0) scale(1)', offset: 0.28 },
+              { opacity: 0.9, transform: `translate3d(${driftX}px, ${driftY}px, 0) scale(0.97)`, offset: 0.58 },
+              { opacity: 0, transform: 'translate3d(-13px, -13px, 0) scale(0.7)', offset: 1 },
             ];
 
             const animation = pixel.animate(keyframes, {
@@ -186,11 +185,20 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
             document.documentElement.classList.remove('language-transitioning');
             const currentParts = getOverlayParts();
             if (currentParts) {
-              currentParts.grid.getAnimations({ subtree: true }).forEach((animation: Animation) => animation.cancel());
-              currentParts.grid.replaceChildren();
+              // Some primeiro; remover os ~300 pixels do DOM fica para um momento
+              // ocioso, para não disputar o fim da animação com a hidratação da página.
               currentParts.overlay.style.visibility = '';
               currentParts.overlay.style.opacity = '';
               currentParts.overlay.style.pointerEvents = '';
+              const cleanup = () => {
+                currentParts.grid.getAnimations({ subtree: true }).forEach((animation: Animation) => animation.cancel());
+                currentParts.grid.replaceChildren();
+              };
+              // Safari ainda não tem requestIdleCallback: cai no setTimeout.
+              const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+                .requestIdleCallback;
+              if (idle) idle(cleanup, { timeout: 1500 });
+              else window.setTimeout(cleanup, 300);
             }
             transitionRunning = false;
           }
@@ -203,13 +211,22 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <link rel="alternate" hreflang="en" href={enPath} />
     <link rel="alternate" hreflang="pt-BR" href={ptBrPath} />
     <link rel="alternate" hreflang="x-default" href={enPath} />
+    <!-- A versão no outro idioma já vem pré-carregada: a troca não espera a rede. -->
+    <link rel="prefetch" href={locale === 'en' ? ptBrPath : enPath} />
   </head>
   <!-- Fundo global sempre branco. A cor navy fica restrita ao hero (ver HeroSection.astro). -->
   <body class="bg-white text-slate-900">
     <div id="inovisao-language-transition" data-astro-transition-persist="language-transition-overlay" aria-hidden="true">
       <div data-language-transition-grid></div>
     </div>
-    <Navigation client:load currentPath={currentPath} hasHero={hasHero} locale={locale} />
+    <Navigation
+      client:load
+      transition:persist="navigation"
+      currentPath={currentPath}
+      hasHero={hasHero}
+      locale={locale}
+      portal={pageKey === 'dashboard'}
+    />
     <slot />
   </body>
 </html>

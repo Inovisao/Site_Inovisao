@@ -1,5 +1,5 @@
 import { authHeaders } from './auth';
-import { STRAPI_URL, StrapiError } from './strapi';
+import { invalidateStrapiCache, STRAPI_URL, StrapiError } from './strapi';
 import type {
   StrapiEventEntity,
   StrapiMemberEntity,
@@ -47,6 +47,9 @@ async function request<T>(path: string, jwt: string, init?: RequestInit): Promis
     const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
     throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
   }
+
+  // Escrita bem-sucedida: as leituras públicas em cache ficaram velhas.
+  if (init?.method && init.method !== 'GET') invalidateStrapiCache();
 
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

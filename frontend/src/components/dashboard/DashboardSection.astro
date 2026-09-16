@@ -65,7 +65,7 @@ const { content, peopleContent, projectsContent, locale } = Astro.props;
       <path d="M539 276 532 282 524 286 514 288 505 288 489 284 482 279 474 272 467 259 465 250 465 240 469 226 475 217 481 210 496 202 512 201 525 204 533 208 544 218 551 233 552 250 547 267 539 276Z" />
     </svg>
 
-    <div class="relative mx-auto flex max-w-[1432px] flex-col py-10 sm:py-12">
+    <div class="relative mx-auto flex max-w-[1800px] flex-col py-10 sm:py-12 xl:px-2">
       <h1 id="dashboard-title" class="text-3xl font-bold text-[#101d70] sm:text-4xl lg:text-[2.75rem]">
         {content.auth.heading}
       </h1>
@@ -75,6 +75,7 @@ const { content, peopleContent, projectsContent, locale } = Astro.props;
 
   <DashboardApp
     client:load
+    transition:persist="dashboard-app"
     content={content}
     peopleContent={peopleContent}
     projectsContent={projectsContent}

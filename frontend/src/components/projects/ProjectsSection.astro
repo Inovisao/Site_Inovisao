@@ -96,5 +96,5 @@ const { content, locale } = Astro.props;
     </div>
   </section>
 
-  <ProjectsDirectory client:load content={content} locale={locale} />
+  <ProjectsDirectory client:load transition:persist="projects-directory" content={content} locale={locale} />
 </main>
