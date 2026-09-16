@@ -12,6 +12,11 @@ import type { ReactNode } from 'react';
 // Superfície leve, para o pouco que precisa se destacar do fundo (formulários abertos, dossiê).
 export const SURFACE = 'rounded-2xl border border-[#202863]/10 bg-white/85 shadow-[0_6px_18px_rgba(32,40,99,0.05)] backdrop-blur-[2px]';
 
+// Card do painel: branco sólido, borda, sombra em duas camadas e um filete de
+// acento no topo que só aparece no hover — o card "acende" sem pular.
+export const CARD =
+  'relative overflow-hidden rounded-2xl border border-[#202863]/10 bg-white shadow-[0_1px_2px_rgba(32,40,99,0.04),0_10px_30px_-12px_rgba(32,40,99,0.12)] transition-shadow duration-300 hover:shadow-[0_1px_2px_rgba(32,40,99,0.04),0_18px_40px_-14px_rgba(32,40,99,0.18)] before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-[#2f6be6] before:to-[#202863] before:opacity-0 before:transition-opacity before:duration-300 hover:before:opacity-100';
+
 // Mantido para compatibilidade com os blocos que ainda usam caixa.
 export const CARD_CLASSES = SURFACE;
 
@@ -37,26 +42,41 @@ export const BUTTON_DANGER =
 export const ROW =
   `group/row -mx-3 flex flex-wrap items-center gap-3 rounded-xl px-3 py-3.5 transition-[background-color,transform] duration-300 ease-out hover:bg-white/70 motion-safe:hover:translate-x-0.5 ${HAIRLINE}`;
 
-// Card do painel: superfície branca sobre o fundo, com respiro interno.
-export const PANEL = `${SURFACE} p-6 sm:p-7`;
+// Card com respiro interno (compatibilidade com quem usa a constante direto).
+export const PANEL = `${CARD} p-6`;
 
-/** Bloco em card: entra por rolagem e recebe o cabeçalho padrão quando houver título. */
+/**
+ * Card de painel: cabeçalho próprio (ícone, título, contagem, ação) separado
+ * do corpo por um filete, corpo com respiro e rodapé opcional. Entra por
+ * rolagem com pequeno atraso em relação aos vizinhos.
+ */
 export function Panel({
   children,
   className = '',
+  bodyClassName = '',
   delay = 0,
   as = 'section',
+  footer,
   ...header
 }: {
   children: ReactNode;
   className?: string;
+  bodyClassName?: string;
   delay?: number;
   as?: 'div' | 'section';
+  footer?: ReactNode;
 } & Partial<SectionHeaderProps>) {
+  const hasHeader = Boolean(header.title && header.id);
+
   return (
-    <Reveal as={as} delay={delay} className={`${PANEL} ${className}`}>
-      {header.title && header.id && <SectionHeader {...(header as SectionHeaderProps)} />}
-      {children}
+    <Reveal as={as} delay={delay} className={`${CARD} flex flex-col ${className}`}>
+      {hasHeader && (
+        <div className="border-b border-[#202863]/8 px-6 py-4">
+          <SectionHeader compact {...(header as SectionHeaderProps)} />
+        </div>
+      )}
+      <div className={`flex-1 px-6 py-5 ${bodyClassName}`}>{children}</div>
+      {footer && <div className="border-t border-[#202863]/8 px-6 py-3 text-xs text-[#5a6a92]">{footer}</div>}
     </Reveal>
   );
 }
@@ -68,11 +88,41 @@ interface SectionHeaderProps {
   description?: string;
   badge?: ReactNode;
   action?: ReactNode;
+  // Ícone em chip, à esquerda do título (svg de traço, viewBox 24).
+  icon?: ReactNode;
+  // Versão para cabeçalho de card: menor, sem o filete lateral.
+  compact?: boolean;
 }
 
 /** Cabeçalho de seção: filete de acento que se desenha ao entrar na tela, título e ação. */
-export function SectionHeader({ id, eyebrow, title, description, badge, action }: SectionHeaderProps) {
+export function SectionHeader({ id, eyebrow, title, description, badge, action, icon, compact = false }: SectionHeaderProps) {
   const shouldReduceMotion = useReducedMotion();
+
+  if (compact) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {icon && (
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eaf0fb] text-[#2f6be6]" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8">
+                {icon}
+              </svg>
+            </span>
+          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id={id} className="text-[0.95rem] font-bold leading-tight text-[#101d70]">
+                {title}
+              </h2>
+              {badge}
+            </div>
+            {description && <p className="mt-0.5 text-xs leading-snug text-[#5a6a92]">{description}</p>}
+          </div>
+        </div>
+        {action}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">

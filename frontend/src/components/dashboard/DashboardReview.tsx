@@ -5,7 +5,7 @@ import type { SubmissionStatus } from '../../types/content';
 import type { Collection } from '../../lib/adminApi';
 import { updateEntry } from '../../lib/adminApi';
 import { EntityGlyph } from './dashboardIcons';
-import { Avatar, BreathingDot, CountPill, FOCUS_RING, PANEL, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
+import { Avatar, BreathingDot, CARD, CountPill, FOCUS_RING, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
 const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ['year', 31536000],
@@ -124,14 +124,24 @@ export default function DashboardReview({ content, items, jwt, locale, scopeHint
   };
 
   return (
-    <section id="dashboard-review" className="scroll-mt-28" aria-labelledby="dashboard-review-heading">
-      <div className={PANEL}>
-      <SectionHeader
-        id="dashboard-review-heading"
-        title={review.heading}
-        description={scopeHint ?? review.paragraph}
-        badge={<CountPill>{items.filter((item) => item.status === 'pending').length}</CountPill>}
-      />
+    <section id="dashboard-review" className="grid scroll-mt-28 grid-cols-12 gap-5" aria-labelledby="dashboard-review-heading">
+      <div className={`${CARD} col-span-12 xl:col-span-8`}>
+      <div className="border-b border-[#202863]/8 px-6 py-4">
+        <SectionHeader
+          compact
+          id="dashboard-review-heading"
+          title={review.heading}
+          description={scopeHint ?? review.paragraph}
+          icon={
+            <>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.5 5 6.5v5c0 4.2 3 7.5 7 9 4-1.5 7-4.8 7-9v-5z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="m9 12 2 2 4-4" />
+            </>
+          }
+          badge={<CountPill>{items.filter((item) => item.status === 'pending').length}</CountPill>}
+        />
+      </div>
+      <div className="px-6 pb-6">
 
       <div className="mt-4 flex flex-wrap gap-2 sm:gap-3" role="toolbar" aria-label={review.filterLabel}>
         {review.filters.map((filter) => {
@@ -324,10 +334,13 @@ export default function DashboardReview({ content, items, jwt, locale, scopeHint
       </div>
 
       </div>
+      </div>
 
-      <div className={`${PANEL} mt-6`}>
-      <h3 className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[#8894b4]">{review.history.heading}</h3>
-      <div className="relative mt-2 pl-2">
+      <div className={`${CARD} col-span-12 xl:col-span-4`}>
+      <div className="border-b border-[#202863]/8 px-6 py-4">
+        <h3 className="text-[0.95rem] font-bold leading-tight text-[#101d70]">{review.history.heading}</h3>
+      </div>
+      <div className="relative px-6 py-3 pl-8">
         {history.length > 0 && (
           <motion.span
             aria-hidden="true"

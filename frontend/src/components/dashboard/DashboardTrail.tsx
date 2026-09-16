@@ -4,7 +4,7 @@ import type { DashboardTranslations } from '../../i18n/translations';
 import type { TrailStage, TrailStep } from '../../types/content';
 import type { StrapiTrailStepEntity } from '../../lib/strapi';
 import ManagePanel, { type FieldDef } from './DashboardManage';
-import { FOCUS_RING, PANEL, SURFACE, SectionHeader } from './dashboardUi';
+import { CARD, FOCUS_RING, PANEL, SectionHeader } from './dashboardUi';
 
 /**
  * Trilha de conhecimento. As etapas são definidas por quem coordena (Host e
@@ -123,49 +123,55 @@ export default function DashboardTrail({
 
   return (
     <section id="dashboard-trail" className="scroll-mt-28" aria-labelledby="dashboard-trail-heading">
-      <div className={PANEL}>
-      <SectionHeader
-        id="dashboard-trail-heading"
-        title={trail.heading}
-        description={trail.paragraph}
-        action={
-          <p className="text-sm font-semibold tabular-nums text-[#2f6be6]">
-            {trail.progressLabel.replace('{done}', String(done)).replace('{total}', String(steps.length))}
-          </p>
-        }
-      />
+      <div className={`${CARD} grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center`}>
+        <div>
+          <SectionHeader id="dashboard-trail-heading" title={trail.heading} description={trail.paragraph} />
 
-      {/* Barra de progresso geral, animada como a dos projetos. */}
-      <div
-        className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#202863]/10"
-        role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={trail.heading}
-      >
-        <motion.div
-          className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
-          initial={false}
-          animate={{ width: `${percent}%` }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.6, ease: 'easeOut' }}
-        />
-      </div>
+          {/* Barra de progresso geral, animada como a dos projetos. */}
+          <div
+            className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#202863]/10"
+            role="progressbar"
+            aria-valuenow={percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={trail.heading}
+          >
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
+              initial={false}
+              animate={{ width: `${percent}%` }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.6, ease: 'easeOut' }}
+            />
+          </div>
+        </div>
 
+        {/* Três números da trilha: concluídas, restantes e percentual. */}
+        <dl className="grid grid-cols-3 gap-6 border-t border-[#202863]/8 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          {[
+            { value: done, label: trail.stats.done },
+            { value: steps.length - done, label: trail.stats.remaining },
+            { value: `${percent}%`, label: trail.stats.percent },
+          ].map((stat) => (
+            <div key={stat.label} className="text-center lg:min-w-[5.5rem] lg:text-left">
+              <dd className="text-3xl font-bold tabular-nums leading-none text-[#101d70]">{stat.value}</dd>
+              <dt className="mt-1.5 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#8894b4]">{stat.label}</dt>
+            </div>
+          ))}
+        </dl>
       </div>
 
       {steps.length === 0 ? (
         <p className={`${PANEL} mt-6 text-center text-sm text-slate-500`}>{trail.emptyState}</p>
       ) : (
         /* Uma linha do tempo por fase, apoiada no fundo: o trilho à esquerda se preenche conforme as etapas concluídas. */
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-5 grid gap-5 lg:grid-cols-2 2xl:grid-cols-4">
           {byStage.map((group, groupIndex) => {
             const groupDone = group.steps.filter((step) => completedSet.has(step.id)).length;
             const groupPercent = Math.round((groupDone / group.steps.length) * 100);
             return (
               <motion.section
                 key={group.stage}
-                className={`${SURFACE} p-6`}
+                className={`${CARD} p-6`}
                 aria-label={trail.stages[group.stage]}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}

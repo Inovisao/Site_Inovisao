@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { DashboardTranslations } from '../../i18n/translations';
 import type { PortalRoleType, PortalUser } from '../../lib/adminApi';
 import { listPortalUsers, updatePortalUser } from '../../lib/adminApi';
-import { CountPill, FOCUS_RING, PANEL, ROW, SectionHeader } from './dashboardUi';
+import { CARD, CountPill, FOCUS_RING, ROW, SectionHeader } from './dashboardUi';
 
 /**
  * Contas do portal, administradas pelo próprio site (só para o Host): é aqui
@@ -60,13 +60,25 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
   };
 
   return (
-    <section id="dashboard-users" className={`${PANEL} scroll-mt-28`} aria-labelledby="dashboard-users-heading">
-      <SectionHeader
-        id="dashboard-users-heading"
-        title={labels.heading}
-        description={labels.paragraph}
-        badge={<CountPill>{users.length}</CountPill>}
-      />
+    <section id="dashboard-users" className={`${CARD} scroll-mt-28`} aria-labelledby="dashboard-users-heading">
+      <div className="border-b border-[#202863]/8 px-6 py-4">
+        <SectionHeader
+          compact
+          id="dashboard-users-heading"
+          title={labels.heading}
+          description={labels.paragraph}
+          icon={
+            <>
+              <circle cx="8" cy="9" r="3" />
+              <circle cx="16" cy="9" r="3" />
+              <path strokeLinecap="round" d="M3.5 19a4.5 4.5 0 0 1 9 0" />
+              <path strokeLinecap="round" d="M11.5 19a4.5 4.5 0 0 1 9 0" />
+            </>
+          }
+          badge={<CountPill>{users.length}</CountPill>}
+        />
+      </div>
+      <div className="px-6 pb-4">
 
       {error && (
         <p className="mt-4 rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]" role="alert">
@@ -143,6 +155,7 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
             })}
           </ul>
         )}
+      </div>
       </div>
     </section>
   );

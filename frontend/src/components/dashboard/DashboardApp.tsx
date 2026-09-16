@@ -18,10 +18,11 @@ import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import DashboardTrail from './DashboardTrail';
+import { ProjectCover } from '../projects/ProjectsDirectory';
 import DemoDock from './DemoDock';
 import DashboardUsers from './DashboardUsers';
 import { DashboardGlyph, EntityGlyph, type DashboardEntityKind, type DashboardIcon } from './dashboardIcons';
-import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CountPill, FOCUS_RING, Panel, ProgressRing, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
+import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, CountPill, FOCUS_RING, Panel, ProgressRing, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
 interface DashboardAppProps {
   content: DashboardTranslations;
@@ -137,34 +138,35 @@ function SectionRail({
   );
 }
 
-function Metric({ icon, label, value, index }: { icon: DashboardIcon; label: string; value: number; index: number }) {
+function MetricCard({ icon, label, value, index }: { icon: DashboardIcon; label: string; value: number; index: number }) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <motion.div
-      className="relative px-5 py-5 first:pl-0 lg:py-2"
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+    <motion.article
+      className={`${CARD} col-span-6 p-5 xl:col-span-3`}
+      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0.12 : 0.45, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.08 + index * 0.07 }}
+      transition={{ duration: shouldReduceMotion ? 0.12 : 0.45, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : index * 0.06 }}
     >
-      <div className="flex items-center gap-2 text-[#5a6a92]">
-        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-[#2f6be6]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <DashboardGlyph icon={icon} />
-        </svg>
-        <p className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[#5a6a92]">{label}</p>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eaf0fb] text-[#2f6be6]" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <DashboardGlyph icon={icon} />
+          </svg>
+        </span>
       </div>
-      <p className="mt-2 text-[2.6rem] font-bold tabular-nums leading-none text-[#101d70]">
+      <p className="mt-4 text-[2.4rem] font-bold tabular-nums leading-none text-[#101d70]">
         <AnimatedCount value={value} />
       </p>
-      {/* Filete de acento: cresce da esquerda logo depois do número aparecer. */}
       <motion.span
         aria-hidden="true"
-        className="mt-3 block h-[3px] w-12 origin-left rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
+        className="mt-4 block h-[3px] w-10 origin-left rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
         initial={shouldReduceMotion ? false : { scaleX: 0 }}
         animate={{ scaleX: 1 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.4 + index * 0.07 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.35 + index * 0.06 }}
       />
-    </motion.div>
+    </motion.article>
   );
 }
 
@@ -722,8 +724,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   }
 
   return (
-    <section className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8">
-      <div className="mx-auto grid max-w-[1432px] gap-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
+    <section className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8 xl:px-10">
+      <div className="mx-auto grid max-w-[1800px] gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
         <SectionRail sections={sections} label={content.sectionsLabel} active={activeView} badges={railBadges} onSelect={setActiveView} />
 
         <div className="min-w-0">
@@ -886,8 +888,13 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               >
                 {activeView === 'dashboard-overview' && (
                   <>
-              <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-              <Panel id="dashboard-next-heading" title={content.nextSteps.heading} badge={<CountPill>{nextSteps.length}</CountPill>}>
+              <div className="grid grid-cols-12 gap-5">
+                <MetricCard icon="projects" label={content.metrics.projects} value={mappedProjects.length} index={0} />
+                <MetricCard icon="members" label={content.metrics.members} value={activeMembers.length} index={1} />
+                <MetricCard icon="formerMembers" label={content.metrics.formerMembers} value={formerMembers.length} index={2} />
+                <MetricCard icon="events" label={content.metrics.upcomingEvents} value={upcomingEvents.length} index={3} />
+
+              <Panel className="col-span-12 xl:col-span-7" delay={0.12} icon={<DashboardGlyph icon="projects" />} id="dashboard-next-heading" title={content.nextSteps.heading} badge={<CountPill>{nextSteps.length}</CountPill>}>
                 {nextSteps.length === 0 ? (
                   <p className="mt-5 text-sm text-[#5a6a92]">{content.nextSteps.allDone}</p>
                 ) : (
@@ -920,19 +927,52 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 )}
               </Panel>
 
-              <Panel id="dashboard-overview-heading" title={content.metrics.heading} delay={0.06}>
-                <div className="mt-2 grid grid-cols-2 gap-x-6 divide-x divide-[#202863]/10">
-                  <Metric icon="projects" label={content.metrics.projects} value={mappedProjects.length} index={0} />
-                  <Metric icon="members" label={content.metrics.members} value={activeMembers.length} index={1} />
-                  <Metric icon="formerMembers" label={content.metrics.formerMembers} value={formerMembers.length} index={2} />
-                  <Metric icon="events" label={content.metrics.upcomingEvents} value={upcomingEvents.length} index={3} />
-                </div>
-              </Panel>
-              </div>
+                <Panel
+                  as="section"
+                  className="col-span-12 min-w-0 xl:col-span-5"
+                  delay={0.16}
+                  icon={<DashboardGlyph icon="events" />}
+                  id="dashboard-agenda-heading"
+                  title={content.agenda.heading}
+                  badge={<CountPill>{upcomingEvents.length}</CountPill>}
+                >
+                  <div className="mt-5">
+                    {upcomingEvents.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-slate-500">{content.agenda.emptyState}</p>
+                    ) : (
+                      <ul>
+                        {upcomingEvents.map((event, index) => {
+                          const date = new Date(event.startsAt);
+                          return (
+                            <Reveal as="li" key={event.id} delay={index * 0.06} className={ROW}>
+                              <div className="flex w-12 shrink-0 flex-col items-center border-r border-[#202863]/10 pr-3 text-[#202863]">
+                                <span className="text-xl font-bold leading-none tabular-nums">
+                                  {new Intl.DateTimeFormat(locale, { day: '2-digit' }).format(date)}
+                                </span>
+                                <span className="mt-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#2f6be6]">
+                                  {new Intl.DateTimeFormat(locale, { month: 'short' }).format(date).replace('.', '')}
+                                </span>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-bold leading-snug text-[#101d70]">{event.title}</p>
+                                <p className="mt-1 text-xs font-medium text-[#8894b4]">
+                                  {new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)}
+                                  {event.place ? ` · ${event.place}` : ''}
+                                </p>
+                              </div>
+                            </Reveal>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </Panel>
 
               {canReview && (
                 <Panel
-                  className="mt-6"
+                  className="col-span-12 xl:col-span-7"
+                  delay={0.2}
+                  icon={<DashboardGlyph icon="members" />}
                   id="dashboard-team-heading"
                   title={isHost ? content.team.headingHost : content.team.headingCoordinator}
                   badge={<CountPill>{teamMembers.length}</CountPill>}
@@ -974,8 +1014,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 </Panel>
               )}
 
-              <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-                <Panel as="section" className="min-w-0" id="dashboard-activity-heading" title={content.activity.heading}>
+                <Panel as="section" className={`col-span-12 min-w-0 ${canReview ? 'xl:col-span-5' : 'xl:col-span-12'}`} delay={0.24} icon={<DashboardGlyph icon="projects" />} id="dashboard-activity-heading" title={content.activity.heading}>
                   <div className="relative mt-5 pl-2">
                     {/* Trilho vertical que se desenha de cima para baixo ao entrar na tela. */}
                     <motion.span
@@ -1022,138 +1061,111 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     )}
                   </div>
                 </Panel>
-
-                <Panel
-                  as="section"
-                  className="min-w-0"
-                  delay={0.06}
-                  id="dashboard-agenda-heading"
-                  title={content.agenda.heading}
-                  badge={<CountPill>{upcomingEvents.length}</CountPill>}
-                >
-                  <div className="mt-5">
-                    {upcomingEvents.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-slate-500">{content.agenda.emptyState}</p>
-                    ) : (
-                      <ul>
-                        {upcomingEvents.map((event, index) => {
-                          const date = new Date(event.startsAt);
-                          return (
-                            <Reveal as="li" key={event.id} delay={index * 0.06} className={ROW}>
-                              <div className="flex w-12 shrink-0 flex-col items-center border-r border-[#202863]/10 pr-3 text-[#202863]">
-                                <span className="text-xl font-bold leading-none tabular-nums">
-                                  {new Intl.DateTimeFormat(locale, { day: '2-digit' }).format(date)}
-                                </span>
-                                <span className="mt-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#2f6be6]">
-                                  {new Intl.DateTimeFormat(locale, { month: 'short' }).format(date).replace('.', '')}
-                                </span>
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold leading-snug text-[#101d70]">{event.title}</p>
-                                <p className="mt-1 text-xs font-medium text-[#8894b4]">
-                                  {new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)}
-                                  {event.place ? ` · ${event.place}` : ''}
-                                </p>
-                              </div>
-                            </Reveal>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                </Panel>
               </div>
+
                   </>
                 )}
 
                 {activeView === 'dashboard-projects' && (
-              <section id="dashboard-projects" className={`${SURFACE} scroll-mt-28 p-6 sm:p-7`} aria-labelledby="dashboard-projects-heading">
-                <SectionHeader
-                  id="dashboard-projects-heading"
-                  title={content.projects.heading}
-                  badge={<CountPill>{mappedProjects.length}</CountPill>}
-                  action={
-                    <a
-                      href={content.projects.viewAllHref}
-                      className={`group/link inline-flex items-center gap-1.5 rounded-sm text-sm font-bold text-[#202863] ${FOCUS_RING}`}
-                    >
-                      {content.projects.viewAllLabel}
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="h-4 w-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover/link:translate-x-1"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
+              <section id="dashboard-projects" className="scroll-mt-28" aria-labelledby="dashboard-projects-heading">
+                <div className={`${CARD} px-6 py-4`}>
+                  <SectionHeader
+                    compact
+                    id="dashboard-projects-heading"
+                    title={content.projects.heading}
+                    icon={<DashboardGlyph icon="projects" />}
+                    badge={<CountPill>{mappedProjects.length}</CountPill>}
+                    action={
+                      <a
+                        href={content.projects.viewAllHref}
+                        className={`group/link inline-flex items-center gap-1.5 rounded-sm text-sm font-bold text-[#202863] ${FOCUS_RING}`}
                       >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
-                      </svg>
-                    </a>
-                  }
-                />
+                        {content.projects.viewAllLabel}
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-4 w-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover/link:translate-x-1"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          aria-hidden="true"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
+                        </svg>
+                      </a>
+                    }
+                  />
+                </div>
 
                 {mappedProjects.length === 0 ? (
-                  <p className="mt-6 text-center text-slate-500">{content.projects.emptyState}</p>
+                  <p className={`${CARD} mt-5 p-8 text-center text-sm text-slate-500`}>{content.projects.emptyState}</p>
                 ) : (
-                  /* Lista apoiada no fundo: cada projeto é uma linha com o progresso desenhado embaixo do título. */
-                  <ul className="mt-4">
+                  /* Um card por projeto, com capa, categoria, andamento e equipe — ocupa a largura inteira em 2 a 4 colunas. */
+                  <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {mappedProjects.map((project, index) => (
-                      <Reveal as="li" key={project.id} delay={index * 0.05} className={ROW}>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <h3 className="text-[0.98rem] font-bold leading-snug text-[#101d70]">
-                              {project.submissionStatus === 'approved' ? (
-                                <a
-                                  href={`${content.projects.viewAllHref}?project=${encodeURIComponent(project.id)}`}
-                                  className={`rounded-sm hover:text-[#2f6be6] hover:underline ${FOCUS_RING}`}
-                                >
-                                  {project.title}
-                                </a>
-                              ) : (
-                                project.title
-                              )}
-                            </h3>
-                            <span className="rounded-full bg-[#eaf0fb] px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#202863]">
+                      <Reveal as="li" key={project.id} delay={index * 0.05} className={`${CARD} group/project flex flex-col`}>
+                        <div className="p-3 pb-0">
+                          <ProjectCover project={project} coverLabel={projectsContent.coverLabel} className="aspect-[16/9] w-full" />
+                        </div>
+                        <div className="flex flex-1 flex-col p-5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-[#eaf0fb] px-2.5 py-0.5 text-[0.66rem] font-bold uppercase tracking-wide text-[#202863]">
                               {projectsContent.filters.find((filter) => filter.id === project.category)?.label}
                             </span>
+                            <StatusBadge status={project.submissionStatus} label={content.review.statusLabels[project.submissionStatus]} />
                           </div>
-                          <div className="mt-2.5 flex items-center gap-3">
+                          <h3 className="mt-3 text-[1.02rem] font-bold leading-snug text-[#101d70]">
+                            {project.submissionStatus === 'approved' ? (
+                              <a
+                                href={`${content.projects.viewAllHref}?project=${encodeURIComponent(project.id)}`}
+                                className={`rounded-sm transition-colors hover:text-[#2f6be6] ${FOCUS_RING}`}
+                              >
+                                {project.title}
+                              </a>
+                            ) : (
+                              project.title
+                            )}
+                          </h3>
+                          {project.summary && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#40527a]">{project.summary}</p>}
+
+                          <div className="mt-auto pt-5">
+                            <div className="flex items-center justify-between text-xs font-semibold text-[#5a6a92]">
+                              <span>{content.projects.progressLabel.replace('{progress}', String(project.progress))}</span>
+                              <span className="tabular-nums text-[#2f6be6]">{project.progress}%</span>
+                            </div>
                             <div
-                              className="h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-[#202863]/10"
+                              className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#202863]/10"
                               role="progressbar"
                               aria-valuenow={project.progress}
                               aria-valuemin={0}
                               aria-valuemax={100}
-                              aria-label={content.projects.progressLabel.replace('{progress}', String(project.progress))}
                             >
                               <motion.div
                                 className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
                                 initial={{ width: shouldReduceMotion ? `${project.progress}%` : '0%' }}
                                 whileInView={{ width: `${project.progress}%` }}
-                                viewport={{ once: true, margin: '-60px' }}
+                                viewport={{ once: true, margin: '-40px' }}
                                 transition={{ duration: shouldReduceMotion ? 0 : 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
                               />
                             </div>
-                            <span className="text-xs font-semibold tabular-nums text-[#2f6be6]">{project.progress}%</span>
-                            {project.nextMilestone && (
-                              <span className="hidden truncate text-xs text-[#8894b4] sm:inline">
-                                {content.projects.deadlineLabel}: {project.nextMilestone}
-                              </span>
-                            )}
+                            <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#202863]/8 pt-4">
+                              <p className="min-w-0 truncate text-xs text-[#8894b4]">
+                                {project.nextMilestone ? `${content.projects.deadlineLabel}: ${project.nextMilestone}` : '—'}
+                              </p>
+                              <ul className="flex shrink-0 -space-x-2" aria-label={content.projects.teamLabel}>
+                                {project.team.map((member) => (
+                                  <li
+                                    key={member.id}
+                                    title={member.name}
+                                    className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-[#dfe9ff] text-[0.68rem] font-bold text-[#2f6be6] transition-transform duration-300 group-hover/project:-translate-y-0.5"
+                                  >
+                                    {getInitials(member.name)}
+                                    <span className="sr-only">{member.name}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
                           </div>
                         </div>
-                        <ul className="flex shrink-0 -space-x-2" aria-label={content.projects.teamLabel}>
-                          {project.team.map((member) => (
-                            <li
-                              key={member.id}
-                              title={member.name}
-                              className="grid h-8 w-8 place-items-center rounded-full border-2 border-[#f7f9fd] bg-[#dfe9ff] text-[0.7rem] font-bold text-[#2f6be6] transition-transform duration-300 group-hover/row:-translate-y-0.5"
-                            >
-                              {getInitials(member.name)}
-                              <span className="sr-only">{member.name}</span>
-                            </li>
-                          ))}
-                        </ul>
                       </Reveal>
                     ))}
                   </ul>
@@ -1175,14 +1187,19 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 )}
 
                 {activeView === 'dashboard-manage' && (
-              <section id="dashboard-manage" className={`${SURFACE} scroll-mt-28 p-6 sm:p-7`} aria-labelledby="dashboard-manage-heading">
-                <SectionHeader
-                  id="dashboard-manage-heading"
-                  title={content.manage.heading}
-                  description={isHost ? undefined : content.manage.onlyMineHint}
-                />
+              <section id="dashboard-manage" className={`${CARD} scroll-mt-28`} aria-labelledby="dashboard-manage-heading">
+                <div className="border-b border-[#202863]/8 px-6 py-4">
+                  <SectionHeader
+                    compact
+                    id="dashboard-manage-heading"
+                    title={content.manage.heading}
+                    description={isHost ? undefined : content.manage.onlyMineHint}
+                    icon={<DashboardGlyph icon="projects" />}
+                  />
+                </div>
+                <div className="px-6 pb-6">
                 {/* Abas: o indicador desliza entre elas com layoutId. */}
-                <div className="mt-5 flex flex-wrap gap-1 border-b border-[#202863]/10" role="tablist" aria-label={content.manage.heading}>
+                <div className="flex flex-wrap gap-1 border-b border-[#202863]/10" role="tablist" aria-label={content.manage.heading}>
                   {(
                     [
                       ['projects', content.manage.projects.heading, visibleProjects.length],
@@ -1315,6 +1332,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     onChanged={() => void load()}
                   />
                   )}
+                </div>
                 </div>
               </section>
                 )}

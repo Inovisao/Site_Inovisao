@@ -145,6 +145,7 @@ export interface DashboardTranslations {
     openLabel: string;
     emptyState: string;
     manageHint: string;
+    stats: { done: string; remaining: string; percent: string };
     stages: { onboarding: string; fundamentals: string; research: string; advanced: string };
     kinds: { video: string; reading: string; course: string; practice: string; other: string };
   };
@@ -624,6 +625,7 @@ export const translations: Record<Locale, Translations> = {
         openLabel: 'Open material',
         emptyState: 'No step defined yet.',
         manageHint: 'Steps are defined by coordinators and the Host.',
+        stats: { done: 'Completed', remaining: 'Remaining', percent: 'Progress' },
         stages: { onboarding: 'Onboarding', fundamentals: 'Fundamentals', research: 'Research', advanced: 'Advanced' },
         kinds: { video: 'Video', reading: 'Reading', course: 'Course', practice: 'Practice', other: 'Other' },
       },
@@ -1095,6 +1097,7 @@ export const translations: Record<Locale, Translations> = {
         openLabel: 'Abrir material',
         emptyState: 'Nenhuma etapa definida ainda.',
         manageHint: 'As etapas são definidas pelos coordenadores e pelo Host.',
+        stats: { done: 'Concluídas', remaining: 'Restantes', percent: 'Progresso' },
         stages: { onboarding: 'Boas-vindas', fundamentals: 'Fundamentos', research: 'Pesquisa', advanced: 'Avançado' },
         kinds: { video: 'Vídeo', reading: 'Leitura', course: 'Curso', practice: 'Prática', other: 'Outro' },
       },
