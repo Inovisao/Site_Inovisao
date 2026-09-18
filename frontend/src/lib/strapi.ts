@@ -45,9 +45,23 @@ interface StrapiMediaEntity {
   url?: string;
 }
 
+export interface MemberRevision {
+  status: 'pending' | 'rejected';
+  // Só os campos que mudaram em relação ao cadastro aprovado.
+  fields: Partial<StrapiMemberEntity> & { photo?: StrapiMediaEntity | null };
+  submittedAt: string;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  reviewedByUsername?: string | null;
+}
+
 interface StrapiMemberEntity {
   documentId: string;
   name: string;
+  sex?: 'male' | 'female' | 'undisclosed' | null;
+  researcherStage?: 'undergraduate' | 'masters' | 'doctorate' | 'postdoc' | null;
+  birthDateHidden?: boolean;
+  bioOptOut?: boolean;
   role?: string | null;
   roleEn?: string | null;
   category?: PeopleCategory | null;
@@ -69,6 +83,16 @@ interface StrapiMemberEntity {
   reviewNote?: string | null;
   reviewedAt?: string | null;
   submittedByUsername?: string | null;
+<<<<<<< Updated upstream
+=======
+  // Orientador declarado no cadastro: define a equipe de um coordenador.
+  advisor?: { documentId?: string; name?: string } | null;
+  // Etapas da trilha concluídas (documentIds), marcadas pela própria pessoa.
+  trailProgress?: unknown;
+  reviewedByUsername?: string | null;
+  // Edição de um cadastro já publicado, à espera de decisão (ver backend/src/utils/memberRevision.ts).
+  pendingChanges?: MemberRevision | null;
+>>>>>>> Stashed changes
   projects?: StrapiProjectEntity[] | null;
   ownedProjects?: StrapiProjectEntity[] | null;
   updatedAt?: string;
@@ -172,11 +196,13 @@ export const mapMember = (entity: StrapiMemberEntity, locale: Locale): Member =>
   const shared = {
     id: entity.documentId,
     submissionStatus: entity.submissionStatus ?? 'pending',
-    name: entity.name,
+    name: entity.researcherStage === 'postdoc' && entity.category === 'researchers'
+      ? `${entity.sex === 'female' ? 'Dra.' : 'Dr.'} ${entity.name.replace(/^(?:Dr\.?|Dra\.?)\s+/i, '')}`
+      : entity.name,
     image: mediaUrl(entity.photo),
     imagePosition: entity.photoPosition ?? undefined,
-    bio: pick(locale, entity.bio, entity.bioEn),
-    birthDate: entity.birthDate ?? null,
+    bio: entity.bioOptOut ? '' : pick(locale, entity.bio, entity.bioEn),
+    birthDate: entity.birthDateHidden ? null : entity.birthDate ?? null,
     links: asLinks(entity.links),
     projects: memberProjectRefs(entity, locale),
   };

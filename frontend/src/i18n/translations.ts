@@ -88,6 +88,15 @@ export interface DashboardTranslations {
   states: DataStateTranslations & { saving: string; saved: string };
   sectionsLabel: string;
   sections: Array<{ id: string; label: string }>;
+  candidate: {
+    heading: string;
+    paragraph: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    submitLabel: string;
+    success: string;
+    invalid: string;
+  };
   // Números reais, contados a partir do que está cadastrado.
   metrics: {
     heading: string;
@@ -104,6 +113,20 @@ export interface DashboardTranslations {
     viewAllLabel: string;
     viewAllHref: string;
     emptyState: string;
+  };
+  memberOverview: {
+    heading: string;
+    projectsLabel: string;
+    eventsLabel: string;
+    trailLabel: string;
+    noProjects: string;
+    noEvents: string;
+    futureCalendar: string;
+  };
+  locked: {
+    label: string;
+    title: string;
+    paragraph: string;
   };
   // Atividades derivadas da data de atualização de cada registro no Strapi.
   activity: {
@@ -128,14 +151,61 @@ export interface DashboardTranslations {
     notePlaceholder: string;
     submittedByLabel: string;
     statusLabels: { pending: string; approved: string; rejected: string };
+<<<<<<< Updated upstream
     kinds: { member: string; project: string };
+=======
+    kinds: { member: string; project: string; publication: string };
+    // Dossiê: tudo o que o auditor precisa ver antes de decidir sobre alguém.
+    dossier: {
+      openLabel: string;
+      closeLabel: string;
+      profileHeading: string;
+      trailHeading: string;
+      publicationsHeading: string;
+      projectsHeading: string;
+      linksHeading: string;
+      emptyState: string;
+      noAdvisor: string;
+    };
+    // Revisão de um cadastro já publicado: o auditor compara antes e depois.
+    revision: {
+      kindLabel: string;
+      beforeLabel: string;
+      afterLabel: string;
+      changedLabel: string;
+      approveLabel: string;
+      rejectLabel: string;
+    };
+    // Histórico: decisões já tomadas, com quem decidiu e quando.
+    history: {
+      heading: string;
+      emptyState: string;
+      decidedLabel: string;
+    };
+>>>>>>> Stashed changes
   };
   // Tela de quem ainda não teve o cadastro aprovado.
   profile: {
     heading: string;
+    singleSectionLabel: string;
+    startLabel: string;
+    submitLabel: string;
     statusHeadings: { none: string; pending: string; rejected: string };
     statusParagraphs: { none: string; pending: string; rejected: string };
     reviewNoteLabel: string;
+  };
+  // Aba Perfil: o cadastro aprovado como o site mostra, com edição sujeita a revisão.
+  memberProfile: {
+    heading: string;
+    paragraph: string;
+    editLabel: string;
+    editHeading: string;
+    submitEditLabel: string;
+    emptyState: string;
+    revisionPending: { heading: string; paragraph: string };
+    revisionRejected: { heading: string; paragraph: string };
+    changedFieldsLabel: string;
+    sentAtLabel: string;
   };
   // Contas do portal (só Host).
   users: {
@@ -149,6 +219,15 @@ export interface DashboardTranslations {
     emptyState: string;
     selfLabel: string;
   };
+<<<<<<< Updated upstream
+=======
+  // Dock de demonstração (só no servidor de desenvolvimento): troca de persona.
+  demo: {
+    label: string;
+    personas: { member: string; coordinator: string; host: string };
+    memberStages: { pending: string; trail: string; complete: string };
+  };
+>>>>>>> Stashed changes
   // Formulários de cadastro: um por coleção.
   manage: {
     heading: string;
@@ -325,10 +404,17 @@ export const translations: Record<Locale, Translations> = {
       cta: {
         heading: 'Want to research with us?',
         paragraph: 'Inovisão is always open to students, researchers, and partners interested in computer vision.',
+<<<<<<< Updated upstream
         primaryLabel: 'Meet the team',
         primaryHref: '/people',
         secondaryLabel: 'See the projects',
         secondaryHref: '/projects',
+=======
+        primaryLabel: 'Apply now',
+        primaryHref: '/dashboard?candidate=1',
+        secondaryLabel: 'Meet the team',
+        secondaryHref: '/people',
+>>>>>>> Stashed changes
       },
     },
     people: {
@@ -345,6 +431,11 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordinator' },
         { id: 'researchers', label: 'Researchers' },
         { id: 'volunteers', label: 'Volunteers' },
+<<<<<<< Updated upstream
+=======
+        { id: 'collaborators', label: 'Collaborators' },
+        { id: 'formerMembers', label: 'Former Members' },
+>>>>>>> Stashed changes
       ],
       resultsLabel: '{count} members are displayed.',
       emptyState: 'There are no members in this category at the moment.',
@@ -352,8 +443,13 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Want to be part of Inovisão?',
         paragraph: 'We are always looking for people passionate about research and technology.',
+<<<<<<< Updated upstream
         linkLabel: 'Learn more',
         href: '/projects',
+=======
+        linkLabel: 'Apply',
+        href: '/dashboard?candidate=1',
+>>>>>>> Stashed changes
       },
       formerMembersHeading: 'Former Members',
       states: {
@@ -394,8 +490,13 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Want to collaborate on an Inovisão project?',
         paragraph: 'We are always open to new ideas, partnerships, and research initiatives.',
+<<<<<<< Updated upstream
         linkLabel: 'Learn more',
         href: '/people',
+=======
+        linkLabel: 'Apply',
+        href: '/dashboard?candidate=1',
+>>>>>>> Stashed changes
       },
       states: {
         loading: 'Loading projects…',
@@ -445,14 +546,29 @@ export const translations: Record<Locale, Translations> = {
       },
       sectionsLabel: 'Dashboard sections',
       sections: [
+        { id: 'dashboard-profile', label: 'Profile' },
         { id: 'dashboard-overview', label: 'Overview' },
         { id: 'dashboard-projects', label: 'Projects' },
+<<<<<<< Updated upstream
+=======
+        { id: 'dashboard-trail', label: 'Knowledge Trail' },
+>>>>>>> Stashed changes
         { id: 'dashboard-manage', label: 'Registrations' },
         { id: 'dashboard-review', label: 'Review' },
         { id: 'dashboard-users', label: 'Accounts' },
         { id: 'dashboard-activity', label: 'Activity' },
         { id: 'dashboard-agenda', label: 'Agenda' },
       ],
+      candidate: {
+        heading: 'Candidate area',
+        paragraph:
+          'There are no open applications for new candidates at the moment. Leave your e-mail and we will let you know when new opportunities open.',
+        emailLabel: 'E-mail',
+        emailPlaceholder: 'you@example.com',
+        submitLabel: 'Notify me',
+        success: 'E-mail registered. We will let you know when new applications open.',
+        invalid: 'Enter a valid e-mail address.',
+      },
       metrics: {
         heading: 'Overview',
         projects: 'Registered projects',
@@ -469,12 +585,43 @@ export const translations: Record<Locale, Translations> = {
         viewAllHref: '/projects',
         emptyState: 'No project registered yet.',
       },
+      memberOverview: {
+        heading: 'Your overview',
+        projectsLabel: 'Your projects',
+        eventsLabel: 'Your upcoming events',
+        trailLabel: 'Trail progress',
+        noProjects: 'No project linked to you yet.',
+        noEvents: 'No personal upcoming event yet.',
+        futureCalendar: 'This space is prepared for the future personal and group calendar.',
+      },
+      locked: {
+        label: 'Locked until the trail is complete',
+        title: 'Complete the trail to unlock this area',
+        paragraph: 'The knowledge trail is the required entry path. Once every step is completed, Overview and Projects open normally.',
+      },
       activity: {
         heading: 'Recent activity',
         emptyState: 'Nothing registered yet.',
         createdLabel: 'created',
         updatedLabel: 'updated',
+<<<<<<< Updated upstream
         kinds: { project: 'Project', member: 'Member', event: 'Event' },
+=======
+        kinds: { project: 'Project', member: 'Member', event: 'Event', publication: 'Publication' },
+      },
+      trail: {
+        heading: 'Knowledge Trail',
+        paragraph: 'The path the laboratory suggests for every member. Mark each step as you complete it.',
+        progressLabel: '{done} of {total} steps',
+        completeLabel: 'Mark as done',
+        undoLabel: 'Undo',
+        openLabel: 'Open material',
+        emptyState: 'No step defined yet.',
+        manageHint: 'Steps are defined by coordinators and the Host.',
+        stats: { done: 'Completed', remaining: 'Remaining', percent: 'Progress' },
+        stages: { onboarding: 'Onboarding', fundamentals: 'Fundamentals', research: 'Research', advanced: 'Advanced' },
+        kinds: { video: 'Video', reading: 'Reading', course: 'Course', practice: 'Practice', other: 'Other' },
+>>>>>>> Stashed changes
       },
       agenda: {
         heading: 'Upcoming',
@@ -498,10 +645,41 @@ export const translations: Record<Locale, Translations> = {
         notePlaceholder: 'Optional: explain the decision to whoever submitted it.',
         submittedByLabel: 'Submitted by {name}',
         statusLabels: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
+<<<<<<< Updated upstream
         kinds: { member: 'Person', project: 'Project' },
+=======
+        kinds: { member: 'Person', project: 'Project', publication: 'Publication' },
+        dossier: {
+          openLabel: 'View dossier',
+          closeLabel: 'Close dossier',
+          profileHeading: 'Profile',
+          trailHeading: 'Knowledge Trail',
+          publicationsHeading: 'Publications',
+          projectsHeading: 'Projects',
+          linksHeading: 'Links',
+          emptyState: 'Nothing registered.',
+          noAdvisor: 'No advisor declared',
+        },
+        revision: {
+          kindLabel: 'Profile edit',
+          beforeLabel: 'Before (published)',
+          afterLabel: 'After (requested)',
+          changedLabel: 'Changed fields',
+          approveLabel: 'Approve edit',
+          rejectLabel: 'Decline edit',
+        },
+        history: {
+          heading: 'Decision history',
+          emptyState: 'No decision recorded yet.',
+          decidedLabel: '{name} decided {time}',
+        },
+>>>>>>> Stashed changes
       },
       profile: {
         heading: 'My registration',
+        singleSectionLabel: 'Registration',
+        startLabel: 'Register',
+        submitLabel: 'Submit registration',
         statusHeadings: {
           none: 'Start your registration',
           pending: 'Registration under review',
@@ -514,6 +692,24 @@ export const translations: Record<Locale, Translations> = {
         },
         reviewNoteLabel: 'Reviewer note',
       },
+      memberProfile: {
+        heading: 'My profile',
+        paragraph: 'This is how your approved registration appears on the public Members page.',
+        editLabel: 'Edit profile',
+        editHeading: 'Edit profile',
+        submitEditLabel: 'Submit edit for review',
+        emptyState: 'No approved registration linked to this account yet.',
+        revisionPending: {
+          heading: 'Edit sent for review',
+          paragraph: 'Your published profile stays as it is until the coordinator approves the changes.',
+        },
+        revisionRejected: {
+          heading: 'Edit declined',
+          paragraph: 'The published profile was kept. Adjust the changes and send them again.',
+        },
+        changedFieldsLabel: 'Changed fields',
+        sentAtLabel: 'Sent {time}',
+      },
       users: {
         heading: 'Portal accounts',
         paragraph: 'Decide who gets in and what each person can do.',
@@ -525,6 +721,18 @@ export const translations: Record<Locale, Translations> = {
         emptyState: 'No account registered yet.',
         selfLabel: 'You',
       },
+<<<<<<< Updated upstream
+=======
+      demo: {
+        label: 'Demo',
+        personas: { member: 'Member', coordinator: 'Coordinator', host: 'Host' },
+        memberStages: {
+          pending: 'Pre-registration Member',
+          trail: 'Post-registration Member',
+          complete: 'Complete Member',
+        },
+      },
+>>>>>>> Stashed changes
       manage: {
         heading: 'Registrations',
         saveLabel: 'Save',
@@ -666,10 +874,17 @@ export const translations: Record<Locale, Translations> = {
       cta: {
         heading: 'Quer pesquisar com a gente?',
         paragraph: 'O Inovisão está sempre aberto a estudantes, pesquisadores e parceiros interessados em visão computacional.',
+<<<<<<< Updated upstream
         primaryLabel: 'Conheça a equipe',
         primaryHref: '/pt-br/integrantes',
         secondaryLabel: 'Veja os projetos',
         secondaryHref: '/pt-br/projetos',
+=======
+        primaryLabel: 'Candidatar-se',
+        primaryHref: '/pt-br/painel?candidate=1',
+        secondaryLabel: 'Conheça a equipe',
+        secondaryHref: '/pt-br/integrantes',
+>>>>>>> Stashed changes
       },
     },
     people: {
@@ -686,6 +901,11 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordenador' },
         { id: 'researchers', label: 'Pesquisadores' },
         { id: 'volunteers', label: 'Voluntários' },
+<<<<<<< Updated upstream
+=======
+        { id: 'collaborators', label: 'Colaboradores' },
+        { id: 'formerMembers', label: 'Membros Anteriores' },
+>>>>>>> Stashed changes
       ],
       resultsLabel: '{count} integrantes exibidos.',
       emptyState: 'Não há integrantes nesta categoria no momento.',
@@ -693,8 +913,13 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Quer fazer parte do Inovisão?',
         paragraph: 'Estamos sempre em busca de pessoas apaixonadas por pesquisa e tecnologia.',
+<<<<<<< Updated upstream
         linkLabel: 'Saiba mais',
         href: '/pt-br/projetos',
+=======
+        linkLabel: 'Candidatar-se',
+        href: '/pt-br/painel?candidate=1',
+>>>>>>> Stashed changes
       },
       formerMembersHeading: 'Membros Anteriores',
       states: {
@@ -735,8 +960,13 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Quer colaborar com um projeto do Inovisão?',
         paragraph: 'Estamos sempre abertos a novas ideias, parcerias e iniciativas de pesquisa.',
+<<<<<<< Updated upstream
         linkLabel: 'Saiba mais',
         href: '/pt-br/integrantes',
+=======
+        linkLabel: 'Candidatar-se',
+        href: '/pt-br/painel?candidate=1',
+>>>>>>> Stashed changes
       },
       states: {
         loading: 'Carregando projetos…',
@@ -786,16 +1016,31 @@ export const translations: Record<Locale, Translations> = {
       },
       sectionsLabel: 'Seções do painel',
       sections: [
-        { id: 'dashboard-overview', label: 'Visão geral' },
+        { id: 'dashboard-profile', label: 'Perfil' },
+        { id: 'dashboard-overview', label: 'Visão Geral' },
         { id: 'dashboard-projects', label: 'Projetos' },
+<<<<<<< Updated upstream
+=======
+        { id: 'dashboard-trail', label: 'Trilha de Conhecimento' },
+>>>>>>> Stashed changes
         { id: 'dashboard-manage', label: 'Cadastros' },
         { id: 'dashboard-review', label: 'Auditoria' },
         { id: 'dashboard-users', label: 'Contas' },
         { id: 'dashboard-activity', label: 'Atividades' },
         { id: 'dashboard-agenda', label: 'Agenda' },
       ],
+      candidate: {
+        heading: 'Área de candidato',
+        paragraph:
+          'No momento não há inscrições abertas para novos candidatos. Deixe seu e-mail e avisaremos quando novas oportunidades abrirem.',
+        emailLabel: 'E-mail',
+        emailPlaceholder: 'voce@exemplo.com',
+        submitLabel: 'Quero ser avisado',
+        success: 'E-mail registrado! Avisaremos quando novas inscrições abrirem.',
+        invalid: 'Informe um e-mail válido.',
+      },
       metrics: {
-        heading: 'Visão geral',
+        heading: 'Visão Geral',
         projects: 'Projetos cadastrados',
         members: 'Integrantes ativos',
         formerMembers: 'Ex-integrantes',
@@ -810,12 +1055,43 @@ export const translations: Record<Locale, Translations> = {
         viewAllHref: '/pt-br/projetos',
         emptyState: 'Nenhum projeto cadastrado ainda.',
       },
+      memberOverview: {
+        heading: 'Sua visão geral',
+        projectsLabel: 'Seus projetos',
+        eventsLabel: 'Seus próximos compromissos',
+        trailLabel: 'Progresso na trilha',
+        noProjects: 'Nenhum projeto vinculado a você ainda.',
+        noEvents: 'Nenhum compromisso pessoal próximo ainda.',
+        futureCalendar: 'Este espaço está preparado para o futuro calendário pessoal e do grupo.',
+      },
+      locked: {
+        label: 'Bloqueado até concluir a trilha',
+        title: 'Conclua a trilha para liberar esta área',
+        paragraph: 'A Trilha de Conhecimento é a entrada obrigatória. Quando todas as etapas forem concluídas, Visão Geral e Projetos abrem normalmente.',
+      },
       activity: {
         heading: 'Atividades recentes',
         emptyState: 'Nada cadastrado ainda.',
         createdLabel: 'cadastrou',
         updatedLabel: 'atualizou',
+<<<<<<< Updated upstream
         kinds: { project: 'Projeto', member: 'Integrante', event: 'Compromisso' },
+=======
+        kinds: { project: 'Projeto', member: 'Integrante', event: 'Compromisso', publication: 'Publicação' },
+      },
+      trail: {
+        heading: 'Trilha de Conhecimento',
+        paragraph: 'O caminho que o laboratório sugere para cada integrante. Marque cada etapa conforme concluir.',
+        progressLabel: '{done} de {total} etapas',
+        completeLabel: 'Marcar como concluída',
+        undoLabel: 'Desfazer',
+        openLabel: 'Abrir material',
+        emptyState: 'Nenhuma etapa definida ainda.',
+        manageHint: 'As etapas são definidas pelos coordenadores e pelo Host.',
+        stats: { done: 'Concluídas', remaining: 'Restantes', percent: 'Progresso' },
+        stages: { onboarding: 'Boas-vindas', fundamentals: 'Fundamentos', research: 'Pesquisa', advanced: 'Avançado' },
+        kinds: { video: 'Vídeo', reading: 'Leitura', course: 'Curso', practice: 'Prática', other: 'Outro' },
+>>>>>>> Stashed changes
       },
       agenda: {
         heading: 'Próximos compromissos',
@@ -839,10 +1115,41 @@ export const translations: Record<Locale, Translations> = {
         notePlaceholder: 'Opcional: explique a decisão para quem enviou.',
         submittedByLabel: 'Enviado por {name}',
         statusLabels: { pending: 'Pendente', approved: 'Aprovado', rejected: 'Recusado' },
+<<<<<<< Updated upstream
         kinds: { member: 'Pessoa', project: 'Projeto' },
+=======
+        kinds: { member: 'Pessoa', project: 'Projeto', publication: 'Publicação' },
+        dossier: {
+          openLabel: 'Ver dossiê',
+          closeLabel: 'Fechar dossiê',
+          profileHeading: 'Perfil',
+          trailHeading: 'Trilha de Conhecimento',
+          publicationsHeading: 'Publicações',
+          projectsHeading: 'Projetos',
+          linksHeading: 'Links',
+          emptyState: 'Nada cadastrado.',
+          noAdvisor: 'Sem orientador declarado',
+        },
+        revision: {
+          kindLabel: 'Edição de perfil',
+          beforeLabel: 'Antes (publicado)',
+          afterLabel: 'Depois (solicitado)',
+          changedLabel: 'Campos alterados',
+          approveLabel: 'Aprovar edição',
+          rejectLabel: 'Recusar edição',
+        },
+        history: {
+          heading: 'Histórico de decisões',
+          emptyState: 'Nenhuma decisão registrada ainda.',
+          decidedLabel: '{name} decidiu {time}',
+        },
+>>>>>>> Stashed changes
       },
       profile: {
         heading: 'Meu cadastro',
+        singleSectionLabel: 'Cadastro',
+        startLabel: 'Cadastrar-se',
+        submitLabel: 'Enviar cadastro',
         statusHeadings: {
           none: 'Comece seu cadastro',
           pending: 'Cadastro em análise',
@@ -855,6 +1162,24 @@ export const translations: Record<Locale, Translations> = {
         },
         reviewNoteLabel: 'Parecer da auditoria',
       },
+      memberProfile: {
+        heading: 'Meu perfil',
+        paragraph: 'É assim que seu cadastro aprovado aparece na página pública de Integrantes.',
+        editLabel: 'Editar perfil',
+        editHeading: 'Editar perfil',
+        submitEditLabel: 'Enviar edição para análise',
+        emptyState: 'Nenhum cadastro aprovado está ligado a esta conta ainda.',
+        revisionPending: {
+          heading: 'Edição enviada para análise',
+          paragraph: 'Seu perfil publicado continua como está até o coordenador aprovar as alterações.',
+        },
+        revisionRejected: {
+          heading: 'Edição recusada',
+          paragraph: 'O perfil publicado foi mantido. Ajuste as alterações e envie de novo.',
+        },
+        changedFieldsLabel: 'Campos alterados',
+        sentAtLabel: 'Enviada {time}',
+      },
       users: {
         heading: 'Contas do portal',
         paragraph: 'Decida quem entra e o que cada pessoa pode fazer.',
@@ -866,6 +1191,18 @@ export const translations: Record<Locale, Translations> = {
         emptyState: 'Nenhuma conta cadastrada ainda.',
         selfLabel: 'Você',
       },
+<<<<<<< Updated upstream
+=======
+      demo: {
+        label: 'Demonstração',
+        personas: { member: 'Integrante', coordinator: 'Coordenador', host: 'Host' },
+        memberStages: {
+          pending: 'Integrante Pré-Cadastro',
+          trail: 'Integrante Pós-Cadastro',
+          complete: 'Integrante Completo',
+        },
+      },
+>>>>>>> Stashed changes
       manage: {
         heading: 'Cadastros',
         saveLabel: 'Salvar',
