@@ -108,6 +108,8 @@ export interface SessionInfo {
   // Situação do cadastro da própria pessoa; "approved" libera o painel completo.
   profileStatus: 'none' | 'pending' | 'approved' | 'rejected';
   profileId: string | null;
+  roleType?: PortalRoleType;
+  roleName?: string;
 }
 
 export interface PortalUser {

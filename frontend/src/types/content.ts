@@ -5,11 +5,11 @@
 // Situação da submissão: só "approved" aparece no site público.
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected';
 
-export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers';
+export type PeopleCategory = 'coordinator' | 'researchers' | 'volunteers' | 'collaborators';
 
 export type ProjectCategory = 'computerVision' | 'pibicArticles' | 'appliedResearch' | 'extension';
 
-export type MemberLinkKind = 'github' | 'linkedin' | 'instagram' | 'lattes' | 'website' | 'other';
+export type MemberLinkKind = 'github' | 'linkedin' | 'instagram' | 'lattes' | 'orcid' | 'youtube' | 'website' | 'other';
 
 export interface MemberLink {
   kind: MemberLinkKind;

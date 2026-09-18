@@ -2,6 +2,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import type { DashboardFormTranslations, DashboardTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
+import MemberProfileForm from './MemberProfileForm';
 import type { Collection } from '../../lib/adminApi';
 import { createEntry, deleteEntry, updateEntry, uploadImage } from '../../lib/adminApi';
 import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from '../../lib/strapi';
@@ -92,6 +94,7 @@ interface EntityRow {
 }
 
 interface ManagePanelProps {
+  locale?: Locale;
   collection: Collection;
   labels: DashboardTranslations['manage'];
   formLabels: DashboardFormTranslations;
@@ -104,6 +107,14 @@ interface ManagePanelProps {
   onChanged: () => void;
   // Falso quando a pessoa já tem o registro que podia criar (o próprio perfil).
   canCreate?: boolean;
+<<<<<<< Updated upstream
+=======
+  // Aviso exibido acima da lista (ex.: "você vê apenas o que enviou").
+  scopeHint?: string;
+  // Sem caixa nem título próprio: usado dentro das abas de Cadastros.
+  bare?: boolean;
+  submitLabel?: string;
+>>>>>>> Stashed changes
 }
 
 function initialValues(fields: FieldDef[], entity?: Record<string, unknown>): FormValues {
@@ -331,6 +342,7 @@ function Field({
 }
 
 export default function ManagePanel({
+  locale = 'en',
   collection,
   labels,
   formLabels,
@@ -341,6 +353,12 @@ export default function ManagePanel({
   jwt,
   onChanged,
   canCreate = true,
+<<<<<<< Updated upstream
+=======
+  scopeHint,
+  bare = false,
+  submitLabel,
+>>>>>>> Stashed changes
 }: ManagePanelProps) {
   // null = formulário fechado; '' = criando; documentId = editando aquele registro.
   const [editing, setEditing] = useState<string | null>(null);
@@ -453,7 +471,13 @@ export default function ManagePanel({
       )}
 
       <AnimatePresence initial={false}>
-        {editing !== null && (
+        {editing !== null && collection === 'members' && (
+          <motion.div key={`member-${editing}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <MemberProfileForm locale={locale} entity={editing ? entityById.get(editing) : undefined} fields={fields} jwt={jwt} labels={labels} savingLabel={stateLabels.saving} submitLabel={submitLabel}
+              onSaved={() => { closeForm(); onChanged(); }} onCancel={closeForm} />
+          </motion.div>
+        )}
+        {editing !== null && collection !== 'members' && (
           <motion.form
             onSubmit={handleSubmit}
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -494,12 +518,23 @@ export default function ManagePanel({
             )}
 
             <div className="mt-5 flex flex-wrap gap-3">
+<<<<<<< Updated upstream
               <button
                 type="submit"
                 disabled={busy}
                 className={`min-h-10 rounded-full bg-[#202863] px-6 py-2 text-sm font-semibold text-white transition duration-200 ease-out hover:bg-[#2f6be6] disabled:opacity-60 ${FOCUS_RING}`}
               >
                 {busy ? stateLabels.saving : labels.saveLabel}
+=======
+              <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
+                {busy && (
+                  <span
+                    className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                )}
+                {busy ? stateLabels.saving : (submitLabel ?? labels.saveLabel)}
+>>>>>>> Stashed changes
               </button>
               <button
                 type="button"
