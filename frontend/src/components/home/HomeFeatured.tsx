@@ -6,6 +6,7 @@ import type { ProjectCategory, ProjectItem } from '../../types/content';
 import { fetchMembers, fetchProjects } from '../../lib/strapi';
 import { useStrapiResource } from '../../lib/useStrapiResource';
 import DataState from '../common/DataState';
+import { memberAnchorId } from '../people/memberAnchor';
 import { CategoryGlyph, ProjectCover } from '../projects/ProjectsDirectory';
 
 interface HomeFeaturedProps {
@@ -150,9 +151,9 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {featuredProjects.map((project, index) => (
               <motion.article key={project.id} {...reveal(index * 0.08)}>
-                {/* O cartão inteiro leva à página de Projetos, onde o painel de detalhes já existe. */}
+                {/* O cartão inteiro abre o painel de detalhes daquele projeto na página de Projetos (?project=<id>). */}
                 <a
-                  href={content.featuredProjects.viewAllHref}
+                  href={`${content.featuredProjects.viewAllHref}?project=${encodeURIComponent(project.id)}`}
                   aria-label={projects.details.openLabel.replace('{title}', project.title)}
                   className={`group/project flex h-full flex-col rounded-2xl border border-[#202863]/10 bg-white p-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)] motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1.5 motion-safe:hover:shadow-[0_18px_36px_rgba(32,40,99,0.12)] ${FOCUS_RING}`}
                 >
@@ -190,7 +191,12 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
 
           <ul className="mt-12 grid grid-cols-2 justify-center gap-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
             {previewMembers.map((member, index) => (
-              <motion.li key={member.name} className="flex flex-col items-center text-center" {...reveal(index * 0.05)}>
+              <motion.li key={member.id} className="flex flex-col items-center text-center" {...reveal(index * 0.05)}>
+                {/* Leva ao card da pessoa na página de Integrantes, pela âncora derivada do nome. */}
+                <a
+                  href={`${content.team.viewAllHref}#${memberAnchorId(member.name)}`}
+                  className="group/member flex flex-col items-center rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2"
+                >
                 <div className="relative h-20 w-20 overflow-hidden rounded-full bg-[#eef3ff] shadow-[0_8px_20px_rgba(32,40,99,0.10)] motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1">
                   {member.image ? (
                     <img
@@ -215,6 +221,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
                 <p className="mt-1 text-xs leading-snug text-[#5a6a92]">
                   {member.status === 'current' ? member.role : ''}
                 </p>
+                </a>
               </motion.li>
             ))}
           </ul>

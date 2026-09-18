@@ -113,6 +113,9 @@
     },
     "submittedByUsername": {
       "type": "string"
+    },
+    "reviewedByUsername": {
+      "type": "string"
     }
   }
 }

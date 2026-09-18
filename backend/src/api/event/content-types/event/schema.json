@@ -28,6 +28,14 @@
     },
     "placeEn": {
       "type": "string"
+    },
+    "submittedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "submittedByUsername": {
+      "type": "string"
     }
   }
 }

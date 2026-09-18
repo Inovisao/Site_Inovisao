@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n/config';
+import { ROUTES } from '../i18n/routes';
 import { getTranslations } from '../i18n/utils';
 
 export interface MoreMenuItem {
@@ -18,5 +19,7 @@ export const getMoreMenuItems = (locale: Locale): MoreMenuItem[] => {
   return [
     { label: t.navigation.moreMenu.cnpqDirectory, href: CNPQ_DIRECTORY_HREF },
     { label: t.navigation.moreMenu.datasets, href: DATASETS_HREF },
+    // Área de integrantes: a rota vem do mapa central, já no idioma atual.
+    { label: t.navigation.moreMenu.portal, href: ROUTES.dashboard[locale] },
   ];
 };

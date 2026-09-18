@@ -8,9 +8,16 @@
  * Strapi, para expor só o necessário: nome, e-mail, papel e bloqueio.
  */
 
-import { CANDIDATE_ROLE_TYPE, findOwnMember, HOST_ROLE_TYPE, isHost } from '../../../utils/submission';
+import {
+  CANDIDATE_ROLE_TYPE,
+  COORDINATOR_ROLE_TYPE,
+  findOwnMember,
+  HOST_ROLE_TYPE,
+  isCoordinator,
+  isHost,
+} from '../../../utils/submission';
 
-const MANAGED_ROLE_TYPES = [CANDIDATE_ROLE_TYPE, 'authenticated', HOST_ROLE_TYPE];
+const MANAGED_ROLE_TYPES = [CANDIDATE_ROLE_TYPE, 'authenticated', COORDINATOR_ROLE_TYPE, HOST_ROLE_TYPE];
 
 const serializeUser = (user: {
   id: number;
@@ -35,14 +42,23 @@ export default {
     if (!user) return ctx.unauthorized();
 
     const host = await isHost(strapi, user);
+    const coordinator = await isCoordinator(strapi, user);
     const profile = await findOwnMember(strapi, user.id);
 
     ctx.body = {
       id: user.id,
       username: user.username,
       isHost: host,
-      // Situação do cadastro da própria pessoa: é o que libera a área completa.
+      // Audita só a própria equipe (orientandos e projetos sob sua responsabilidade).
+      isCoordinator: coordinator,
+      // Situação do cadastro: define o que aparece no site público.
       profileStatus: profile?.submissionStatus ?? 'none',
+      /*
+       * Acesso ao painel: concedido na primeira aprovação e mantido enquanto o
+       * cadastro não for recusado. O fallback cobre os registros aprovados antes
+       * deste campo existir.
+       */
+      accessGranted: Boolean(profile?.accessGranted || profile?.submissionStatus === 'approved'),
       profileId: profile?.documentId ?? null,
     };
   },

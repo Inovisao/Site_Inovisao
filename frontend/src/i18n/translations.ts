@@ -1,11 +1,9 @@
 import type { Locale } from './config';
 import type { PeopleCategory, ProjectCategory } from '../types/content';
 
-// ---------------------------------------------------------------------------
-// Este arquivo guarda APENAS textos de interface (títulos, rótulos, mensagens).
-// Conteúdo — integrantes, projetos e agenda — não mora aqui: vem do Strapi, do
-// que os próprios integrantes cadastram no painel (ver src/lib/strapi.ts).
-// ---------------------------------------------------------------------------
+// Filtros da página de Integrantes: as categorias de PeopleCategory mais a
+// opção de ver os membros anteriores no mesmo grid.
+export type PeopleFilterId = 'all' | PeopleCategory | 'formerMembers';
 
 // Mensagens de carregamento/erro usadas por todo bloco que busca dados no Strapi.
 export interface DataStateTranslations {
@@ -20,7 +18,7 @@ export interface PeopleTranslations {
   paragraph: string;
   directoryHeading: string;
   filterLabel: string;
-  filters: Array<{ id: 'all' | PeopleCategory; label: string }>;
+  filters: Array<{ id: PeopleFilterId; label: string }>;
   resultsLabel: string;
   emptyState: string;
   portraitLabel: string;
@@ -84,7 +82,31 @@ export interface DashboardTranslations {
   paragraph: string;
   signOut: string;
   // Tela exibida quando não há sessão salva.
-  auth: { heading: string; paragraph: string; loginLabel: string };
+  auth: { heading: string; paragraph: string; loginLabel: string; registerLabel: string };
+  // Cabeçalho do portal: identidade da pessoa logada.
+  identity: { memberSince: string; trailLabel: string };
+  // "Próximos passos": lista de ações derivada do estado de cada pessoa.
+  nextSteps: {
+    heading: string;
+    allDone: string;
+    completeProfile: string;
+    continueTrail: string;
+    startTrail: string;
+    fixRejected: string;
+    awaitingReview: string;
+    nextEvent: string;
+    teamPending: string;
+    queuePending: string;
+  };
+  // Equipe (coordenador) / laboratório (Host): pessoas e progresso na trilha.
+  team: {
+    headingCoordinator: string;
+    headingHost: string;
+    emptyState: string;
+    pendingLabel: string;
+  };
+  // Passos da tela de espera do candidato.
+  onboarding: { steps: Array<{ title: string; description: string }> };
   states: DataStateTranslations & { saving: string; saved: string };
   sectionsLabel: string;
   sections: Array<{ id: string; label: string }>;
@@ -134,7 +156,21 @@ export interface DashboardTranslations {
     emptyState: string;
     createdLabel: string;
     updatedLabel: string;
-    kinds: { project: string; member: string; event: string };
+    kinds: { project: string; member: string; event: string; publication: string };
+  };
+  // Trilha de conhecimento: etapas definidas por coordenadores; progresso de cada pessoa.
+  trail: {
+    heading: string;
+    paragraph: string;
+    progressLabel: string;
+    completeLabel: string;
+    undoLabel: string;
+    openLabel: string;
+    emptyState: string;
+    manageHint: string;
+    stats: { done: string; remaining: string; percent: string };
+    stages: { onboarding: string; fundamentals: string; research: string; advanced: string };
+    kinds: { video: string; reading: string; course: string; practice: string; other: string };
   };
   agenda: { heading: string; emptyState: string };
   // Auditoria das submissões: só aparece para quem entra com o papel Host.
@@ -150,10 +186,9 @@ export interface DashboardTranslations {
     noteLabel: string;
     notePlaceholder: string;
     submittedByLabel: string;
+    // Aviso exibido ao coordenador, que decide só sobre a própria equipe.
+    teamScopeHint: string;
     statusLabels: { pending: string; approved: string; rejected: string };
-<<<<<<< Updated upstream
-    kinds: { member: string; project: string };
-=======
     kinds: { member: string; project: string; publication: string };
     // Dossiê: tudo o que o auditor precisa ver antes de decidir sobre alguém.
     dossier: {
@@ -182,7 +217,6 @@ export interface DashboardTranslations {
       emptyState: string;
       decidedLabel: string;
     };
->>>>>>> Stashed changes
   };
   // Tela de quem ainda não teve o cadastro aprovado.
   profile: {
@@ -212,22 +246,19 @@ export interface DashboardTranslations {
     heading: string;
     paragraph: string;
     roleLabel: string;
-    roles: { candidate: string; authenticated: string; host: string };
+    roles: { candidate: string; authenticated: string; coordinator: string; host: string };
     blockLabel: string;
     unblockLabel: string;
     blockedLabel: string;
     emptyState: string;
     selfLabel: string;
   };
-<<<<<<< Updated upstream
-=======
   // Dock de demonstração (só no servidor de desenvolvimento): troca de persona.
   demo: {
     label: string;
     personas: { member: string; coordinator: string; host: string };
     memberStages: { pending: string; trail: string; complete: string };
   };
->>>>>>> Stashed changes
   // Formulários de cadastro: um por coleção.
   manage: {
     heading: string;
@@ -236,15 +267,24 @@ export interface DashboardTranslations {
     idLabel: string;
     requiredLabel: string;
     englishSuffix: string;
+    // Título do grupo recolhido com a versão em inglês dos campos.
+    englishGroup: string;
     noneLabel: string;
     yesLabel: string;
     noLabel: string;
     statusLabels: { current: string; former: string };
     linksHint: string;
     highlightsHint: string;
+    // Explica ao integrante que ele só enxerga o que enviou.
+    onlyMineHint: string;
+    // Parecer da auditoria, exibido na linha do cadastro quando houver.
+    reviewNoteLabel: string;
     members: DashboardFormTranslations;
     projects: DashboardFormTranslations;
     events: DashboardFormTranslations;
+    publications: DashboardFormTranslations;
+    trailSteps: DashboardFormTranslations;
+    publicationKinds: { journal: string; conference: string; thesis: string; chapter: string; other: string };
   };
 }
 
@@ -309,6 +349,8 @@ export interface Translations {
       closeLabel: string;
       cnpqDirectory: string;
       datasets: string;
+      // Entrada para a área de integrantes (painel).
+      portal: string;
       login: string;
     };
   };
@@ -332,6 +374,23 @@ export interface Translations {
       error: string;
     };
   };
+  // Criação de conta (quem ainda não é integrante pede o cadastro por aqui).
+  register: {
+    heading: string;
+    paragraph: string;
+    steps: Array<{ title: string; description: string }>;
+    usernameLabel: string;
+    emailLabel: string;
+    passwordLabel: string;
+    confirmLabel: string;
+    submit: string;
+    submitting: string;
+    mismatch: string;
+    error: string;
+    haveAccount: string;
+    backToLogin: string;
+    close: string;
+  };
   dashboard: DashboardTranslations;
 }
 
@@ -354,6 +413,7 @@ export const translations: Record<Locale, Translations> = {
         closeLabel: 'Close additional links menu',
         cnpqDirectory: 'CNPQ Directory',
         datasets: 'Datasets',
+        portal: 'Members portal',
         login: 'Login',
       },
     },
@@ -404,17 +464,10 @@ export const translations: Record<Locale, Translations> = {
       cta: {
         heading: 'Want to research with us?',
         paragraph: 'Inovisão is always open to students, researchers, and partners interested in computer vision.',
-<<<<<<< Updated upstream
-        primaryLabel: 'Meet the team',
-        primaryHref: '/people',
-        secondaryLabel: 'See the projects',
-        secondaryHref: '/projects',
-=======
         primaryLabel: 'Apply now',
         primaryHref: '/dashboard?candidate=1',
         secondaryLabel: 'Meet the team',
         secondaryHref: '/people',
->>>>>>> Stashed changes
       },
     },
     people: {
@@ -431,11 +484,8 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordinator' },
         { id: 'researchers', label: 'Researchers' },
         { id: 'volunteers', label: 'Volunteers' },
-<<<<<<< Updated upstream
-=======
         { id: 'collaborators', label: 'Collaborators' },
         { id: 'formerMembers', label: 'Former Members' },
->>>>>>> Stashed changes
       ],
       resultsLabel: '{count} members are displayed.',
       emptyState: 'There are no members in this category at the moment.',
@@ -443,13 +493,8 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Want to be part of Inovisão?',
         paragraph: 'We are always looking for people passionate about research and technology.',
-<<<<<<< Updated upstream
-        linkLabel: 'Learn more',
-        href: '/projects',
-=======
         linkLabel: 'Apply',
         href: '/dashboard?candidate=1',
->>>>>>> Stashed changes
       },
       formerMembersHeading: 'Former Members',
       states: {
@@ -490,13 +535,8 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Want to collaborate on an Inovisão project?',
         paragraph: 'We are always open to new ideas, partnerships, and research initiatives.',
-<<<<<<< Updated upstream
-        linkLabel: 'Learn more',
-        href: '/people',
-=======
         linkLabel: 'Apply',
         href: '/dashboard?candidate=1',
->>>>>>> Stashed changes
       },
       states: {
         loading: 'Loading projects…',
@@ -524,6 +564,26 @@ export const translations: Record<Locale, Translations> = {
         error: 'Invalid username or password.',
       },
     },
+    register: {
+      heading: 'Join the Inovisão portal',
+      paragraph: 'Create your account, fill in your profile and the laboratory reviews it before publishing.',
+      steps: [
+        { title: 'Create your account', description: 'Username, e-mail and password.' },
+        { title: 'Fill in your profile', description: 'Photo, role, research area, bio and links — what appears on the People page.' },
+        { title: 'Wait for the review', description: 'A coordinator or the Host approves it. Then the whole portal opens up.' },
+      ],
+      usernameLabel: 'Username',
+      emailLabel: 'E-mail',
+      passwordLabel: 'Password',
+      confirmLabel: 'Confirm password',
+      submit: 'Create account',
+      submitting: 'Creating…',
+      mismatch: 'The passwords do not match.',
+      error: 'Could not create the account. The username or e-mail may already be in use.',
+      haveAccount: 'Already have an account?',
+      backToLogin: 'Sign in',
+      close: 'Close',
+    },
     dashboard: {
       meta: {
         title: 'Inovisão — Members area',
@@ -536,6 +596,34 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Members area',
         paragraph: 'Sign in with your Inovisão account to register projects, people, and schedule.',
         loginLabel: 'Open login',
+        registerLabel: 'Create account',
+      },
+      identity: { memberSince: 'Member since {date}', trailLabel: 'Trail {percent}%' },
+      nextSteps: {
+        heading: 'Next steps',
+        allDone: 'All caught up. Nothing waiting for you.',
+        completeProfile: 'Complete your profile: {missing}',
+        continueTrail: 'Continue the trail: {step}',
+        startTrail: 'Start the knowledge trail',
+        fixRejected: 'Adjust the declined registration: {title}',
+        awaitingReview: '{count} submission(s) waiting for review',
+        nextEvent: 'Next event: {title}, {when}',
+        teamPending: '{count} submission(s) from your team need a decision',
+        queuePending: '{count} submission(s) in the review queue',
+      },
+      team: {
+        headingCoordinator: 'Your team',
+        headingHost: 'Laboratory members',
+        emptyState: 'No one has declared you as advisor yet.',
+        pendingLabel: 'pending',
+      },
+      onboarding: {
+        steps: [
+          { title: 'Account created', description: 'You are in the portal.' },
+          { title: 'Profile submitted', description: 'What will appear on the People page.' },
+          { title: 'Under review', description: 'A coordinator or the Host checks it.' },
+          { title: 'Approved', description: 'Published on the site and the portal opens up.' },
+        ],
       },
       states: {
         loading: 'Loading data…',
@@ -549,10 +637,7 @@ export const translations: Record<Locale, Translations> = {
         { id: 'dashboard-profile', label: 'Profile' },
         { id: 'dashboard-overview', label: 'Overview' },
         { id: 'dashboard-projects', label: 'Projects' },
-<<<<<<< Updated upstream
-=======
         { id: 'dashboard-trail', label: 'Knowledge Trail' },
->>>>>>> Stashed changes
         { id: 'dashboard-manage', label: 'Registrations' },
         { id: 'dashboard-review', label: 'Review' },
         { id: 'dashboard-users', label: 'Accounts' },
@@ -604,9 +689,6 @@ export const translations: Record<Locale, Translations> = {
         emptyState: 'Nothing registered yet.',
         createdLabel: 'created',
         updatedLabel: 'updated',
-<<<<<<< Updated upstream
-        kinds: { project: 'Project', member: 'Member', event: 'Event' },
-=======
         kinds: { project: 'Project', member: 'Member', event: 'Event', publication: 'Publication' },
       },
       trail: {
@@ -621,7 +703,6 @@ export const translations: Record<Locale, Translations> = {
         stats: { done: 'Completed', remaining: 'Remaining', percent: 'Progress' },
         stages: { onboarding: 'Onboarding', fundamentals: 'Fundamentals', research: 'Research', advanced: 'Advanced' },
         kinds: { video: 'Video', reading: 'Reading', course: 'Course', practice: 'Practice', other: 'Other' },
->>>>>>> Stashed changes
       },
       agenda: {
         heading: 'Upcoming',
@@ -644,10 +725,8 @@ export const translations: Record<Locale, Translations> = {
         noteLabel: 'Review note',
         notePlaceholder: 'Optional: explain the decision to whoever submitted it.',
         submittedByLabel: 'Submitted by {name}',
+        teamScopeHint: 'You decide on the people you advise and the projects you are responsible for.',
         statusLabels: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
-<<<<<<< Updated upstream
-        kinds: { member: 'Person', project: 'Project' },
-=======
         kinds: { member: 'Person', project: 'Project', publication: 'Publication' },
         dossier: {
           openLabel: 'View dossier',
@@ -673,7 +752,6 @@ export const translations: Record<Locale, Translations> = {
           emptyState: 'No decision recorded yet.',
           decidedLabel: '{name} decided {time}',
         },
->>>>>>> Stashed changes
       },
       profile: {
         heading: 'My registration',
@@ -714,15 +792,18 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Portal accounts',
         paragraph: 'Decide who gets in and what each person can do.',
         roleLabel: 'Role',
-        roles: { candidate: 'Candidate', authenticated: 'Member', host: 'Host (reviewer)' },
+        roles: {
+          candidate: 'Candidate',
+          authenticated: 'Member',
+          coordinator: 'Coordinator (own team)',
+          host: 'Host (reviewer)',
+        },
         blockLabel: 'Block',
         unblockLabel: 'Unblock',
         blockedLabel: 'Blocked',
         emptyState: 'No account registered yet.',
         selfLabel: 'You',
       },
-<<<<<<< Updated upstream
-=======
       demo: {
         label: 'Demo',
         personas: { member: 'Member', coordinator: 'Coordinator', host: 'Host' },
@@ -732,7 +813,6 @@ export const translations: Record<Locale, Translations> = {
           complete: 'Complete Member',
         },
       },
->>>>>>> Stashed changes
       manage: {
         heading: 'Registrations',
         saveLabel: 'Save',
@@ -740,12 +820,15 @@ export const translations: Record<Locale, Translations> = {
         idLabel: 'ID',
         requiredLabel: 'required',
         englishSuffix: '(English)',
+        englishGroup: 'English version (optional)',
         noneLabel: 'None',
         yesLabel: 'Yes',
         noLabel: 'No',
         statusLabels: { current: 'Active member', former: 'Former member' },
-        linksHint: 'One link per line, in the format label|url',
+        linksHint: 'One link per line, in the format label|url — e.g. YouTube|https://youtube.com/@channel',
         highlightsHint: 'One highlight per line',
+        onlyMineHint: 'You see and edit only the records you submitted.',
+        reviewNoteLabel: 'Reviewer note',
         members: {
           heading: 'People',
           emptyState: 'No person registered yet.',
@@ -767,6 +850,7 @@ export const translations: Record<Locale, Translations> = {
             endDate: 'End date',
             birthDate: 'Date of birth',
             links: 'Links',
+            advisor: 'Advisor',
             displayOrder: 'Display order',
           },
         },
@@ -806,6 +890,43 @@ export const translations: Record<Locale, Translations> = {
             place: 'Place',
           },
         },
+        publications: {
+          heading: 'Publications',
+          emptyState: 'No publication registered yet.',
+          newLabel: 'New publication',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this publication permanently?',
+          fields: {
+            title: 'Title',
+            kind: 'Type',
+            authors: 'Authors (as published)',
+            venue: 'Journal or event',
+            year: 'Year',
+            url: 'Link',
+            doi: 'DOI',
+            abstract: 'Abstract',
+            members: 'Lab members among the authors',
+            displayOrder: 'Display order',
+          },
+        },
+        trailSteps: {
+          heading: 'Trail steps',
+          emptyState: 'No step defined yet.',
+          newLabel: 'New step',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this step permanently?',
+          fields: {
+            title: 'Title',
+            description: 'Description',
+            url: 'Link (YouTube, article, course…)',
+            kind: 'Type',
+            stage: 'Stage',
+            displayOrder: 'Order',
+          },
+        },
+        publicationKinds: { journal: 'Journal article', conference: 'Conference paper', thesis: 'Thesis', chapter: 'Book chapter', other: 'Other' },
       },
     },
   },
@@ -824,6 +945,7 @@ export const translations: Record<Locale, Translations> = {
         closeLabel: 'Fechar menu de links adicionais',
         cnpqDirectory: 'Diretório CNPQ',
         datasets: 'Datasets',
+        portal: 'Portal de integrantes',
         login: 'Login',
       },
     },
@@ -874,17 +996,10 @@ export const translations: Record<Locale, Translations> = {
       cta: {
         heading: 'Quer pesquisar com a gente?',
         paragraph: 'O Inovisão está sempre aberto a estudantes, pesquisadores e parceiros interessados em visão computacional.',
-<<<<<<< Updated upstream
-        primaryLabel: 'Conheça a equipe',
-        primaryHref: '/pt-br/integrantes',
-        secondaryLabel: 'Veja os projetos',
-        secondaryHref: '/pt-br/projetos',
-=======
         primaryLabel: 'Candidatar-se',
         primaryHref: '/pt-br/painel?candidate=1',
         secondaryLabel: 'Conheça a equipe',
         secondaryHref: '/pt-br/integrantes',
->>>>>>> Stashed changes
       },
     },
     people: {
@@ -901,11 +1016,8 @@ export const translations: Record<Locale, Translations> = {
         { id: 'coordinator', label: 'Coordenador' },
         { id: 'researchers', label: 'Pesquisadores' },
         { id: 'volunteers', label: 'Voluntários' },
-<<<<<<< Updated upstream
-=======
         { id: 'collaborators', label: 'Colaboradores' },
         { id: 'formerMembers', label: 'Membros Anteriores' },
->>>>>>> Stashed changes
       ],
       resultsLabel: '{count} integrantes exibidos.',
       emptyState: 'Não há integrantes nesta categoria no momento.',
@@ -913,13 +1025,8 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Quer fazer parte do Inovisão?',
         paragraph: 'Estamos sempre em busca de pessoas apaixonadas por pesquisa e tecnologia.',
-<<<<<<< Updated upstream
-        linkLabel: 'Saiba mais',
-        href: '/pt-br/projetos',
-=======
         linkLabel: 'Candidatar-se',
         href: '/pt-br/painel?candidate=1',
->>>>>>> Stashed changes
       },
       formerMembersHeading: 'Membros Anteriores',
       states: {
@@ -960,13 +1067,8 @@ export const translations: Record<Locale, Translations> = {
       joinCallout: {
         heading: 'Quer colaborar com um projeto do Inovisão?',
         paragraph: 'Estamos sempre abertos a novas ideias, parcerias e iniciativas de pesquisa.',
-<<<<<<< Updated upstream
-        linkLabel: 'Saiba mais',
-        href: '/pt-br/integrantes',
-=======
         linkLabel: 'Candidatar-se',
         href: '/pt-br/painel?candidate=1',
->>>>>>> Stashed changes
       },
       states: {
         loading: 'Carregando projetos…',
@@ -994,6 +1096,26 @@ export const translations: Record<Locale, Translations> = {
         error: 'Usuário ou senha inválidos.',
       },
     },
+    register: {
+      heading: 'Entre para o portal do Inovisão',
+      paragraph: 'Crie sua conta, preencha seu cadastro e o laboratório analisa antes de publicar.',
+      steps: [
+        { title: 'Crie sua conta', description: 'Usuário, e-mail e senha.' },
+        { title: 'Preencha seu cadastro', description: 'Foto, função, área de pesquisa, bio e links — o que aparece na página de Integrantes.' },
+        { title: 'Aguarde a análise', description: 'Um coordenador ou o Host aprova. Aí o portal inteiro se abre.' },
+      ],
+      usernameLabel: 'Usuário',
+      emailLabel: 'E-mail',
+      passwordLabel: 'Senha',
+      confirmLabel: 'Confirmar senha',
+      submit: 'Criar conta',
+      submitting: 'Criando…',
+      mismatch: 'As senhas não conferem.',
+      error: 'Não foi possível criar a conta. O usuário ou o e-mail podem já estar em uso.',
+      haveAccount: 'Já tem uma conta?',
+      backToLogin: 'Entrar',
+      close: 'Fechar',
+    },
     dashboard: {
       meta: {
         title: 'Inovisão — Área de integrantes',
@@ -1006,6 +1128,34 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Área de integrantes',
         paragraph: 'Entre com sua conta do Inovisão para cadastrar projetos, pessoas e agenda.',
         loginLabel: 'Abrir login',
+        registerLabel: 'Criar conta',
+      },
+      identity: { memberSince: 'No laboratório desde {date}', trailLabel: 'Trilha {percent}%' },
+      nextSteps: {
+        heading: 'Próximos passos',
+        allDone: 'Tudo em dia. Nada esperando por você.',
+        completeProfile: 'Complete seu cadastro: {missing}',
+        continueTrail: 'Continue a trilha: {step}',
+        startTrail: 'Comece a trilha de conhecimento',
+        fixRejected: 'Ajuste o cadastro recusado: {title}',
+        awaitingReview: '{count} envio(s) aguardando análise',
+        nextEvent: 'Próximo compromisso: {title}, {when}',
+        teamPending: '{count} envio(s) da sua equipe esperam decisão',
+        queuePending: '{count} envio(s) na fila de auditoria',
+      },
+      team: {
+        headingCoordinator: 'Sua equipe',
+        headingHost: 'Integrantes do laboratório',
+        emptyState: 'Ninguém declarou você como orientador ainda.',
+        pendingLabel: 'pendente',
+      },
+      onboarding: {
+        steps: [
+          { title: 'Conta criada', description: 'Você já está no portal.' },
+          { title: 'Cadastro enviado', description: 'O que vai aparecer na página de Integrantes.' },
+          { title: 'Em análise', description: 'Um coordenador ou o Host confere.' },
+          { title: 'Aprovado', description: 'Publicado no site e o portal se abre.' },
+        ],
       },
       states: {
         loading: 'Carregando dados…',
@@ -1019,10 +1169,7 @@ export const translations: Record<Locale, Translations> = {
         { id: 'dashboard-profile', label: 'Perfil' },
         { id: 'dashboard-overview', label: 'Visão Geral' },
         { id: 'dashboard-projects', label: 'Projetos' },
-<<<<<<< Updated upstream
-=======
         { id: 'dashboard-trail', label: 'Trilha de Conhecimento' },
->>>>>>> Stashed changes
         { id: 'dashboard-manage', label: 'Cadastros' },
         { id: 'dashboard-review', label: 'Auditoria' },
         { id: 'dashboard-users', label: 'Contas' },
@@ -1074,9 +1221,6 @@ export const translations: Record<Locale, Translations> = {
         emptyState: 'Nada cadastrado ainda.',
         createdLabel: 'cadastrou',
         updatedLabel: 'atualizou',
-<<<<<<< Updated upstream
-        kinds: { project: 'Projeto', member: 'Integrante', event: 'Compromisso' },
-=======
         kinds: { project: 'Projeto', member: 'Integrante', event: 'Compromisso', publication: 'Publicação' },
       },
       trail: {
@@ -1091,7 +1235,6 @@ export const translations: Record<Locale, Translations> = {
         stats: { done: 'Concluídas', remaining: 'Restantes', percent: 'Progresso' },
         stages: { onboarding: 'Boas-vindas', fundamentals: 'Fundamentos', research: 'Pesquisa', advanced: 'Avançado' },
         kinds: { video: 'Vídeo', reading: 'Leitura', course: 'Curso', practice: 'Prática', other: 'Outro' },
->>>>>>> Stashed changes
       },
       agenda: {
         heading: 'Próximos compromissos',
@@ -1114,10 +1257,8 @@ export const translations: Record<Locale, Translations> = {
         noteLabel: 'Parecer',
         notePlaceholder: 'Opcional: explique a decisão para quem enviou.',
         submittedByLabel: 'Enviado por {name}',
+        teamScopeHint: 'Você decide sobre as pessoas que orienta e os projetos de que é responsável.',
         statusLabels: { pending: 'Pendente', approved: 'Aprovado', rejected: 'Recusado' },
-<<<<<<< Updated upstream
-        kinds: { member: 'Pessoa', project: 'Projeto' },
-=======
         kinds: { member: 'Pessoa', project: 'Projeto', publication: 'Publicação' },
         dossier: {
           openLabel: 'Ver dossiê',
@@ -1143,7 +1284,6 @@ export const translations: Record<Locale, Translations> = {
           emptyState: 'Nenhuma decisão registrada ainda.',
           decidedLabel: '{name} decidiu {time}',
         },
->>>>>>> Stashed changes
       },
       profile: {
         heading: 'Meu cadastro',
@@ -1184,15 +1324,18 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Contas do portal',
         paragraph: 'Decida quem entra e o que cada pessoa pode fazer.',
         roleLabel: 'Papel',
-        roles: { candidate: 'Candidato', authenticated: 'Integrante', host: 'Host (auditor)' },
+        roles: {
+          candidate: 'Candidato',
+          authenticated: 'Integrante',
+          coordinator: 'Coordenador (própria equipe)',
+          host: 'Host (auditor)',
+        },
         blockLabel: 'Bloquear',
         unblockLabel: 'Desbloquear',
         blockedLabel: 'Bloqueado',
         emptyState: 'Nenhuma conta cadastrada ainda.',
         selfLabel: 'Você',
       },
-<<<<<<< Updated upstream
-=======
       demo: {
         label: 'Demonstração',
         personas: { member: 'Integrante', coordinator: 'Coordenador', host: 'Host' },
@@ -1202,7 +1345,6 @@ export const translations: Record<Locale, Translations> = {
           complete: 'Integrante Completo',
         },
       },
->>>>>>> Stashed changes
       manage: {
         heading: 'Cadastros',
         saveLabel: 'Salvar',
@@ -1210,12 +1352,15 @@ export const translations: Record<Locale, Translations> = {
         idLabel: 'ID',
         requiredLabel: 'obrigatório',
         englishSuffix: '(inglês)',
+        englishGroup: 'Versão em inglês (opcional)',
         noneLabel: 'Nenhum',
         yesLabel: 'Sim',
         noLabel: 'Não',
         statusLabels: { current: 'Integrante ativo', former: 'Ex-integrante' },
-        linksHint: 'Um link por linha, no formato rótulo|url',
+        linksHint: 'Um link por linha, no formato rótulo|url — ex.: YouTube|https://youtube.com/@canal',
         highlightsHint: 'Um destaque por linha',
+        onlyMineHint: 'Você vê e edita apenas os cadastros que enviou.',
+        reviewNoteLabel: 'Parecer da auditoria',
         members: {
           heading: 'Integrantes',
           emptyState: 'Nenhuma pessoa cadastrada ainda.',
@@ -1237,6 +1382,7 @@ export const translations: Record<Locale, Translations> = {
             endDate: 'Data de saída',
             birthDate: 'Data de nascimento',
             links: 'Links',
+            advisor: 'Orientador',
             displayOrder: 'Ordem de exibição',
           },
         },
@@ -1276,6 +1422,43 @@ export const translations: Record<Locale, Translations> = {
             place: 'Local',
           },
         },
+        publications: {
+          heading: 'Publicações',
+          emptyState: 'Nenhuma publicação cadastrada ainda.',
+          newLabel: 'Nova publicação',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir esta publicação definitivamente?',
+          fields: {
+            title: 'Título',
+            kind: 'Tipo',
+            authors: 'Autores (como publicado)',
+            venue: 'Periódico ou evento',
+            year: 'Ano',
+            url: 'Link',
+            doi: 'DOI',
+            abstract: 'Resumo',
+            members: 'Integrantes do laboratório entre os autores',
+            displayOrder: 'Ordem de exibição',
+          },
+        },
+        trailSteps: {
+          heading: 'Etapas da trilha',
+          emptyState: 'Nenhuma etapa definida ainda.',
+          newLabel: 'Nova etapa',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir esta etapa definitivamente?',
+          fields: {
+            title: 'Título',
+            description: 'Descrição',
+            url: 'Link (YouTube, artigo, curso…)',
+            kind: 'Tipo',
+            stage: 'Fase',
+            displayOrder: 'Ordem',
+          },
+        },
+        publicationKinds: { journal: 'Artigo em periódico', conference: 'Artigo em evento', thesis: 'Dissertação/Tese', chapter: 'Capítulo de livro', other: 'Outro' },
       },
     },
   },

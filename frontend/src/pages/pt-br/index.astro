@@ -14,8 +14,8 @@ const t = getTranslations('pt-BR');
   <main>
     <HeroSection content={t.home.hero} />
     <HomeAboutSection content={t.home.about} />
-    <HomeStats client:load content={t.home.stats} locale={'pt-BR'} />
-    <HomeFeatured client:load content={t.home} projects={t.projects} people={t.people} locale={'pt-BR'} />
+    <HomeStats client:idle transition:persist="home-stats" content={t.home.stats} locale={'pt-BR'} />
+    <HomeFeatured client:idle transition:persist="home-featured" content={t.home} projects={t.projects} people={t.people} locale={'pt-BR'} />
     <HomeCtaSection content={t.home.cta} />
   </main>
 </BaseLayout>

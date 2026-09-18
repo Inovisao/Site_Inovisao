@@ -1,0 +1,34 @@
+{
+  "kind": "collectionType",
+  "collectionName": "trail_steps",
+  "info": {
+    "singularName": "trail-step",
+    "pluralName": "trail-steps",
+    "displayName": "Trail step",
+    "description": "Etapas da trilha de conhecimento do laboratório. Definidas por Host e coordenadores; cada integrante marca o próprio progresso."
+  },
+  "options": { "draftAndPublish": false },
+  "pluginOptions": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "titleEn": { "type": "string" },
+    "description": { "type": "text" },
+    "descriptionEn": { "type": "text" },
+    "url": { "type": "string" },
+    "kind": {
+      "type": "enumeration",
+      "enum": ["video", "reading", "course", "practice", "other"],
+      "default": "video",
+      "required": true
+    },
+    "stage": {
+      "type": "enumeration",
+      "enum": ["onboarding", "fundamentals", "research", "advanced"],
+      "default": "onboarding",
+      "required": true
+    },
+    "displayOrder": { "type": "integer", "default": 0 },
+    "submittedBy": { "type": "relation", "relation": "oneToOne", "target": "plugin::users-permissions.user" },
+    "submittedByUsername": { "type": "string" }
+  }
+}

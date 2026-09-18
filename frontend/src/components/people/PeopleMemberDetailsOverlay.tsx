@@ -346,6 +346,8 @@ export default function PeopleMemberDetailsOverlay({
   const hasProjects = visibleProjects.length > 0;
   const hasExtraDetails = hasAge || hasBio || hasLinks || hasProjects;
   const isFormerMember = member?.status === 'former';
+  // X do card sem detalhes: aumente o deslocamento horizontal para mover mais para a direita.
+  const standaloneCloseButtonPositionClasses = 'right-0 top-14 translate-x-6 sm:-right-16 sm:-top-5 sm:translate-x-0';
 
   return (
     <AnimatePresence>
@@ -373,12 +375,26 @@ export default function PeopleMemberDetailsOverlay({
             }`}
           >
             <motion.div
-              className={`w-full max-w-[335px] justify-self-center ${hasExtraDetails ? 'md:justify-self-end' : ''}`}
+              className={`relative w-full max-w-[335px] justify-self-center ${hasExtraDetails ? 'md:justify-self-end' : ''}`}
               initial={primaryCardMotion.initial}
               animate={primaryCardMotion.animate}
               exit={primaryCardMotion.exit}
               transition={cardTransition}
             >
+              {!hasExtraDetails && (
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={onClose}
+                  aria-label={labels.close}
+                  className={`absolute z-20 grid h-9 w-9 place-items-center rounded-full border border-[#202863]/10 bg-white/95 text-[#53617c] shadow-[0_12px_28px_rgba(11,18,51,0.20)] transition hover:bg-[#f4f6fb] hover:text-[#202863] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2 ${standaloneCloseButtonPositionClasses}`}
+                >
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                    <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              )}
+
               <PeopleMemberCard
                 member={member}
                 portraitLabel={portraitLabel}

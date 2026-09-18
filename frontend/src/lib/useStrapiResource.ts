@@ -24,7 +24,9 @@ export function useStrapiResource<T>(load: () => Promise<T>, deps: unknown[] = [
 
   useEffect(() => {
     let active = true;
-    setStatus('loading');
+    // Com dados na tela (troca de idioma, recarga), mantém o que há e só
+    // troca quando o novo chega — sem piscar para "carregando".
+    setStatus((current) => (current === 'ready' ? 'ready' : 'loading'));
 
     loadRef.current()
       .then((result) => {

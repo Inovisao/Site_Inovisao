@@ -19,16 +19,12 @@ import {
   readMemberRevision,
 } from '../../../utils/memberRevision';
 import {
-  applySubmissionRules,
+  applyWriteRules,
   ensureOwnership,
   ensureSingleProfile,
-<<<<<<< Updated upstream
-  restrictPublicReads,
-=======
   isCoordinator,
   isHost,
   restrictReads,
->>>>>>> Stashed changes
   stampSubmitter,
 } from '../../../utils/submission';
 
@@ -52,15 +48,6 @@ function hideRevision(entry: Entry | null, visibility: 'all' | 'own' | 'none', u
 
 export default factories.createCoreController('api::member.member', ({ strapi }) => ({
   async find(ctx) {
-<<<<<<< Updated upstream
-    restrictPublicReads(ctx as never);
-    return super.find(ctx);
-  },
-
-  async findOne(ctx) {
-    restrictPublicReads(ctx as never);
-    return super.findOne(ctx);
-=======
     await restrictReads(strapi, ctx as never, 'api::member.member');
     const response = await super.find(ctx);
     if (Array.isArray(response?.data)) {
@@ -77,30 +64,21 @@ export default factories.createCoreController('api::member.member', ({ strapi })
       response.data = hideRevision(response.data, await revisionVisibility(strapi, ctx.state.user), ctx.state.user?.username);
     }
     return response;
->>>>>>> Stashed changes
   },
 
   async create(ctx) {
     if (!(await ensureSingleProfile(strapi, ctx as never))) return;
-<<<<<<< Updated upstream
-    await applySubmissionRules(strapi, ctx as never, 'create');
-=======
     if (!(await applyWriteRules(strapi, ctx as never, 'api::member.member', 'create'))) return;
     const data = ctx.request.body?.data ?? {};
     const invalid = validateMemberProfile(data);
     if (invalid.length) return ctx.badRequest('Invalid member profile', { fields: invalid });
     applyMemberPrivacy(data);
->>>>>>> Stashed changes
     const response = await super.create(ctx);
     await stampSubmitter(strapi, 'api::member.member', response?.data?.documentId, ctx.state.user);
     return response;
   },
 
   async update(ctx) {
-<<<<<<< Updated upstream
-    if (!(await ensureOwnership(strapi, ctx as never, 'api::member.member'))) return;
-    await applySubmissionRules(strapi, ctx as never, 'update');
-=======
     if (!(await applyWriteRules(strapi, ctx as never, 'api::member.member', 'update'))) return;
     const data = ctx.request.body?.data ?? {};
     const decision = data.revisionDecision;
@@ -168,7 +146,6 @@ export default factories.createCoreController('api::member.member', ({ strapi })
       if (Object.keys(fields).length > 0) data.pendingChanges = createMemberRevision(fields);
     }
 
->>>>>>> Stashed changes
     return super.update(ctx);
   },
 

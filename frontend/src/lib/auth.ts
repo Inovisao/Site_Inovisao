@@ -59,3 +59,24 @@ export async function login(identifier: string, password: string): Promise<Sessi
 }
 
 export const authHeaders = (jwt: string) => ({ Authorization: `Bearer ${jwt}` });
+
+/** Cria a conta (papel Candidato) e já abre a sessão. */
+export async function register(username: string, email: string, password: string): Promise<Session> {
+  const response = await fetch(`${STRAPI_URL}/api/auth/local/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ username, email, password }),
+  });
+
+  const body = (await response.json().catch(() => null)) as
+    | (Session & { error?: { message?: string } })
+    | null;
+
+  if (!response.ok || !body?.jwt) {
+    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+
+  const session: Session = { jwt: body.jwt, user: body.user };
+  setSession(session);
+  return session;
+}

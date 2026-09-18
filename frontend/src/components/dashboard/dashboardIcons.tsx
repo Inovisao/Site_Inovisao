@@ -1,6 +1,6 @@
 export type DashboardIcon = 'projects' | 'members' | 'formerMembers' | 'events';
 
-export type DashboardEntityKind = 'project' | 'member' | 'event';
+export type DashboardEntityKind = 'project' | 'member' | 'event' | 'publication';
 
 /**
  * Ícones do painel em traço, no mesmo desenho dos que já existem em
@@ -52,5 +52,14 @@ export function DashboardGlyph({ icon }: { icon: DashboardIcon }) {
 export function EntityGlyph({ kind }: { kind: DashboardEntityKind }) {
   if (kind === 'member') return <DashboardGlyph icon="members" />;
   if (kind === 'event') return <DashboardGlyph icon="events" />;
+  if (kind === 'publication') {
+    return (
+      <>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5H7.2A1.7 1.7 0 0 0 5.5 6.2v11.6a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V9.5z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5v5h5" />
+        <path strokeLinecap="round" d="M9 13h6M9 16h4" />
+      </>
+    );
+  }
   return <DashboardGlyph icon="projects" />;
 }

@@ -85,3 +85,35 @@ export interface LabEvent {
   startsAt: string;
   place: string;
 }
+
+export type PublicationKind = 'journal' | 'conference' | 'thesis' | 'chapter' | 'other';
+
+export interface Publication {
+  // documentId do Strapi.
+  id: string;
+  submissionStatus: SubmissionStatus;
+  title: string;
+  kind: PublicationKind;
+  authors: string;
+  venue: string;
+  year: number | null;
+  url: string;
+  doi: string;
+  abstract: string;
+  // Integrantes cadastrados ligados à publicação.
+  members: ProjectTeamMember[];
+}
+
+export type TrailStepKind = 'video' | 'reading' | 'course' | 'practice' | 'other';
+export type TrailStage = 'onboarding' | 'fundamentals' | 'research' | 'advanced';
+
+// Etapa da trilha de conhecimento do laboratório (interna ao portal).
+export interface TrailStep {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  kind: TrailStepKind;
+  stage: TrailStage;
+  displayOrder: number;
+}

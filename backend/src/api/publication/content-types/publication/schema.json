@@ -1,0 +1,47 @@
+{
+  "kind": "collectionType",
+  "collectionName": "publications",
+  "info": {
+    "singularName": "publication",
+    "pluralName": "publications",
+    "displayName": "Publication",
+    "description": "Publicações dos integrantes (artigos, trabalhos em eventos, teses). Passam pela auditoria como os projetos."
+  },
+  "options": { "draftAndPublish": false },
+  "pluginOptions": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "titleEn": { "type": "string" },
+    "kind": {
+      "type": "enumeration",
+      "enum": ["journal", "conference", "thesis", "chapter", "other"],
+      "default": "conference",
+      "required": true
+    },
+    "authors": { "type": "string" },
+    "venue": { "type": "string" },
+    "year": { "type": "integer", "min": 1900, "max": 2100 },
+    "url": { "type": "string" },
+    "doi": { "type": "string" },
+    "abstract": { "type": "text" },
+    "abstractEn": { "type": "text" },
+    "members": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::member.member",
+      "inversedBy": "publications"
+    },
+    "displayOrder": { "type": "integer", "default": 0 },
+    "submissionStatus": {
+      "type": "enumeration",
+      "enum": ["pending", "approved", "rejected"],
+      "default": "pending",
+      "required": true
+    },
+    "reviewNote": { "type": "text" },
+    "reviewedAt": { "type": "datetime" },
+    "reviewedByUsername": { "type": "string" },
+    "submittedBy": { "type": "relation", "relation": "oneToOne", "target": "plugin::users-permissions.user" },
+    "submittedByUsername": { "type": "string" }
+  }
+}

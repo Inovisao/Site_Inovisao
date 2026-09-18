@@ -2,13 +2,25 @@ import type { Core } from '@strapi/strapi';
 import {
   CANDIDATE_ROLE_NAME,
   CANDIDATE_ROLE_TYPE,
+  COORDINATOR_ROLE_NAME,
+  COORDINATOR_ROLE_TYPE,
   HOST_ROLE_NAME,
   HOST_ROLE_TYPE,
 } from './utils/submission';
 import { seedDevData } from './utils/devSeed';
 
 // Conteúdos que o site consome e que a área de integrantes cadastra.
-const CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::event.event'] as const;
+const CONTENT_TYPES = [
+  'api::member.member',
+  'api::project.project',
+  'api::event.event',
+  'api::publication.publication',
+  // A trilha só é lida pelo site público? Não: é interna. Fica de fora do papel público abaixo.
+  'api::trail-step.trail-step',
+] as const;
+
+// O que o site público lê (a trilha de conhecimento é interna ao portal).
+const PUBLIC_CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::event.event', 'api::publication.publication'];
 
 // O site público só lê; quem está autenticado (integrante logado no painel) cadastra e edita.
 const PUBLIC_ACTIONS = ['find', 'findOne'] as const;
@@ -86,6 +98,21 @@ async function ensureCandidateRole(strapi: Core.Strapi) {
  * src/utils/submission.ts). Basta atribuir o papel ao usuário no admin:
  * Content Manager → User → Role.
  */
+/**
+ * Papel do coordenador: cadastra como qualquer integrante e, além disso, decide
+ * sobre a própria equipe — as pessoas que o declaram orientador e os projetos
+ * de que ele é responsável. A alçada é conferida a cada requisição no
+ * controller (ver src/utils/submission.ts), não por permissão de rota.
+ */
+async function ensureCoordinatorRole(strapi: Core.Strapi) {
+  return ensureRole(
+    strapi,
+    COORDINATOR_ROLE_TYPE,
+    COORDINATOR_ROLE_NAME,
+    'Audita as submissões da própria equipe: orientandos e projetos sob sua responsabilidade.',
+  );
+}
+
 async function ensureHostRole(strapi: Core.Strapi) {
   return ensureRole(
     strapi,
@@ -142,7 +169,7 @@ export default {
    * caixas na tela de Settings → Roles do admin.
    */
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
-    const publicActions = CONTENT_TYPES.flatMap((uid) => PUBLIC_ACTIONS.map((action) => `${uid}.${action}`));
+    const publicActions = PUBLIC_CONTENT_TYPES.flatMap((uid) => PUBLIC_ACTIONS.map((action) => `${uid}.${action}`));
     const authenticatedActions = [
       ...CONTENT_TYPES.flatMap((uid) => AUTHENTICATED_ACTIONS.map((action) => `${uid}.${action}`)),
       ...AUTHENTICATED_PLUGIN_ACTIONS,
@@ -154,14 +181,10 @@ export default {
     await ensureCandidateRole(strapi);
     await ensurePermissions(strapi, CANDIDATE_ROLE_TYPE, authenticatedActions);
 
-<<<<<<< Updated upstream
-    await ensureHostRole(strapi);
-=======
     await ensureCoordinatorRole(strapi);
     await ensurePermissions(strapi, COORDINATOR_ROLE_TYPE, authenticatedActions);
 
     const hostRole = await ensureHostRole(strapi);
->>>>>>> Stashed changes
     await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS]);
     await ensureLocalDevAdmin(strapi, hostRole);
     await seedDevData(strapi, process.env[DEV_ADMIN_PASSWORD_ENV]);

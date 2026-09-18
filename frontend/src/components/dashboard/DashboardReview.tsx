@@ -6,8 +6,6 @@ import type { Member, SubmissionStatus } from '../../types/content';
 import type { Collection } from '../../lib/adminApi';
 import { updateEntry } from '../../lib/adminApi';
 import { EntityGlyph } from './dashboardIcons';
-<<<<<<< Updated upstream
-=======
 import { changedFieldLabels } from './MemberProfileTab';
 import MemberProfileView, { profileHighlights } from './MemberProfileView';
 import { Avatar, BreathingDot, CARD, CountPill, FOCUS_RING, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
@@ -29,7 +27,6 @@ function formatRelativeTime(iso: string, locale: string): string {
   }
   return formatter.format(Math.round(seconds), 'second');
 }
->>>>>>> Stashed changes
 
 /**
  * Auditoria das submissões (só para o papel Host): a fila de pessoas e projetos
@@ -37,16 +34,20 @@ function formatRelativeTime(iso: string, locale: string): string {
  * garantida no backend — quem submete não consegue aprovar a si mesmo.
  */
 
+// Um bloco do dossiê (perfil, trilha, publicações...), com o que o auditor lê antes de decidir.
+export interface DossierSection {
+  heading: string;
+  entries: Array<{ label: string; meta?: string; href?: string }>;
+}
+
 export interface ReviewItem {
   documentId: string;
-  collection: Extract<Collection, 'members' | 'projects'>;
-  kind: 'member' | 'project';
+  collection: Extract<Collection, 'members' | 'projects' | 'publications'>;
+  kind: 'member' | 'project' | 'publication';
   title: string;
   submittedBy?: string;
   status: SubmissionStatus;
   reviewNote: string;
-<<<<<<< Updated upstream
-=======
   reviewedBy?: string;
   reviewedAt?: string;
   // Foto da pessoa (itens de integrante), para o auditor reconhecer quem é.
@@ -59,28 +60,21 @@ export interface ReviewItem {
     changedFields: string[];
     submittedAt: string;
   };
->>>>>>> Stashed changes
 }
 
 interface DashboardReviewProps {
   content: DashboardTranslations;
   items: ReviewItem[];
   jwt: string;
-<<<<<<< Updated upstream
-=======
   locale: Locale;
   // Rótulo do retrato, para os cards da comparação antes/depois.
   portraitLabel?: string;
   // Aviso de alçada, exibido a quem audita só a própria equipe.
   scopeHint?: string;
->>>>>>> Stashed changes
   onChanged: () => void;
 }
 
-const CARD_CLASSES = 'rounded-2xl border border-[#202863]/10 bg-white shadow-[0_6px_18px_rgba(32,40,99,0.05)]';
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
 
 const STATUS_TONES: Record<SubmissionStatus, string> = {
   pending: 'bg-[#fdf3e2] text-[#8a5a12]',
@@ -90,15 +84,13 @@ const STATUS_TONES: Record<SubmissionStatus, string> = {
 
 export function StatusBadge({ status, label }: { status: SubmissionStatus; label: string }) {
   return (
-    <span className={`rounded-full px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wide ${STATUS_TONES[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-wide ${STATUS_TONES[status]}`}>
+      {status === 'pending' && <BreathingDot />}
       {label}
     </span>
   );
 }
 
-<<<<<<< Updated upstream
-export default function DashboardReview({ content, items, jwt, onChanged }: DashboardReviewProps) {
-=======
 /**
  * Antes/depois de uma edição de perfil: dois perfis lado a lado, como o site
  * mostra, com contorno laranja em cada parte que mudou — o auditor não precisa
@@ -150,13 +142,23 @@ function RevisionComparison({
 }
 
 export default function DashboardReview({ content, items, jwt, locale, portraitLabel = '{name}', scopeHint, onChanged }: DashboardReviewProps) {
->>>>>>> Stashed changes
   const { review } = content;
   const [selectedStatus, setSelectedStatus] = useState<SubmissionStatus | 'all'>('pending');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [openDossier, setOpenDossier] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
+
+  // Histórico: o que já foi decidido, do mais recente para o mais antigo.
+  const history = useMemo(
+    () =>
+      items
+        .filter((item) => item.reviewedAt && item.status !== 'pending')
+        .sort((a, b) => new Date(b.reviewedAt ?? 0).getTime() - new Date(a.reviewedAt ?? 0).getTime())
+        .slice(0, 12),
+    [items],
+  );
 
   const visibleItems = useMemo(
     () => (selectedStatus === 'all' ? items : items.filter((item) => item.status === selectedStatus)),
@@ -183,11 +185,24 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
   };
 
   return (
-    <section id="dashboard-review" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-review-heading">
-      <h2 id="dashboard-review-heading" className="text-lg font-bold text-[#101d70]">
-        {review.heading}
-      </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#40527a]">{review.paragraph}</p>
+    <section id="dashboard-review" className="grid scroll-mt-28 grid-cols-12 gap-5" aria-labelledby="dashboard-review-heading">
+      <div className={`${CARD} col-span-12 xl:col-span-8`}>
+      <div className="border-b border-[#202863]/8 px-6 py-4">
+        <SectionHeader
+          compact
+          id="dashboard-review-heading"
+          title={review.heading}
+          description={scopeHint ?? review.paragraph}
+          icon={
+            <>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.5 5 6.5v5c0 4.2 3 7.5 7 9 4-1.5 7-4.8 7-9v-5z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="m9 12 2 2 4-4" />
+            </>
+          }
+          badge={<CountPill>{items.filter((item) => item.status === 'pending').length}</CountPill>}
+        />
+      </div>
+      <div className="px-6 pb-6">
 
       <div className="mt-4 flex flex-wrap gap-2 sm:gap-3" role="toolbar" aria-label={review.filterLabel}>
         {review.filters.map((filter) => {
@@ -217,7 +232,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
         </p>
       )}
 
-      <div className={`${CARD_CLASSES} mt-4 px-5 py-2`}>
+      <div className="mt-5">
         {visibleItems.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{review.emptyState}</p>
         ) : (
@@ -234,14 +249,18 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                     animate={{ opacity: 1, y: 0 }}
                     exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                     transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
-                    className="border-b border-[#202863]/8 py-4 last:border-b-0"
+                    className={ROW}
                   >
                     <div className="flex flex-wrap items-start gap-4">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
-                          <EntityGlyph kind={item.kind} />
-                        </svg>
-                      </span>
+                      {item.kind === 'member' ? (
+                        <Avatar name={item.title} image={item.image} size={40} />
+                      ) : (
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
+                            <EntityGlyph kind={item.kind} />
+                          </svg>
+                        </span>
+                      )}
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -256,8 +275,6 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                           {content.manage.idLabel}: {item.documentId}
                         </p>
 
-<<<<<<< Updated upstream
-=======
                         {item.revision && (
                           <RevisionComparison
                             revision={item.revision}
@@ -334,7 +351,6 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                           )}
                         </AnimatePresence>
 
->>>>>>> Stashed changes
                         <label className="mt-3 block">
                           <span className="text-xs font-bold uppercase tracking-wide text-[#8894b4]">{review.noteLabel}</span>
                           <textarea
@@ -386,6 +402,62 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
             </AnimatePresence>
           </ul>
         )}
+      </div>
+
+      </div>
+      </div>
+
+      <div className={`${CARD} col-span-12 xl:col-span-4`}>
+      <div className="border-b border-[#202863]/8 px-6 py-4">
+        <h3 className="text-[0.95rem] font-bold leading-tight text-[#101d70]">{review.history.heading}</h3>
+      </div>
+      <div className="relative px-6 py-3 pl-8">
+        {history.length > 0 && (
+          <motion.span
+            aria-hidden="true"
+            className="absolute bottom-3 left-[1.35rem] top-3 w-px origin-top bg-gradient-to-b from-[#2f6be6]/60 via-[#202863]/20 to-transparent"
+            initial={shouldReduceMotion ? false : { scaleY: 0 }}
+            whileInView={{ scaleY: 1 }}
+            viewport={{ once: true, margin: '-60px' }}
+            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          />
+        )}
+        {history.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-500">{review.history.emptyState}</p>
+        ) : (
+          <ol>
+            {history.map((item, index) => (
+              <Reveal
+                as="li"
+                key={`${item.collection}-${item.documentId}-history`}
+                delay={index * 0.04}
+                className="relative flex flex-wrap items-center gap-3 py-3"
+              >
+                <span
+                  className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#202863]/10 bg-white text-[#5a6a92] shadow-[0_2px_8px_rgba(32,40,99,0.08)]"
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <EntityGlyph kind={item.kind} />
+                  </svg>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-[#101d70]">
+                    {item.title} <span className="font-medium text-[#8894b4]">· {review.kinds[item.kind]}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#5a6a92]">
+                    {review.history.decidedLabel
+                      .replace('{name}', item.reviewedBy ?? '—')
+                      .replace('{time}', item.reviewedAt ? formatRelativeTime(item.reviewedAt, locale) : '')}
+                    {item.reviewNote ? ` — “${item.reviewNote}”` : ''}
+                  </p>
+                </div>
+                <StatusBadge status={item.status} label={review.statusLabels[item.status]} />
+              </Reveal>
+            ))}
+          </ol>
+        )}
+      </div>
       </div>
     </section>
   );

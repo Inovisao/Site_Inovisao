@@ -12,6 +12,8 @@ import { getTranslations } from '../../i18n/utils';
 interface LoginModalProps {
   locale: Locale;
   onClose: () => void;
+  // Abre a criação de conta (quem ainda não é integrante).
+  onRegister?: () => void;
 }
 
 const FOCUSABLE_SELECTOR =
@@ -19,7 +21,7 @@ const FOCUSABLE_SELECTOR =
 const PASSWORD_MASK_CHARACTER = '\u2022';
 const PASSWORD_REVEAL_DURATION_MS = 500;
 
-export default function LoginModal({ locale, onClose }: LoginModalProps) {
+export default function LoginModal({ locale, onClose, onRegister }: LoginModalProps) {
   const t = getTranslations(locale).login.form;
   const dialogTitleId = useId();
   const usernameId = useId();
@@ -316,6 +318,15 @@ export default function LoginModal({ locale, onClose }: LoginModalProps) {
             >
               {submitting ? t.submitting : t.submit}
             </button>
+
+            {onRegister && (
+              <p className="mt-[4%] text-center text-[clamp(0.45rem,0.9vw,0.72rem)] text-blue-100/80">
+                {t.noAccount}{' '}
+                <button type="button" onClick={onRegister} className="font-semibold text-sky-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm">
+                  {t.registerNow}
+                </button>
+              </p>
+            )}
           </form>
         </div>
       </motion.div>
