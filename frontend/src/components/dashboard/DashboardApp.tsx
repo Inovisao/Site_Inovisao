@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import { clearSession, getSession, type Session } from '../../lib/auth';
@@ -19,8 +19,9 @@ import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import DashboardTrail from './DashboardTrail';
 import { ProjectCover } from '../projects/ProjectsDirectory';
-import DemoDock from './DemoDock';
+import DemoDock, { type DemoPersona, type DevMemberStage } from './DemoDock';
 import DashboardUsers from './DashboardUsers';
+import MemberProfileTab from './MemberProfileTab';
 import { DashboardGlyph, EntityGlyph, type DashboardEntityKind, type DashboardIcon } from './dashboardIcons';
 import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, CountPill, FOCUS_RING, Panel, ProgressRing, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
@@ -75,6 +76,15 @@ interface DerivedActivity {
   time: string;
 }
 
+const LOCAL_DEV_ADMIN_USERNAME = 'AdministradorProgramador';
+const DEFAULT_VIEW_BY_PERSONA: Record<DemoPersona, string> = {
+  member: 'dashboard-manage',
+  coordinator: 'dashboard-review',
+  host: 'dashboard-users',
+};
+
+type DashboardSection = DashboardTranslations['sections'][number] & { locked?: boolean };
+
 /**
  * Seletor de telas do painel: vertical à esquerda no desktop, faixa horizontal
  * rolável no celular. O realce desliza entre os itens com layoutId.
@@ -84,29 +94,37 @@ function SectionRail({
   label,
   active,
   badges,
+  unlocking,
   onSelect,
 }: {
-  sections: DashboardTranslations['sections'];
+  sections: DashboardSection[];
   label: string;
   active: string;
   badges: Record<string, number>;
+  unlocking: boolean;
   onSelect: (id: string) => void;
 }) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <nav aria-label={label} className="lg:sticky lg:top-28 lg:self-start">
+    <nav aria-label={label} className="min-w-0 lg:sticky lg:top-28 lg:self-start">
       <ul className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
         {sections.map((section) => {
           const isActive = section.id === active;
+          const isLocked = Boolean(section.locked);
+          const isUnlocking = unlocking && !isLocked && ['dashboard-profile', 'dashboard-overview', 'dashboard-projects'].includes(section.id);
           return (
             <li key={section.id} className="shrink-0">
               <button
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => onSelect(section.id)}
+                disabled={isLocked}
+                title={isLocked ? section.label : undefined}
+                onClick={() => {
+                  if (!isLocked) onSelect(section.id);
+                }}
                 className={`relative block w-full whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition-colors duration-200 ease-out ${FOCUS_RING} ${
-                  isActive ? 'text-[#101d70]' : 'text-[#5a6a92] hover:text-[#202863]'
+                  isLocked ? 'cursor-not-allowed text-[#9aa3b8] opacity-70' : isActive ? 'text-[#101d70]' : 'text-[#5a6a92] hover:text-[#202863]'
                 }`}
               >
                 {isActive && (
@@ -128,6 +146,36 @@ function SectionRail({
                       {badges[section.id]}
                     </span>
                   ) : null}
+                  <AnimatePresence initial={false}>
+                    {(isLocked || isUnlocking) && (
+                      <motion.svg
+                        key={`lock-${section.id}`}
+                        viewBox="0 0 24 24"
+                        className="ml-auto h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                        initial={false}
+                        animate={
+                          isUnlocking && !shouldReduceMotion
+                            ? { y: [0, -2, 16], rotate: [0, -10, 22], opacity: [1, 1, 0] }
+                            : { y: 0, rotate: 0, opacity: 1 }
+                        }
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: shouldReduceMotion ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <rect x="5.5" y="10" width="13" height="9" rx="2" />
+                        <motion.path
+                          strokeLinecap="round"
+                          d="M8 10V7a4 4 0 0 1 8 0v3"
+                          animate={isUnlocking && !shouldReduceMotion ? { y: [0, -2, -2], rotate: [0, -18, -18] } : { y: 0, rotate: 0 }}
+                          style={{ transformOrigin: '16px 10px' }}
+                          transition={{ duration: shouldReduceMotion ? 0 : 0.42, ease: 'easeOut' }}
+                        />
+                      </motion.svg>
+                    )}
+                  </AnimatePresence>
                 </span>
               </button>
             </li>
@@ -135,6 +183,50 @@ function SectionRail({
         })}
       </ul>
     </nav>
+  );
+}
+
+function CandidateArea({
+  content,
+  email,
+  message,
+  onEmailChange,
+  onSubmit,
+}: {
+  content: DashboardTranslations['candidate'];
+  email: string;
+  message: 'success' | 'invalid' | '';
+  onEmailChange: (value: string) => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <section id="dashboard-candidate" className="mt-10 scroll-mt-28">
+      <div className={`${SURFACE} mx-auto max-w-2xl p-7`}>
+        <SectionHeader id="dashboard-candidate-heading" title={content.heading} description={content.paragraph} />
+        <div className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <label className="sr-only" htmlFor="candidate-email">
+            {content.emailLabel}
+          </label>
+          <input
+            id="candidate-email"
+            type="email"
+            value={email}
+            onChange={(event) => onEmailChange(event.currentTarget.value)}
+            placeholder={content.emailPlaceholder}
+            className="w-full rounded-xl border border-[#202863]/15 bg-white px-3.5 py-2.5 text-sm text-[#101d70] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition duration-200 placeholder:text-[#8894b4] hover:border-[#202863]/30 focus:border-[#2f6be6] focus:outline-none focus:ring-2 focus:ring-[#2f6be6]/25"
+            aria-invalid={message === 'invalid'}
+          />
+          <button type="button" onClick={onSubmit} className={BUTTON_PRIMARY}>
+            {content.submitLabel}
+          </button>
+        </div>
+        {message && (
+          <p className={`mt-3 text-sm font-semibold ${message === 'success' ? 'text-[#23653a]' : 'text-[#a63b32]'}`} role="status">
+            {message === 'success' ? content.success : content.invalid}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -181,6 +273,13 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Tela aberta no painel (uma por vez) — atividades e agenda moram na visão geral.
   const [activeView, setActiveView] = useState('dashboard-overview');
+  const [devPersona, setDevPersona] = useState<DemoPersona>('host');
+  const [devMemberStage, setDevMemberStage] = useState<DevMemberStage>('pending');
+  const [unlockingSections, setUnlockingSections] = useState(false);
+  const previousMemberNeedsTrail = useRef(false);
+  const [publicCandidateView, setPublicCandidateView] = useState(false);
+  const [candidateEmail, setCandidateEmail] = useState('');
+  const [candidateMessage, setCandidateMessage] = useState<'success' | 'invalid' | ''>('');
   // Aba aberta nos cadastros (uma superfície, em vez de quatro caixas empilhadas).
   const [manageTab, setManageTab] = useState<'projects' | 'publications' | 'members' | 'events'>('projects');
   // Quem entrou e se tem o papel Host (auditor).
@@ -189,11 +288,13 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
   useEffect(() => {
     const stored = getSession();
+    const params = new URLSearchParams(window.location.search);
     setSession(stored);
+    setPublicCandidateView(params.get('candidate') === '1');
     setSessionChecked(true);
 
-    // Links "Criar conta" do site chegam aqui com ?register=1: abre o cadastro direto.
-    if (!stored && new URLSearchParams(window.location.search).get('register') === '1') {
+    // Mantém compatibilidade com links antigos; os CTAs públicos usam a área de Candidato.
+    if (!stored && params.get('register') === '1') {
       window.setTimeout(() => window.dispatchEvent(new CustomEvent(OPEN_REGISTER_EVENT)), 150);
     }
   }, []);
@@ -275,32 +376,47 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     return entries.sort((a, b) => b.timestamp - a.timestamp).slice(0, 8);
   }, [content.activity.createdLabel, content.activity.updatedLabel, events, locale, members, projects, publications]);
 
-  const isHost = sessionInfo?.isHost ?? false;
+  const realIsHost = sessionInfo?.isHost ?? false;
+  const isLocalDevAdmin = Boolean(import.meta.env.DEV && realIsHost && session?.user.username === LOCAL_DEV_ADMIN_USERNAME);
+  const effectivePersona = isLocalDevAdmin ? devPersona : null;
+  const isHost = effectivePersona ? effectivePersona === 'host' : realIsHost;
   // Coordenador audita só a própria equipe; o Host audita tudo.
-  const isCoordinator = sessionInfo?.isCoordinator ?? false;
+  const isCoordinator = effectivePersona ? effectivePersona === 'coordinator' : (sessionInfo?.isCoordinator ?? false);
   const canReview = isHost || isCoordinator;
+  const realRoleType = sessionInfo?.roleType ?? 'candidate';
   const profileStatus = sessionInfo?.profileStatus ?? 'none';
   /*
    * O painel completo abre na primeira aprovação e continua aberto: editar o
    * próprio cadastro devolve o registro para a fila (e tira do site público),
    * mas não tranca a pessoa para fora do portal.
    */
-  const hasFullAccess = isHost || (sessionInfo?.accessGranted ?? false);
+  const hasApprovedProfile = effectivePersona
+    ? effectivePersona === 'host' || effectivePersona === 'coordinator' || (effectivePersona === 'member' && devMemberStage !== 'pending')
+    : realIsHost || isCoordinator || (sessionInfo?.accessGranted ?? false);
   // Papel exibido no cartão de saudação (só rótulo; a regra vale no servidor).
-  const roleType = isHost ? 'host' : isCoordinator ? 'coordinator' : hasFullAccess ? 'authenticated' : 'candidate';
+  const roleType = effectivePersona
+    ? effectivePersona === 'member'
+      ? 'authenticated'
+      : effectivePersona
+    : realIsHost
+      ? 'host'
+      : isCoordinator
+        ? 'coordinator'
+        : hasApprovedProfile
+          ? 'authenticated'
+          : 'candidate';
   // Situação mostrada na tela de espera (quem chega aqui ainda não foi aprovado).
   const waitingStatus = profileStatus === 'approved' ? 'pending' : profileStatus;
 
-  const sections = useMemo(
-    () =>
-      content.sections.filter((section) => {
-        if (section.id === 'dashboard-review') return canReview;
-        if (section.id === 'dashboard-users') return isHost;
-        // Atividades e agenda não são telas: ficam dentro da visão geral.
-        return section.id !== 'dashboard-activity' && section.id !== 'dashboard-agenda';
-      }),
-    [canReview, content.sections, isHost],
-  );
+  const selectDevPersona = useCallback((persona: DemoPersona) => {
+    setDevPersona(persona);
+    setActiveView(DEFAULT_VIEW_BY_PERSONA[persona]);
+  }, []);
+  const selectDevMemberStage = useCallback((stage: DevMemberStage) => {
+    setDevPersona('member');
+    setDevMemberStage(stage);
+    setActiveView(stage === 'pending' ? 'dashboard-manage' : stage === 'trail' ? 'dashboard-trail' : 'dashboard-profile');
+  }, []);
 
   /*
    * Escopo dos cadastros. O servidor já recusa editar o que é de outra pessoa
@@ -316,6 +432,15 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const visibleProjects = useMemo(() => projects.filter(isMine), [isMine, projects]);
   const visibleEvents = useMemo(() => events.filter(isMine), [events, isMine]);
   const visiblePublications = useMemo(() => publications.filter(isMine), [isMine, publications]);
+  const mappedVisibleProjects = useMemo(() => visibleProjects.map((entity) => mapProject(entity, locale)), [locale, visibleProjects]);
+  const mappedVisibleEvents = useMemo(() => visibleEvents.map((entity) => mapEvent(entity, locale)), [locale, visibleEvents]);
+  const upcomingVisibleEvents = useMemo(
+    () =>
+      mappedVisibleEvents
+        .filter((event) => new Date(event.startsAt).getTime() >= Date.now())
+        .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()),
+    [mappedVisibleEvents],
+  );
   // Integrantes na gestão: o Host vê todos; a pessoa, só o próprio cadastro.
   const visibleMembers = useMemo(
     () => (isHost ? members : members.filter((member) => member.documentId === sessionInfo?.profileId)),
@@ -326,6 +451,20 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const ownMember = useMemo(
     () => members.find((member) => member.documentId === sessionInfo?.profileId) ?? null,
     [members, sessionInfo?.profileId],
+  );
+
+  /*
+   * Perfil mostrado na aba Perfil: o próprio cadastro. No dock de demonstração
+   * (Host simulando a persona de integrante, sem cadastro próprio) mostra um
+   * integrante aprovado como amostra, só para leitura.
+   */
+  const profileTabMember = useMemo(
+    () =>
+      ownMember ??
+      (effectivePersona === 'member'
+        ? (members.find((member) => member.submissionStatus === 'approved' && member.status !== 'former') ?? null)
+        : null),
+    [effectivePersona, members, ownMember],
   );
 
   const mappedTrailSteps = useMemo(() => trailSteps.map((entity) => mapTrailStep(entity, locale)), [locale, trailSteps]);
@@ -341,6 +480,74 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [locale, ownMember],
   );
   const trailPercent = mappedTrailSteps.length === 0 ? 0 : Math.round((ownTrailProgress.length / mappedTrailSteps.length) * 100);
+  const trailComplete = effectivePersona === 'member'
+    ? devMemberStage === 'complete'
+    : mappedTrailSteps.length > 0 && mappedTrailSteps.every((step) => ownTrailProgress.includes(step.id));
+  const isCandidateView = !effectivePersona && realRoleType === 'candidate';
+  const isPendingMember = !isCandidateView && !hasApprovedProfile;
+  const memberNeedsTrail = !isHost && !isCoordinator && hasApprovedProfile && !trailComplete;
+
+  useEffect(() => {
+    const wasLocked = previousMemberNeedsTrail.current;
+    previousMemberNeedsTrail.current = memberNeedsTrail;
+    if (!wasLocked || memberNeedsTrail || shouldReduceMotion) return;
+
+    setUnlockingSections(true);
+    const timeout = window.setTimeout(() => setUnlockingSections(false), 900);
+    return () => window.clearTimeout(timeout);
+  }, [memberNeedsTrail, shouldReduceMotion]);
+  const sectionById = useCallback(
+    (id: string, overrides: Partial<DashboardSection> = {}): DashboardSection => ({
+      ...(content.sections.find((section) => section.id === id) ?? { id, label: id }),
+      ...overrides,
+    }),
+    [content.sections],
+  );
+  const sections = useMemo<DashboardSection[]>(() => {
+    if (isCandidateView) return [];
+    if (isPendingMember) return [sectionById('dashboard-manage', { label: content.profile.singleSectionLabel })];
+    if (isHost)
+      return [
+        sectionById('dashboard-overview'),
+        sectionById('dashboard-projects'),
+        sectionById('dashboard-trail'),
+        sectionById('dashboard-manage'),
+        sectionById('dashboard-review'),
+        sectionById('dashboard-users'),
+      ];
+    if (isCoordinator)
+      return [
+        sectionById('dashboard-overview'),
+        sectionById('dashboard-projects'),
+        sectionById('dashboard-trail'),
+        sectionById('dashboard-manage'),
+        sectionById('dashboard-review'),
+      ];
+    /*
+     * Integrante: Perfil, Visão Geral e Projetos só abrem depois da trilha
+     * (Integrante Pós-Cadastro vê tudo trancado, menos a trilha).
+     */
+    return [
+      sectionById('dashboard-profile', { locked: memberNeedsTrail }),
+      sectionById('dashboard-overview', { locked: memberNeedsTrail }),
+      sectionById('dashboard-projects', { locked: memberNeedsTrail }),
+      sectionById('dashboard-trail'),
+    ];
+  }, [content.profile.singleSectionLabel, isCandidateView, isCoordinator, isHost, isPendingMember, memberNeedsTrail, sectionById]);
+
+  useEffect(() => {
+    if (isCandidateView) {
+      if (activeView !== 'dashboard-candidate') setActiveView('dashboard-candidate');
+      return;
+    }
+    if (memberNeedsTrail && activeView !== 'dashboard-trail') {
+      setActiveView('dashboard-trail');
+      return;
+    }
+    if (sections.length > 0 && !sections.some((section) => section.id === activeView && !section.locked)) {
+      setActiveView(sections.find((section) => !section.locked)?.id ?? sections[0].id);
+    }
+  }, [activeView, isCandidateView, memberNeedsTrail, sections]);
 
   const toggleTrailStep = useCallback(
     async (stepId: string, done: boolean) => {
@@ -443,19 +650,46 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       : publications.filter((publication) => publication.submittedByUsername && adviseeUsernames.has(publication.submittedByUsername));
 
     return [
-      ...reviewableMembers.map((member) => ({
-        documentId: member.documentId,
-        collection: 'members' as const,
-        kind: 'member' as const,
-        title: member.name,
-        submittedBy: member.submittedByUsername ?? undefined,
-        status: member.submissionStatus ?? 'pending',
-        reviewNote: member.reviewNote ?? '',
-        reviewedBy: member.reviewedByUsername ?? undefined,
-        reviewedAt: member.reviewedAt ?? undefined,
-        image: mapMember(member, locale).image || undefined,
-        dossier: buildMemberDossier(member),
-      })),
+      ...reviewableMembers.map((member) => {
+        const revision = member.pendingChanges;
+        /*
+         * Edição de um cadastro publicado: entra na fila como pendente, com o
+         * antes (o que está no ar) e o depois (o que foi pedido) para comparar.
+         */
+        if (revision?.status === 'pending') {
+          const after = { ...member, ...revision.fields } as StrapiMemberEntity;
+          return {
+            documentId: member.documentId,
+            collection: 'members' as const,
+            kind: 'member' as const,
+            title: member.name,
+            submittedBy: member.submittedByUsername ?? undefined,
+            status: 'pending' as const,
+            reviewNote: '',
+            image: mapMember(member, locale).image || undefined,
+            dossier: buildMemberDossier(after),
+            revision: {
+              before: mapMember(member, locale),
+              after: mapMember(after, locale),
+              changedFields: Object.keys(revision.fields),
+              submittedAt: revision.submittedAt,
+            },
+          };
+        }
+        return {
+          documentId: member.documentId,
+          collection: 'members' as const,
+          kind: 'member' as const,
+          title: member.name,
+          submittedBy: member.submittedByUsername ?? undefined,
+          status: member.submissionStatus ?? 'pending',
+          reviewNote: member.reviewNote ?? '',
+          reviewedBy: member.reviewedByUsername ?? undefined,
+          reviewedAt: member.reviewedAt ?? undefined,
+          image: mapMember(member, locale).image || undefined,
+          dossier: buildMemberDossier(member),
+        };
+      }),
       ...reviewableProjects.map((project) => ({
         documentId: project.documentId,
         collection: 'projects' as const,
@@ -512,7 +746,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     if (ownMember) {
       const missing = [
         !ownMember.photo && content.manage.members.fields.photo,
-        !ownMember.bio && content.manage.members.fields.bio,
+        !ownMember.bio && !ownMember.bioOptOut && content.manage.members.fields.bio,
         !(Array.isArray(ownMember.links) && ownMember.links.length > 0) && content.manage.members.fields.links,
       ].filter((label): label is string => Boolean(label));
       if (missing.length > 0) {
@@ -696,7 +930,35 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [content.manage.publicationKinds, memberOptions],
   );
 
+  const memberRegistrationLabels = {
+    ...content.manage.members,
+    heading: content.profile.heading,
+    newLabel: content.profile.startLabel,
+  };
+  const displayProjects = canReview ? mappedProjects : mappedVisibleProjects;
+  // Placeholder local: a integração com a lista real de notificações entra em uma etapa futura.
+  const submitCandidateEmail = () => {
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidateEmail.trim());
+    setCandidateMessage(valid ? 'success' : 'invalid');
+  };
+  const candidateArea = (
+    <CandidateArea
+      content={content.candidate}
+      email={candidateEmail}
+      message={candidateMessage}
+      onEmailChange={(value) => {
+        setCandidateEmail(value);
+        setCandidateMessage('');
+      }}
+      onSubmit={submitCandidateEmail}
+    />
+  );
+
   if (!sessionChecked) return null;
+
+  if (publicCandidateView) {
+    return <section className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8 xl:px-10">{candidateArea}</section>;
+  }
 
   if (!session) {
     return (
@@ -725,8 +987,17 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
   return (
     <section className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8 xl:px-10">
-      <div className="mx-auto grid max-w-[1800px] gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
-        <SectionRail sections={sections} label={content.sectionsLabel} active={activeView} badges={railBadges} onSelect={setActiveView} />
+      <div className={`mx-auto grid max-w-[1800px] grid-cols-1 gap-6 lg:gap-8 ${sections.length ? 'lg:grid-cols-[220px_minmax(0,1fr)]' : ''}`}>
+        {sections.length > 0 && (
+          <SectionRail
+            sections={sections}
+            label={content.sectionsLabel}
+            active={activeView}
+            badges={railBadges}
+            unlocking={unlockingSections}
+            onSelect={setActiveView}
+          />
+        )}
 
         <div className="min-w-0">
           <motion.div
@@ -735,7 +1006,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: shouldReduceMotion ? 0.12 : 0.5, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex items-center gap-4">
+            <div className="flex min-w-0 max-w-full items-center gap-4">
               {/* Foto da pessoa com o anel da trilha em volta: o progresso se desenha na chegada. */}
               <ProgressRing
                 percent={trailPercent}
@@ -746,7 +1017,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               </ProgressRing>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-lg font-bold leading-snug text-[#101d70]">
+                  <p className="min-w-0 max-w-full break-words text-lg font-bold leading-snug text-[#101d70]">
                     {content.greeting.replace('{name}', ownProfile?.name ?? session.user.username)}
                   </p>
                   <span className="rounded-full bg-[#eaf0fb] px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#202863]">
@@ -776,44 +1047,15 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
           {status !== 'ready' ? (
             <DataState status={status} labels={content.states} onRetry={() => void load()} />
-          ) : !hasFullAccess ? (
+          ) : isCandidateView ? (
+            candidateArea
+          ) : isPendingMember ? (
             /*
              * Tela de espera: quem acabou de se cadastrar preenche o próprio
              * perfil e acompanha a situação. O resto do painel só abre quando a
              * auditoria aprova (a regra também vale no servidor).
              */
-            <section id="dashboard-overview" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-profile-heading">
-              {/* Onde a pessoa está no caminho: conta → cadastro → análise → aprovação. */}
-              <ol className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {content.onboarding.steps.map((step, index) => {
-                  const position = waitingStatus === 'none' ? 0 : waitingStatus === 'rejected' ? 1 : 2;
-                  const reached = index <= position;
-                  const current = index === position;
-                  return (
-                    <motion.li
-                      key={step.title}
-                      className="relative pt-4"
-                      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : index * 0.08 }}
-                    >
-                      <motion.span
-                        aria-hidden="true"
-                        className={`absolute left-0 top-0 h-[3px] w-full origin-left rounded-full ${reached ? 'bg-gradient-to-r from-[#2f6be6] to-[#202863]' : 'bg-[#202863]/10'}`}
-                        initial={shouldReduceMotion ? false : { scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.2 + index * 0.1 }}
-                      />
-                      <p className={`text-[0.66rem] font-bold uppercase tracking-[0.14em] ${reached ? 'text-[#2f6be6]' : 'text-[#8894b4]'}`}>
-                        {String(index + 1).padStart(2, '0')}
-                      </p>
-                      <p className={`mt-1 text-sm font-bold ${current ? 'text-[#101d70]' : reached ? 'text-[#202863]' : 'text-[#8894b4]'}`}>{step.title}</p>
-                      <p className="mt-0.5 text-xs leading-snug text-[#5a6a92]">{step.description}</p>
-                    </motion.li>
-                  );
-                })}
-              </ol>
-
+            <section id="dashboard-manage" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-profile-heading">
               <div className={`${SURFACE} p-6`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 id="dashboard-profile-heading" className="text-lg font-bold text-[#101d70]">
@@ -840,11 +1082,13 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               <div className="mt-4">
                 <ManagePanel
                   collection="members"
+                  locale={locale}
                   labels={content.manage}
-                  formLabels={{ ...content.manage.members, heading: content.profile.heading }}
+                  formLabels={memberRegistrationLabels}
                   stateLabels={content.states}
                   fields={memberFields}
                   canCreate={!ownMember}
+                  submitLabel={content.profile.submitLabel}
                   rows={
                     ownMember
                       ? [
@@ -887,6 +1131,59 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 className="mt-8"
               >
                 {activeView === 'dashboard-overview' && (
+                  !canReview ? (
+                    <section id="dashboard-overview" className="scroll-mt-28" aria-labelledby="dashboard-member-overview-heading">
+                      <div className="grid grid-cols-12 gap-5">
+                        <MetricCard icon="projects" label={content.memberOverview.projectsLabel} value={mappedVisibleProjects.length} index={0} />
+                        <MetricCard icon="events" label={content.memberOverview.eventsLabel} value={upcomingVisibleEvents.length} index={1} />
+                        <MetricCard icon="members" label={content.memberOverview.trailLabel} value={trailPercent} index={2} />
+                        <Panel className="col-span-12 xl:col-span-7" delay={0.12} icon={<DashboardGlyph icon="projects" />} id="dashboard-member-overview-heading" title={content.memberOverview.heading}>
+                          {mappedVisibleProjects.length === 0 ? (
+                            <p className="mt-5 text-sm text-[#5a6a92]">{content.memberOverview.noProjects}</p>
+                          ) : (
+                            <ul className="mt-4">
+                              {mappedVisibleProjects.map((project, index) => (
+                                <Reveal as="li" key={project.id} delay={index * 0.04} className={ROW}>
+                                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eaf0fb] text-[#2f6be6]" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                      <DashboardGlyph icon="projects" />
+                                    </svg>
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-bold text-[#101d70]">{project.title}</p>
+                                    {project.summary && <p className="mt-1 line-clamp-1 text-xs text-[#5a6a92]">{project.summary}</p>}
+                                  </div>
+                                  <StatusBadge status={project.submissionStatus} label={content.review.statusLabels[project.submissionStatus]} />
+                                </Reveal>
+                              ))}
+                            </ul>
+                          )}
+                        </Panel>
+                        <Panel className="col-span-12 xl:col-span-5" delay={0.16} icon={<DashboardGlyph icon="events" />} id="dashboard-member-events-heading" title={content.memberOverview.eventsLabel}>
+                          {upcomingVisibleEvents.length === 0 ? (
+                            <div className="mt-5 rounded-xl bg-[#f4f6fb] p-5 text-sm leading-relaxed text-[#5a6a92]">
+                              <p>{content.memberOverview.noEvents}</p>
+                              <p className="mt-2 text-xs">{content.memberOverview.futureCalendar}</p>
+                            </div>
+                          ) : (
+                            <ul className="mt-4">
+                              {upcomingVisibleEvents.map((event, index) => (
+                                <Reveal as="li" key={event.id} delay={index * 0.04} className={ROW}>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-bold text-[#101d70]">{event.title}</p>
+                                    <p className="mt-1 text-xs text-[#8894b4]">
+                                      {new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(event.startsAt))}
+                                      {event.place ? ` · ${event.place}` : ''}
+                                    </p>
+                                  </div>
+                                </Reveal>
+                              ))}
+                            </ul>
+                          )}
+                        </Panel>
+                      </div>
+                    </section>
+                  ) : (
                   <>
               <div className="grid grid-cols-12 gap-5">
                 <MetricCard icon="projects" label={content.metrics.projects} value={mappedProjects.length} index={0} />
@@ -1064,6 +1361,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               </div>
 
                   </>
+                  )
                 )}
 
                 {activeView === 'dashboard-projects' && (
@@ -1074,7 +1372,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     id="dashboard-projects-heading"
                     title={content.projects.heading}
                     icon={<DashboardGlyph icon="projects" />}
-                    badge={<CountPill>{mappedProjects.length}</CountPill>}
+                    badge={<CountPill>{displayProjects.length}</CountPill>}
                     action={
                       <a
                         href={content.projects.viewAllHref}
@@ -1096,12 +1394,12 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                   />
                 </div>
 
-                {mappedProjects.length === 0 ? (
+                {displayProjects.length === 0 ? (
                   <p className={`${CARD} mt-5 p-8 text-center text-sm text-slate-500`}>{content.projects.emptyState}</p>
                 ) : (
                   /* Um card por projeto, com capa, categoria, andamento e equipe — ocupa a largura inteira em 2 a 4 colunas. */
                   <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                    {mappedProjects.map((project, index) => (
+                    {displayProjects.map((project, index) => (
                       <Reveal as="li" key={project.id} delay={index * 0.05} className={`${CARD} group/project flex flex-col`}>
                         <div className="p-3 pb-0">
                           <ProjectCover project={project} coverLabel={projectsContent.coverLabel} className="aspect-[16/9] w-full" />
@@ -1173,6 +1471,19 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               </section>
                 )}
 
+                {activeView === 'dashboard-profile' && !canReview && (
+                  <MemberProfileTab
+                    content={content}
+                    locale={locale}
+                    portraitLabel={peopleContent.portraitLabel}
+                    member={profileTabMember}
+                    fields={memberFields}
+                    jwt={session.jwt}
+                    canEdit={Boolean(ownMember)}
+                    onChanged={() => void load()}
+                  />
+                )}
+
                 {activeView === 'dashboard-trail' && (
               <DashboardTrail
                 content={content}
@@ -1186,7 +1497,17 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               />
                 )}
 
-                {activeView === 'dashboard-manage' && (
+                {activeView === 'dashboard-manage' && isCoordinator && !isHost ? (
+                  <DashboardReview
+                    content={content}
+                    items={reviewItems.filter((item) => item.kind === 'member')}
+                    jwt={session.jwt}
+                    locale={locale}
+                    portraitLabel={peopleContent.portraitLabel}
+                    scopeHint={content.review.teamScopeHint}
+                    onChanged={() => void load()}
+                  />
+                ) : activeView === 'dashboard-manage' && (
               <section id="dashboard-manage" className={`${CARD} scroll-mt-28`} aria-labelledby="dashboard-manage-heading">
                 <div className="border-b border-[#202863]/8 px-6 py-4">
                   <SectionHeader
@@ -1294,6 +1615,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                   <ManagePanel
                     bare
                     collection="members"
+                    locale={locale}
                     labels={content.manage}
                     formLabels={
                       isHost ? content.manage.members : { ...content.manage.members, heading: content.profile.heading }
@@ -1343,6 +1665,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     items={reviewItems}
                     jwt={session.jwt}
                     locale={locale}
+                    portraitLabel={peopleContent.portraitLabel}
+                    portraitLabel={peopleContent.portraitLabel}
                     scopeHint={isHost ? undefined : content.review.teamScopeHint}
                     onChanged={() => void load()}
                   />
@@ -1356,7 +1680,17 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
           )}
         </div>
       </div>
-      <DemoDock content={content.demo} currentUsername={session.user.username} />
+      {isLocalDevAdmin ? (
+        <DemoDock
+          content={content.demo}
+          activePersona={devPersona}
+          activeMemberStage={devMemberStage}
+          onSelectPersona={selectDevPersona}
+          onSelectMemberStage={selectDevMemberStage}
+        />
+      ) : (
+        <DemoDock content={content.demo} currentUsername={session.user.username} />
+      )}
     </section>
   );
 }

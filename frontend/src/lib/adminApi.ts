@@ -123,6 +123,8 @@ export interface SessionInfo {
   // Acesso ao painel: concedido na primeira aprovação, mantido enquanto não for recusado.
   accessGranted: boolean;
   profileId: string | null;
+  roleType?: PortalRoleType;
+  roleName?: string;
 }
 
 export interface PortalUser {

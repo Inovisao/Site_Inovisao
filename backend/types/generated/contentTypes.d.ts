@@ -659,12 +659,13 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
     advisor: Schema.Attribute.Relation<'manyToOne', 'api::member.member'>;
     bio: Schema.Attribute.Text;
     bioEn: Schema.Attribute.Text;
+    bioOptOut: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     birthDate: Schema.Attribute.Date;
+    birthDateHidden: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
     category: Schema.Attribute.Enumeration<
-      ['coordinator', 'researchers', 'volunteers']
-    > &
-      Schema.Attribute.Required &
-      Schema.Attribute.DefaultTo<'researchers'>;
+      ['coordinator', 'researchers', 'volunteers', 'collaborators']
+    >;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -682,6 +683,7 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
       'oneToMany',
       'api::project.project'
     >;
+    pendingChanges: Schema.Attribute.JSON;
     photo: Schema.Attribute.Media<'images'>;
     photoPosition: Schema.Attribute.String;
     projects: Schema.Attribute.Relation<'manyToMany', 'api::project.project'>;
@@ -692,11 +694,15 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
     publishedAt: Schema.Attribute.DateTime;
     researchArea: Schema.Attribute.String;
     researchAreaEn: Schema.Attribute.String;
+    researcherStage: Schema.Attribute.Enumeration<
+      ['undergraduate', 'masters', 'doctorate', 'postdoc']
+    >;
     reviewedAt: Schema.Attribute.DateTime;
     reviewedByUsername: Schema.Attribute.String;
     reviewNote: Schema.Attribute.Text;
     role: Schema.Attribute.String;
     roleEn: Schema.Attribute.String;
+    sex: Schema.Attribute.Enumeration<['male', 'female', 'undisclosed']>;
     startDate: Schema.Attribute.Date;
     status: Schema.Attribute.Enumeration<['current', 'former']> &
       Schema.Attribute.Required &

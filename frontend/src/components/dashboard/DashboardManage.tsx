@@ -2,6 +2,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import type { DashboardFormTranslations, DashboardTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
+import MemberProfileForm from './MemberProfileForm';
 import type { Collection } from '../../lib/adminApi';
 import { createEntry, deleteEntry, updateEntry, uploadImage } from '../../lib/adminApi';
 import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from '../../lib/strapi';
@@ -94,6 +96,7 @@ interface EntityRow {
 }
 
 interface ManagePanelProps {
+  locale?: Locale;
   collection: Collection;
   labels: DashboardTranslations['manage'];
   formLabels: DashboardFormTranslations;
@@ -110,6 +113,7 @@ interface ManagePanelProps {
   scopeHint?: string;
   // Sem caixa nem título próprio: usado dentro das abas de Cadastros.
   bare?: boolean;
+  submitLabel?: string;
 }
 
 function initialValues(fields: FieldDef[], entity?: Record<string, unknown>): FormValues {
@@ -337,6 +341,7 @@ function Field({
 }
 
 export default function ManagePanel({
+  locale = 'en',
   collection,
   labels,
   formLabels,
@@ -349,6 +354,7 @@ export default function ManagePanel({
   canCreate = true,
   scopeHint,
   bare = false,
+  submitLabel,
 }: ManagePanelProps) {
   // null = formulário fechado; '' = criando; documentId = editando aquele registro.
   const [editing, setEditing] = useState<string | null>(null);
@@ -467,7 +473,13 @@ export default function ManagePanel({
       )}
 
       <AnimatePresence initial={false}>
-        {editing !== null && (
+        {editing !== null && collection === 'members' && (
+          <motion.div key={`member-${editing}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <MemberProfileForm locale={locale} entity={editing ? entityById.get(editing) : undefined} fields={fields} jwt={jwt} labels={labels} savingLabel={stateLabels.saving} submitLabel={submitLabel}
+              onSaved={() => { closeForm(); onChanged(); }} onCancel={closeForm} />
+          </motion.div>
+        )}
+        {editing !== null && collection !== 'members' && (
           <motion.form
             onSubmit={handleSubmit}
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -552,7 +564,7 @@ export default function ManagePanel({
                     aria-hidden="true"
                   />
                 )}
-                {busy ? stateLabels.saving : labels.saveLabel}
+                {busy ? stateLabels.saving : (submitLabel ?? labels.saveLabel)}
               </button>
               <button type="button" onClick={closeForm} className={BUTTON_SECONDARY}>
                 {labels.cancelLabel}

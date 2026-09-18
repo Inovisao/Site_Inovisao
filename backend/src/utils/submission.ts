@@ -28,7 +28,9 @@ export const COORDINATOR_ROLE_NAME = 'Coordinator';
 export const COORDINATOR_ROLE_TYPE = 'coordinator';
 
 // Campos da decisão: quem audita escreve, e só esses.
-const DECISION_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt'];
+// revisionDecision não é coluna: é o veredito sobre a edição de um cadastro já
+// publicado (ver src/utils/memberRevision.ts), tratado no controller de integrante.
+const DECISION_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt', 'revisionDecision'];
 // Preenchidos pelo servidor; ninguém escreve pela API.
 const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted', 'reviewedByUsername'];
 // Campos pessoais que não vão para o site: o autor escreve sem devolver o

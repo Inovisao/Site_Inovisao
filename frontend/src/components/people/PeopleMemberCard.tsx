@@ -5,6 +5,10 @@ import { memberAnchorId } from './memberAnchor';
 
 export type PeopleCardMember = PeopleMember | FormerPeopleMember;
 
+// Partes do card que podem receber o contorno de revisão (o que mudou numa edição).
+export type PeopleCardPart = 'photo' | 'name' | 'primary' | 'secondary';
+export const CARD_HIGHLIGHT = 'rounded-md ring-2 ring-[#FEB13F] ring-offset-2 ring-offset-white';
+
 type MemberBadgeKind = 'volunteer' | 'graduateResearcher' | 'pibicResearcher' | 'coordinator';
 
 function normalizeRole(role: string) {
@@ -103,7 +107,7 @@ function MemberBadge({ role }: { role: string }) {
   );
 }
 
-function MemberPhoto({ member, portraitLabel }: { member: PeopleCardMember; portraitLabel: string }) {
+function MemberPhoto({ member, portraitLabel, highlighted = false }: { member: PeopleCardMember; portraitLabel: string; highlighted?: boolean }) {
   const initials = member.name
     .replace(/^(Prof\.|Dr\.|Dra\.)\s+/i, '')
     .split(' ')
@@ -114,7 +118,7 @@ function MemberPhoto({ member, portraitLabel }: { member: PeopleCardMember; port
     .toUpperCase();
 
   return (
-    <div className="relative aspect-[1.04/1] w-full shrink-0 overflow-hidden rounded-lg bg-[#eef3ff]">
+    <div className={`relative aspect-[1.04/1] w-full shrink-0 overflow-hidden rounded-lg bg-[#eef3ff] ${highlighted ? CARD_HIGHLIGHT : ''}`}>
       {member.image ? (
         <img
           src={member.image}
@@ -152,6 +156,8 @@ interface PeopleMemberCardProps {
   openLabel?: string;
   className?: string;
   onOpen?: () => void;
+  // Contorno laranja nas partes alteradas (comparação antes/depois na auditoria).
+  highlights?: Partial<Record<PeopleCardPart, boolean>>;
 }
 
 export function peopleMemberCardLayoutId(member: PeopleCardMember) {
@@ -169,6 +175,7 @@ export default function PeopleMemberCard({
   openLabel,
   className = '',
   onOpen,
+  highlights = {},
 }: PeopleMemberCardProps) {
   const isFormerMember = member.status === 'former';
   const primaryDetail = isFormerMember ? member.academicBackground : member.role;
@@ -198,16 +205,16 @@ export default function PeopleMemberCard({
           : ''
       } ${className}`}
     >
-      <MemberPhoto member={member} portraitLabel={portraitLabel} />
+      <MemberPhoto member={member} portraitLabel={portraitLabel} highlighted={highlights.photo} />
 
       <div className="flex min-w-0 flex-1 flex-col px-3 pt-5 sm:px-4">
-        <h3 className="text-[1.08rem] font-bold leading-snug text-[#101d70] sm:text-[1.16rem]">{member.name}</h3>
+        <h3 className={`text-[1.08rem] font-bold leading-snug text-[#101d70] sm:text-[1.16rem] ${highlights.name ? `${CARD_HIGHLIGHT} px-1` : ''}`}>{member.name}</h3>
         <p
           className={`${
             isFormerMember
               ? 'mt-2.5 text-[0.92rem] font-normal leading-relaxed text-[#53617c]'
               : 'mt-1.5 text-[0.95rem] font-semibold leading-snug text-[#1256d8]'
-          }`}
+          } ${highlights.primary ? `${CARD_HIGHLIGHT} px-1` : ''}`}
         >
           {primaryDetail}
         </p>
@@ -216,7 +223,7 @@ export default function PeopleMemberCard({
             isFormerMember
               ? 'mt-auto pt-2 text-[0.82rem] leading-snug text-[#8390ab]'
               : 'mt-2.5 text-[0.9rem] leading-relaxed text-[#53617c]'
-          }`}
+          } ${highlights.secondary ? `${CARD_HIGHLIGHT} px-1` : ''}`}
         >
           {secondaryDetail}
         </p>

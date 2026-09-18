@@ -1,10 +1,13 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { DashboardTranslations } from '../../i18n/translations';
-import type { SubmissionStatus } from '../../types/content';
+import type { Locale } from '../../i18n/config';
+import type { Member, SubmissionStatus } from '../../types/content';
 import type { Collection } from '../../lib/adminApi';
 import { updateEntry } from '../../lib/adminApi';
 import { EntityGlyph } from './dashboardIcons';
+import { changedFieldLabels } from './MemberProfileTab';
+import MemberProfileView, { profileHighlights } from './MemberProfileView';
 import { Avatar, BreathingDot, CARD, CountPill, FOCUS_RING, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
 const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -50,13 +53,22 @@ export interface ReviewItem {
   // Foto da pessoa (itens de integrante), para o auditor reconhecer quem é.
   image?: string;
   dossier: DossierSection[];
+  // Edição de um cadastro já publicado: o antes (no ar) e o depois (pedido).
+  revision?: {
+    before: Member;
+    after: Member;
+    changedFields: string[];
+    submittedAt: string;
+  };
 }
 
 interface DashboardReviewProps {
   content: DashboardTranslations;
   items: ReviewItem[];
   jwt: string;
-  locale: string;
+  locale: Locale;
+  // Rótulo do retrato, para os cards da comparação antes/depois.
+  portraitLabel?: string;
   // Aviso de alçada, exibido a quem audita só a própria equipe.
   scopeHint?: string;
   onChanged: () => void;
@@ -79,7 +91,57 @@ export function StatusBadge({ status, label }: { status: SubmissionStatus; label
   );
 }
 
-export default function DashboardReview({ content, items, jwt, locale, scopeHint, onChanged }: DashboardReviewProps) {
+/**
+ * Antes/depois de uma edição de perfil: dois perfis lado a lado, como o site
+ * mostra, com contorno laranja em cada parte que mudou — o auditor não precisa
+ * caçar a diferença.
+ */
+function RevisionComparison({
+  revision,
+  labels,
+  locale,
+  portraitLabel,
+  shouldReduceMotion,
+}: {
+  revision: NonNullable<ReviewItem['revision']>;
+  labels: DashboardTranslations['review']['revision'];
+  locale: Locale;
+  portraitLabel: string;
+  shouldReduceMotion: boolean | null;
+}) {
+  const highlights = profileHighlights(revision.changedFields);
+  const changed = changedFieldLabels(revision.changedFields, locale);
+  return (
+    <div className="mt-4 w-full min-w-0">
+      <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#5a6a92]">
+        <span className="font-bold uppercase tracking-wide text-[#8894b4]">{labels.changedLabel}:</span>
+        {changed.map((label) => (
+          <span key={label} className="rounded-full border border-[#FEB13F] bg-[#fff7e8] px-2 py-0.5 font-semibold text-[#8a5a12]">
+            {label}
+          </span>
+        ))}
+      </p>
+      <div className="mt-3 grid grid-cols-1 gap-4 2xl:grid-cols-2">
+        {(['before', 'after'] as const).map((side) => (
+          <div key={side} className={`rounded-2xl p-4 ${side === 'after' ? 'bg-[#fff7e8] ring-1 ring-[#FEB13F]/50' : 'bg-[#f4f6fb]'}`}>
+            <p className={`mb-3 text-[0.68rem] font-bold uppercase tracking-wide ${side === 'after' ? 'text-[#8a5a12]' : 'text-[#8894b4]'}`}>
+              {side === 'before' ? labels.beforeLabel : labels.afterLabel}
+            </p>
+            <MemberProfileView
+              member={revision[side]}
+              locale={locale}
+              portraitLabel={portraitLabel}
+              shouldReduceMotion={shouldReduceMotion}
+              highlights={side === 'after' ? highlights : undefined}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function DashboardReview({ content, items, jwt, locale, portraitLabel = '{name}', scopeHint, onChanged }: DashboardReviewProps) {
   const { review } = content;
   const [selectedStatus, setSelectedStatus] = useState<SubmissionStatus | 'all'>('pending');
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -109,12 +171,11 @@ export default function DashboardReview({ content, items, jwt, locale, scopeHint
     setError(null);
 
     try {
-      await updateEntry(
-        item.collection,
-        item.documentId,
-        { submissionStatus: status, reviewNote: notes[key] ?? item.reviewNote },
-        jwt,
-      );
+      // Revisão de cadastro publicado: o veredito é sobre a edição, não sobre a pessoa.
+      const decision = item.revision
+        ? { revisionDecision: status, reviewNote: notes[key] ?? item.reviewNote }
+        : { submissionStatus: status, reviewNote: notes[key] ?? item.reviewNote };
+      await updateEntry(item.collection, item.documentId, decision, jwt);
       onChanged();
     } catch (decisionError) {
       setError(decisionError instanceof Error ? decisionError.message : String(decisionError));
@@ -207,12 +268,22 @@ export default function DashboardReview({ content, items, jwt, locale, scopeHint
                           <StatusBadge status={item.status} label={review.statusLabels[item.status]} />
                         </div>
                         <p className="mt-1 text-xs font-medium text-[#8894b4]">
-                          {review.kinds[item.kind]}
+                          {item.revision ? review.revision.kindLabel : review.kinds[item.kind]}
                           {item.submittedBy ? ` · ${review.submittedByLabel.replace('{name}', item.submittedBy)}` : ''}
                         </p>
                         <p className="mt-0.5 font-mono text-[0.68rem] text-[#8894b4]">
                           {content.manage.idLabel}: {item.documentId}
                         </p>
+
+                        {item.revision && (
+                          <RevisionComparison
+                            revision={item.revision}
+                            labels={review.revision}
+                            locale={locale}
+                            portraitLabel={portraitLabel}
+                            shouldReduceMotion={shouldReduceMotion}
+                          />
+                        )}
 
                         {item.dossier.length > 0 && (
                           <button
@@ -300,7 +371,7 @@ export default function DashboardReview({ content, items, jwt, locale, scopeHint
                             onClick={() => void decide(item, 'approved')}
                             className={`rounded-full bg-[#e6f4ec] px-4 py-2 text-xs font-bold text-[#1c7a4b] transition hover:bg-[#d6ecdf] disabled:opacity-60 ${FOCUS_RING}`}
                           >
-                            {review.approveLabel}
+                            {item.revision ? review.revision.approveLabel : review.approveLabel}
                           </button>
                         )}
                         {item.status !== 'rejected' && (
@@ -310,10 +381,10 @@ export default function DashboardReview({ content, items, jwt, locale, scopeHint
                             onClick={() => void decide(item, 'rejected')}
                             className={`rounded-full bg-[#fdeeed] px-4 py-2 text-xs font-bold text-[#a63b32] transition hover:bg-[#fbdedb] disabled:opacity-60 ${FOCUS_RING}`}
                           >
-                            {review.rejectLabel}
+                            {item.revision ? review.revision.rejectLabel : review.rejectLabel}
                           </button>
                         )}
-                        {item.status !== 'pending' && (
+                        {item.status !== 'pending' && !item.revision && (
                           <button
                             type="button"
                             disabled={busy}

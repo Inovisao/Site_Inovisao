@@ -7,6 +7,7 @@ import {
   HOST_ROLE_NAME,
   HOST_ROLE_TYPE,
 } from './utils/submission';
+import { seedDevData } from './utils/devSeed';
 
 // Conteúdos que o site consome e que a área de integrantes cadastra.
 const CONTENT_TYPES = [
@@ -36,6 +37,10 @@ const AUTHENTICATED_PLUGIN_ACTIONS = [
 
 // Administração de contas dentro do portal: exclusiva do Host.
 const HOST_ONLY_ACTIONS = ['api::session.session.users', 'api::session.session.updateUser'];
+const DEV_ADMIN_ENABLED_ENV = 'INOVISAO_DEV_ADMIN_ENABLED';
+const DEV_ADMIN_PASSWORD_ENV = 'INOVISAO_DEV_ADMIN_PASSWORD';
+const DEV_ADMIN_USERNAME = 'AdministradorProgramador';
+const DEV_ADMIN_EMAIL = 'administrador.programador@inovisao.local';
 
 /**
  * Garante que um papel do users-permissions tenha as permissões listadas.
@@ -117,6 +122,44 @@ async function ensureHostRole(strapi: Core.Strapi) {
   );
 }
 
+async function ensureLocalDevAdmin(strapi: Core.Strapi, hostRole: { id: number | string }) {
+  if (process.env.NODE_ENV === 'production' || process.env[DEV_ADMIN_ENABLED_ENV] !== 'true') return;
+
+  const password = process.env[DEV_ADMIN_PASSWORD_ENV];
+  if (!password) {
+    strapi.log.warn(`${DEV_ADMIN_PASSWORD_ENV} não foi definida; a conta local de desenvolvimento não foi criada.`);
+    return;
+  }
+
+  const userService = strapi.plugin('users-permissions').service('user');
+  const existing = await strapi
+    .query('plugin::users-permissions.user')
+    .findOne({ where: { username: DEV_ADMIN_USERNAME }, populate: ['role'] });
+
+  if (!existing) {
+    await userService.add({
+      username: DEV_ADMIN_USERNAME,
+      email: DEV_ADMIN_EMAIL,
+      password,
+      provider: 'local',
+      confirmed: true,
+      blocked: false,
+      role: hostRole.id,
+    });
+    return;
+  }
+
+  const needsPassword = !existing.password || !(await userService.validatePassword(password, existing.password));
+  await userService.edit(existing.id, {
+    email: DEV_ADMIN_EMAIL,
+    provider: 'local',
+    confirmed: true,
+    blocked: false,
+    role: hostRole.id,
+    ...(needsPassword ? { password } : {}),
+  });
+}
+
 export default {
   register(/* { strapi }: { strapi: Core.Strapi } */) {},
 
@@ -141,7 +184,9 @@ export default {
     await ensureCoordinatorRole(strapi);
     await ensurePermissions(strapi, COORDINATOR_ROLE_TYPE, authenticatedActions);
 
-    await ensureHostRole(strapi);
+    const hostRole = await ensureHostRole(strapi);
     await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS]);
+    await ensureLocalDevAdmin(strapi, hostRole);
+    await seedDevData(strapi, process.env[DEV_ADMIN_PASSWORD_ENV]);
   },
 };
