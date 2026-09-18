@@ -22,15 +22,26 @@
     "roleEn": {
       "type": "string"
     },
+    "sex": {
+      "type": "enumeration",
+      "enum": ["male", "female", "undisclosed"]
+    },
+    "researcherStage": {
+      "type": "enumeration",
+      "enum": ["undergraduate", "masters", "doctorate", "postdoc"]
+    },
+    "birthDateHidden": {
+      "type": "boolean",
+      "default": false
+    },
+    "bioOptOut": {
+      "type": "boolean",
+      "default": false
+    },
     "category": {
       "type": "enumeration",
-      "enum": [
-        "coordinator",
-        "researchers",
-        "volunteers"
-      ],
-      "default": "researchers",
-      "required": true
+      "enum": ["coordinator", "researchers", "volunteers", "collaborators"],
+      "required": false
     },
     "researchArea": {
       "type": "string"
@@ -47,19 +58,14 @@
     "photo": {
       "type": "media",
       "multiple": false,
-      "allowedTypes": [
-        "images"
-      ]
+      "allowedTypes": ["images"]
     },
     "photoPosition": {
       "type": "string"
     },
     "status": {
       "type": "enumeration",
-      "enum": [
-        "current",
-        "former"
-      ],
+      "enum": ["current", "former"],
       "default": "current",
       "required": true
     },
@@ -99,11 +105,7 @@
     },
     "submissionStatus": {
       "type": "enumeration",
-      "enum": [
-        "pending",
-        "approved",
-        "rejected"
-      ],
+      "enum": ["pending", "approved", "rejected"],
       "default": "pending",
       "required": true
     },
@@ -120,6 +122,40 @@
     },
     "submittedByUsername": {
       "type": "string"
+<<<<<<< Updated upstream
+=======
+    },
+    "advisor": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::member.member",
+      "inversedBy": "advisees"
+    },
+    "advisees": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::member.member",
+      "mappedBy": "advisor"
+    },
+    "accessGranted": {
+      "type": "boolean",
+      "default": false
+    },
+    "trailProgress": {
+      "type": "json"
+    },
+    "reviewedByUsername": {
+      "type": "string"
+    },
+    "publications": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::publication.publication",
+      "mappedBy": "members"
+    },
+    "pendingChanges": {
+      "type": "json"
+>>>>>>> Stashed changes
     }
   }
 }
