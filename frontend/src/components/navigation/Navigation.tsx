@@ -40,7 +40,12 @@ interface LanguageSwitchLinkProps {
 function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitchLinkProps) {
   const t = getTranslations(locale);
   const targetLocale: Locale = locale === 'en' ? 'pt-BR' : 'en';
-  const targetPath = getEquivalentPath(currentPath, targetLocale);
+  const [candidateQuery, setCandidateQuery] = useState('');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setCandidateQuery(params.get('candidate') === '1' ? '?candidate=1' : '');
+  }, [currentPath]);
+  const targetPath = `${getEquivalentPath(currentPath, targetLocale)}${candidateQuery}`;
   const flagSrc = targetLocale === 'pt-BR' ? BRAZIL_FLAG_SRC : USA_FLAG_SRC;
 
   return (
