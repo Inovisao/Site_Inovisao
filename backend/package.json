@@ -10,6 +10,7 @@
     "dev": "strapi develop",
     "develop": "strapi develop",
     "seed:example": "node ./scripts/seed.js",
+    "test": "node tests/run.cjs",
     "start": "strapi start",
     "test:member-profile": "node tests/runMemberProfileTests.cjs",
     "strapi": "strapi",
