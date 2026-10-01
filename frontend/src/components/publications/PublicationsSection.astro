@@ -1,0 +1,100 @@
+---
+import PublicationsDirectory from './PublicationsDirectory';
+import type { PublicationsTranslations } from '../../i18n/translations';
+import type { Locale } from '../../i18n/config';
+
+interface Props {
+  content: PublicationsTranslations;
+  // O idioma escolhe qual campo de cada cadastro é exibido (base em português,
+  // versão em inglês quando preenchida).
+  locale: Locale;
+}
+
+const { content, locale } = Astro.props;
+---
+
+<main>
+  <section
+    class="relative isolate min-h-[318px] overflow-hidden border-b border-[#202863]/10 bg-white px-5 pt-[72px] sm:px-8"
+    aria-labelledby="publications-title"
+  >
+    {/* lavagem de cor: azul-claro nas bordas, branco no centro, para o texto respirar */}
+    <div
+      class="pointer-events-none absolute inset-0"
+      aria-hidden="true"
+      style="background:
+        radial-gradient(58% 120% at 0% 22%, rgba(47, 107, 230, 0.10), transparent 68%),
+        radial-gradient(52% 118% at 100% 78%, rgba(47, 107, 230, 0.09), transparent 66%),
+        linear-gradient(180deg, #f7f9fd 0%, #ffffff 62%);"
+    >
+    </div>
+
+    {/* composição esquerda: bloco curvo + malha de pontos */}
+    <svg
+      class="pointer-events-none absolute -left-2 top-0 hidden h-full w-[420px] text-[#2f6be6] sm:block"
+      viewBox="0 0 420 320"
+      fill="none"
+      preserveAspectRatio="xMinYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="publications-dot-grid" width="19" height="19" patternUnits="userSpaceOnUse">
+          <circle cx="2.6" cy="2.6" r="2.6" fill="currentColor" />
+        </pattern>
+      </defs>
+      <path
+        d="M-60 -40h300c0 84-46 128-112 166-58 33-86 92-78 194h-110z"
+        fill="#202863"
+        opacity="0.07"
+      />
+      <path d="M-60 -40h190c0 62-40 96-96 124-46 23-78 60-94 106z" fill="#2f6be6" opacity="0.06" />
+      <rect x="42" y="150" width="152" height="114" fill="url(#publications-dot-grid)" opacity="0.22" />
+      <circle cx="228" cy="96" r="10" fill="currentColor" opacity="0.18" />
+      <circle cx="184" cy="286" r="7" fill="currentColor" opacity="0.16" />
+      <rect x="222" y="216" width="13" height="13" rx="2" fill="currentColor" opacity="0.16" />
+      <rect x="146" y="112" width="16" height="16" rx="2.5" stroke="currentColor" stroke-width="1.6" opacity="0.28" />
+    </svg>
+
+    {/* composição direita: símbolo do INOVISÃO em traço + acentos geométricos */}
+    <svg
+      class="pointer-events-none absolute right-0 top-0 hidden h-full w-[480px] text-[#2f6be6] lg:block"
+      viewBox="0 0 480 320"
+      fill="none"
+      preserveAspectRatio="xMaxYMid slice"
+      aria-hidden="true"
+    >
+      <circle cx="392" cy="66" r="13" fill="currentColor" opacity="0.16" />
+      <circle cx="452" cy="176" r="9" fill="currentColor" opacity="0.14" />
+      <circle cx="330" cy="266" r="6" fill="currentColor" opacity="0.18" />
+      <rect x="418" y="248" width="17" height="17" rx="2.5" fill="currentColor" opacity="0.14" />
+      <rect x="286" y="52" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.6" opacity="0.3" />
+      <rect x="466" y="104" width="10" height="10" rx="2" fill="currentColor" opacity="0.16" />
+    </svg>
+
+    {/*
+      símbolo do INOVISÃO: os contornos abaixo foram traçados do próprio arquivo
+      oficial (public/imagens/desenho_inovisao.png), então a forma é a mesma da
+      marca — só que em vetor, nítido em qualquer tela e tingido por currentColor.
+      A regra evenodd é o que abre o anel da íris e o vão da pupila.
+      Mesma posição, medida e opacidade das faixas de Integrantes e Projetos.
+    */}
+    <svg
+      class="pointer-events-none absolute right-[2.5%] top-[calc(50%-14px)] hidden h-[190px] w-[380px] -translate-y-1/2 text-[#2f6be6] opacity-[0.22] lg:block"
+      viewBox="0 0 1000 474"
+      fill="currentColor"
+      fill-rule="evenodd"
+      aria-hidden="true"
+    >
+      <path d="M453 288 467 303 483 312 501 316 517 316 532 313 545 307 561 293 570 281 576 267 580 251 578 230 571 210 562 197 547 184 528 175 513 173 505 173 486 177 474 182 463 190 455 197 448 208 442 221 440 230 344 230 343 240 343 255 65 254 59 265 52 270 44 274 31 275 18 271 8 263 1 250 0 234 5 219 12 211 21 206 32 203 43 204 54 210 63 219 67 228 154 229 241 151 246 147 246 146 258 135 264 131 275 120 367 40 384 23 389 21 712 21 719 10 726 4 737 0 749 0 763 6 770 13 776 25 777 36 774 50 769 58 761 65 747 69 735 69 726 65 715 56 710 47 398 47 348 92 342 96 331 107 320 115 309 125 309 126 303 130 236 191 196 225 193 229 343 230 345 213 353 187 365 160 382 135 400 117 415 106 442 91 461 83 476 80 494 77 516 76 548 81 576 91 594 100 609 110 620 119 636 136 649 155 657 168 664 185 669 202 673 220 675 234 673 268 668 293 661 313 648 338 634 356 616 375 596 389 572 401 546 409 519 413 491 413 475 410 447 402 420 388 403 375 385 358 373 343 358 316 351 297 345 272 344 255 439 256 445 276 453 288Z" />
+      <path d="M761 325 746 340 812 341 818 340 821 332 828 326 840 320 854 320 863 322 871 327 876 333 880 341 882 347 882 362 880 370 869 383 862 387 855 389 847 390 836 388 828 384 821 376 816 367 719 366 638 446 638 448 610 473 386 473 246 360 227 365 216 363 206 358 198 348 193 334 193 325 196 315 201 307 208 300 214 297 225 294 235 295 245 299 253 306 259 315 261 325 260 339 263 342 294 365 307 377 396 448 601 448 821 228 829 227 931 228 933 226 939 216 948 208 959 204 972 204 978 206 986 210 994 219 999 230 999 248 993 261 988 266 975 274 962 275 950 272 943 267 937 260 933 254 832 254 761 325Z" />
+      <path d="M539 276 532 282 524 286 514 288 505 288 489 284 482 279 474 272 467 259 465 250 465 240 469 226 475 217 481 210 496 202 512 201 525 204 533 208 544 218 551 233 552 250 547 267 539 276Z" />
+    </svg>
+
+    <div class="relative mx-auto flex max-w-3xl flex-col items-center py-[58px] text-center sm:py-[60px]">
+      <h1 id="publications-title" class="text-4xl font-bold text-[#101d70] sm:text-5xl lg:text-[3.55rem]">{content.heading}</h1>
+      <p class="mt-5 max-w-[560px] text-[0.98rem] leading-relaxed text-[#2f426b] sm:text-lg">{content.paragraph}</p>
+    </div>
+  </section>
+
+  <PublicationsDirectory client:load transition:persist="publications-directory" content={content} locale={locale} />
+</main>

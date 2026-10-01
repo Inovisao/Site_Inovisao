@@ -1,5 +1,5 @@
 import type { Locale } from './config';
-import type { PeopleCategory, ProjectCategory } from '../types/content';
+import type { PeopleCategory, ProjectCategory, PublicationKind } from '../types/content';
 
 // Filtros da página de Integrantes: as categorias de PeopleCategory mais a
 // opção de ver os membros anteriores no mesmo grid.
@@ -65,6 +65,30 @@ export interface ProjectsTranslations {
 
 // Rótulos de um formulário de cadastro do painel. Os campos em si são descritos
 // em cada formulário; aqui ficam só os textos.
+export interface PublicationsTranslations {
+  meta: { title: string; description: string };
+  heading: string;
+  paragraph: string;
+  directoryHeading: string;
+  filterLabel: string;
+  filters: Array<{ id: 'all' | PublicationKind; label: string }>;
+  resultsLabel: string;
+  emptyState: string;
+  // Rótulos de cada publicação no cartão.
+  labels: {
+    authors: string;
+    venue: string;
+    openLabel: string;
+    doiLabel: string;
+    abstractLabel: string;
+    // Integrantes do laboratório entre os autores; cada um leva ao cartão dele.
+    membersLabel: string;
+    memberLinkLabel: string;
+    membersHref: string;
+  };
+  states: DataStateTranslations;
+}
+
 export interface DashboardFormTranslations {
   heading: string;
   emptyState: string;
@@ -338,6 +362,7 @@ export interface Translations {
     home: string;
     people: string;
     projects: string;
+    publications: string;
     mainNavigationLabel: string;
     openMenu: string;
     closeMenu: string;
@@ -357,6 +382,7 @@ export interface Translations {
   home: HomeTranslations;
   people: PeopleTranslations;
   projects: ProjectsTranslations;
+  publications: PublicationsTranslations;
   login: {
     meta: { title: string; description: string };
     form: {
@@ -404,6 +430,7 @@ export const translations: Record<Locale, Translations> = {
       home: 'Home',
       people: 'People',
       projects: 'Projects',
+      publications: 'Publications',
       mainNavigationLabel: 'Main navigation',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
@@ -541,6 +568,41 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading projects…',
         error: 'Could not load the projects. Check that the backend is running.',
+        retry: 'Try again',
+      },
+    },
+    publications: {
+      meta: {
+        title: 'Inovisão — Publications',
+        description: 'Papers, conference work, and theses produced by the Inovisão laboratory.',
+      },
+      heading: 'Publications',
+      paragraph: 'What the laboratory has published, registered by the members themselves.',
+      directoryHeading: 'Publications list',
+      filterLabel: 'Filter publications by type',
+      filters: [
+        { id: 'all', label: 'All' },
+        { id: 'journal', label: 'Journal articles' },
+        { id: 'conference', label: 'Conference papers' },
+        { id: 'thesis', label: 'Theses' },
+        { id: 'chapter', label: 'Book chapters' },
+        { id: 'other', label: 'Other' },
+      ],
+      resultsLabel: '{count} publications are displayed.',
+      emptyState: 'There is no publication of this type at the moment.',
+      labels: {
+        authors: 'Authors',
+        venue: 'Published in',
+        openLabel: 'Read publication',
+        doiLabel: 'DOI',
+        abstractLabel: 'Abstract',
+        membersLabel: 'Lab members',
+        memberLinkLabel: 'See {name} on the People page',
+        membersHref: '/people',
+      },
+      states: {
+        loading: 'Loading publications…',
+        error: 'Could not load the publications. Check that the backend is running.',
         retry: 'Try again',
       },
     },
@@ -936,6 +998,7 @@ export const translations: Record<Locale, Translations> = {
       home: 'Início',
       people: 'Integrantes',
       projects: 'Projetos',
+      publications: 'Publicações',
       mainNavigationLabel: 'Navegação principal',
       openMenu: 'Abrir menu',
       closeMenu: 'Fechar menu',
@@ -1073,6 +1136,41 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando projetos…',
         error: 'Não foi possível carregar os projetos. Verifique se o backend está no ar.',
+        retry: 'Tentar novamente',
+      },
+    },
+    publications: {
+      meta: {
+        title: 'Inovisão — Publicações',
+        description: 'Artigos, trabalhos em eventos e teses produzidos pelo laboratório Inovisão.',
+      },
+      heading: 'Publicações',
+      paragraph: 'O que o laboratório publicou, cadastrado pelos próprios integrantes.',
+      directoryHeading: 'Lista de publicações',
+      filterLabel: 'Filtrar publicações por tipo',
+      filters: [
+        { id: 'all', label: 'Todas' },
+        { id: 'journal', label: 'Artigos em periódico' },
+        { id: 'conference', label: 'Artigos em evento' },
+        { id: 'thesis', label: 'Dissertações e teses' },
+        { id: 'chapter', label: 'Capítulos de livro' },
+        { id: 'other', label: 'Outros' },
+      ],
+      resultsLabel: '{count} publicações exibidas.',
+      emptyState: 'Não há publicações deste tipo no momento.',
+      labels: {
+        authors: 'Autores',
+        venue: 'Publicado em',
+        openLabel: 'Ler publicação',
+        doiLabel: 'DOI',
+        abstractLabel: 'Resumo',
+        membersLabel: 'Integrantes do laboratório',
+        memberLinkLabel: 'Ver {name} na página de Integrantes',
+        membersHref: '/pt-br/integrantes',
+      },
+      states: {
+        loading: 'Carregando publicações…',
+        error: 'Não foi possível carregar as publicações. Verifique se o backend está no ar.',
         retry: 'Tentar novamente',
       },
     },

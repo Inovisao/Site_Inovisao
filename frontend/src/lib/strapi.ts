@@ -3,6 +3,7 @@ import type {
   LabEvent,
   Member,
   MemberLink,
+  MemberPublicationRef,
   MemberProjectRef,
   PeopleCategory,
   PeopleMember,
@@ -97,6 +98,7 @@ interface StrapiMemberEntity {
   pendingChanges?: MemberRevision | null;
   projects?: StrapiProjectEntity[] | null;
   ownedProjects?: StrapiProjectEntity[] | null;
+  publications?: StrapiPublicationEntity[] | null;
   updatedAt?: string;
   createdAt?: string;
 }
@@ -261,6 +263,21 @@ const memberProjectRefs = (entity: StrapiMemberEntity, locale: Locale): MemberPr
   return [...owned, ...participating];
 };
 
+/*
+ * Publicações do integrante. A relação vem com tudo o que foi vinculado,
+ * inclusive o que ainda não passou pela auditoria — por isso o filtro: no site
+ * público só aparece o que está aprovado.
+ */
+const memberPublicationRefs = (entity: StrapiMemberEntity, locale: Locale): MemberPublicationRef[] =>
+  (entity.publications ?? [])
+    .filter((publication) => (publication.submissionStatus ?? 'pending') === 'approved')
+    .map((publication) => ({
+      publicationId: publication.documentId,
+      title: pick(locale, publication.title, publication.titleEn),
+      year: publication.year ?? null,
+    }))
+    .sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+
 export const mapMember = (entity: StrapiMemberEntity, locale: Locale): Member => {
   const shared = {
     id: entity.documentId,
@@ -274,6 +291,7 @@ export const mapMember = (entity: StrapiMemberEntity, locale: Locale): Member =>
     birthDate: entity.birthDateHidden ? null : entity.birthDate ?? null,
     links: asLinks(entity.links),
     projects: memberProjectRefs(entity, locale),
+    publications: memberPublicationRefs(entity, locale),
   };
 
   if (entity.status === 'former') {
@@ -356,7 +374,7 @@ export const mapEvent = (entity: StrapiEventEntity, locale: Locale): LabEvent =>
 const APPROVED_ONLY = 'filters[submissionStatus][$eq]=approved';
 
 // "populate" explícito: as relações e mídias não vêm por padrão na REST API do Strapi 5.
-const MEMBER_POPULATE = 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true';
+const MEMBER_POPULATE = 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[publications]=true';
 const PROJECT_POPULATE = 'populate[cover]=true&populate[owner]=true&populate[team]=true';
 
 export async function fetchMembers(locale: Locale): Promise<Member[]> {
