@@ -125,8 +125,29 @@ export interface SessionInfo {
   profileId: string | null;
   // Papel da conta: o painel decide por ele o que cada pessoa enxerga.
   roleType: PortalRoleType;
-  roleName?: string;
 }
+
+/*
+ * Campos de /api/session/me que o painel realmente usa. A lista existe em
+ * tempo de execução de propósito: o teste de contrato do backend a importa e
+ * falha se o endpoint parar de mandar algum deles. Já aconteceu duas vezes de
+ * um campo sumir e o portal trancar todo mundo do lado de fora sem erro algum.
+ */
+export const SESSION_INFO_FIELDS = [
+  'id',
+  'username',
+  'roleType',
+  'isHost',
+  'isCoordinator',
+  'profileStatus',
+  'accessGranted',
+  'profileId',
+] as const satisfies readonly (keyof SessionInfo)[];
+
+// Campo novo em SessionInfo sem entrar na lista acima quebra a compilação aqui.
+type UnlistedSessionField = Exclude<keyof SessionInfo, (typeof SESSION_INFO_FIELDS)[number]>;
+const _everySessionFieldIsListed: UnlistedSessionField extends never ? true : never = true;
+void _everySessionFieldIsListed;
 
 export interface PortalUser {
   id: number;
