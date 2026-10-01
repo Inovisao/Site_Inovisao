@@ -51,15 +51,22 @@ interface StrapiMediaEntity {
   url?: string;
 }
 
-export interface MemberRevision {
+/**
+ * Revisão de um registro já publicado: o que está no ar continua como está e a
+ * alteração espera a auditoria. Vale para integrante, projeto e publicação
+ * (ver backend/src/utils/revision.ts).
+ */
+export interface Revision<T> {
   status: 'pending' | 'rejected';
-  // Só os campos que mudaram em relação ao cadastro aprovado.
-  fields: Partial<StrapiMemberEntity> & { photo?: StrapiMediaEntity | null };
+  // Só os campos que mudaram em relação ao que está publicado.
+  fields: Partial<T>;
   submittedAt: string;
   reviewNote?: string | null;
   reviewedAt?: string | null;
   reviewedByUsername?: string | null;
 }
+
+export type MemberRevision = Revision<StrapiMemberEntity & { photo?: StrapiMediaEntity | null }>;
 
 interface StrapiMemberEntity {
   documentId: string;
@@ -125,6 +132,8 @@ interface StrapiProjectEntity {
   reviewNote?: string | null;
   reviewedAt?: string | null;
   submittedByUsername?: string | null;
+  // Revisão pendente (só o autor e quem audita recebem).
+  pendingChanges?: Revision<StrapiProjectEntity> | null;
   reviewedByUsername?: string | null;
   owner?: StrapiMemberEntity | null;
   team?: StrapiMemberEntity[] | null;
@@ -149,6 +158,8 @@ interface StrapiPublicationEntity {
   submissionStatus?: SubmissionStatus | null;
   reviewNote?: string | null;
   reviewedAt?: string | null;
+  // Revisão pendente (só o autor e quem audita recebem).
+  pendingChanges?: Revision<StrapiPublicationEntity> | null;
   reviewedByUsername?: string | null;
   submittedByUsername?: string | null;
   updatedAt?: string;

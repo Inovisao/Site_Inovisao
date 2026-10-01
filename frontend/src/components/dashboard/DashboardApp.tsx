@@ -632,6 +632,41 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   );
 
   /*
+   * Revisão de projeto ou publicação: a auditoria vê o que mudou, campo a
+   * campo, com o rótulo que o próprio formulário usa — sem precisar decorar
+   * nome de campo do Strapi.
+   */
+  const buildFieldChanges = useCallback(
+    (entity: Record<string, unknown>, revision: { fields: Record<string, unknown> }, labels: Record<string, string>) => {
+      const asText = (value: unknown): string => {
+        if (value === null || value === undefined || value === '') return '';
+        if (Array.isArray(value)) {
+          return value
+            .map((item) =>
+              item && typeof item === 'object' && 'name' in (item as Record<string, unknown>)
+                ? String((item as { name: unknown }).name)
+                : String(item),
+            )
+            .join(', ');
+        }
+        if (typeof value === 'object') {
+          const record = value as Record<string, unknown>;
+          return String(record.name ?? record.title ?? record.url ?? '—');
+        }
+        if (typeof value === 'boolean') return value ? content.manage.yesLabel : content.manage.noLabel;
+        return String(value);
+      };
+
+      return Object.entries(revision.fields).map(([field, after]) => ({
+        label: labels[field] ?? field,
+        before: asText(entity[field]),
+        after: asText(after),
+      }));
+    },
+    [content.manage.noLabel, content.manage.yesLabel],
+  );
+
+  /*
    * Fila de auditoria. O Host vê tudo; o coordenador vê a própria equipe: as
    * pessoas que o declararam orientador, os projetos de que ele é responsável
    * e as publicações enviadas pelos orientandos. O servidor recusa qualquer
@@ -690,7 +725,30 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
           dossier: buildMemberDossier(member),
         };
       }),
-      ...reviewableProjects.map((project) => ({
+      ...reviewableProjects.map((project) => {
+        const revision = project.pendingChanges;
+        if (revision?.status === 'pending') {
+          return {
+            documentId: project.documentId,
+            collection: 'projects' as const,
+            kind: 'project' as const,
+            title: project.title,
+            submittedBy: project.submittedByUsername ?? undefined,
+            status: 'pending' as const,
+            reviewNote: '',
+            dossier: [],
+            revision: {
+              fieldChanges: buildFieldChanges(
+                project as unknown as Record<string, unknown>,
+                revision as { fields: Record<string, unknown> },
+                content.manage.projects.fields,
+              ),
+              changedFields: Object.keys(revision.fields),
+              submittedAt: revision.submittedAt,
+            },
+          };
+        }
+        return {
         documentId: project.documentId,
         collection: 'projects' as const,
         kind: 'project' as const,
@@ -710,8 +768,32 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
             ],
           },
         ],
-      })),
-      ...reviewablePublications.map((publication) => ({
+        };
+      }),
+      ...reviewablePublications.map((publication) => {
+        const revision = publication.pendingChanges;
+        if (revision?.status === 'pending') {
+          return {
+            documentId: publication.documentId,
+            collection: 'publications' as const,
+            kind: 'publication' as const,
+            title: publication.title,
+            submittedBy: publication.submittedByUsername ?? undefined,
+            status: 'pending' as const,
+            reviewNote: '',
+            dossier: [],
+            revision: {
+              fieldChanges: buildFieldChanges(
+                publication as unknown as Record<string, unknown>,
+                revision as { fields: Record<string, unknown> },
+                content.manage.publications.fields,
+              ),
+              changedFields: Object.keys(revision.fields),
+              submittedAt: revision.submittedAt,
+            },
+          };
+        }
+        return {
         documentId: publication.documentId,
         collection: 'publications' as const,
         kind: 'publication' as const,
@@ -731,9 +813,23 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
             ],
           },
         ],
-      })),
+        };
+      }),
     ];
-  }, [buildMemberDossier, content.review.dossier, isHost, locale, members, projects, projectsContent.filters, publications, sessionInfo?.profileId]);
+  }, [
+    buildFieldChanges,
+    buildMemberDossier,
+    content.manage.projects.fields,
+    content.manage.publications.fields,
+    content.review.dossier,
+    isHost,
+    locale,
+    members,
+    projects,
+    projectsContent.filters,
+    publications,
+    sessionInfo?.profileId,
+  ]);
 
   /*
    * "Próximos passos": o que espera por cada pessoa, derivado do estado —

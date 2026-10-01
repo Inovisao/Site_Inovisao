@@ -228,6 +228,7 @@ export interface DashboardTranslations {
     };
     // Revisão de um cadastro já publicado: o auditor compara antes e depois.
     revision: {
+      // "{kind}" é substituído por pessoa, projeto ou publicação.
       kindLabel: string;
       beforeLabel: string;
       afterLabel: string;
@@ -802,7 +803,7 @@ export const translations: Record<Locale, Translations> = {
           noAdvisor: 'No advisor declared',
         },
         revision: {
-          kindLabel: 'Profile edit',
+          kindLabel: 'Edit to {kind}',
           beforeLabel: 'Before (published)',
           afterLabel: 'After (requested)',
           changedLabel: 'Changed fields',
@@ -1370,7 +1371,7 @@ export const translations: Record<Locale, Translations> = {
           noAdvisor: 'Sem orientador declarado',
         },
         revision: {
-          kindLabel: 'Edição de perfil',
+          kindLabel: 'Edição de {kind}',
           beforeLabel: 'Antes (publicado)',
           afterLabel: 'Depois (solicitado)',
           changedLabel: 'Campos alterados',

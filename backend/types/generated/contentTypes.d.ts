@@ -761,6 +761,7 @@ export interface ApiProjectProject extends Struct.CollectionTypeSchema {
     nextMilestone: Schema.Attribute.String;
     nextMilestoneEn: Schema.Attribute.String;
     owner: Schema.Attribute.Relation<'manyToOne', 'api::member.member'>;
+    pendingChanges: Schema.Attribute.JSON;
     progress: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
         {
@@ -827,6 +828,7 @@ export interface ApiPublicationPublication extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Private;
     members: Schema.Attribute.Relation<'manyToMany', 'api::member.member'>;
+    pendingChanges: Schema.Attribute.JSON;
     publishedAt: Schema.Attribute.DateTime;
     reviewedAt: Schema.Attribute.DateTime;
     reviewedByUsername: Schema.Attribute.String;
