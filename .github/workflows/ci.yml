@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Uma série por branch: push novo cancela a execução anterior, que já não interessa.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificacao:
+    name: Tipos, build e testes de unidade
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Instalar dependências
+        run: |
+          npm --prefix frontend ci
+          npm --prefix backend ci
+
+      - name: Checagem de tipos do site
+        run: npm --prefix frontend exec astro check
+
+      - name: Build do site
+        run: npm --prefix frontend run build
+
+      - name: Testes do backend
+        run: npm --prefix backend test
+
+  e2e:
+    name: Ponta a ponta
+    runs-on: ubuntu-latest
+    # O e2e sobe a pilha inteira; só vale a pena depois que o básico passou.
+    needs: verificacao
+    env:
+      INOVISAO_DEV_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD || 'Inovisao@2026' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Instalar dependências
+        run: |
+          npm --prefix frontend ci
+          npm --prefix backend ci
+
+      - name: Instalar o navegador
+        run: npm --prefix frontend exec playwright install --with-deps chromium
+
+      - name: Rodar os testes de ponta a ponta
+        run: ./scripts/e2e.sh
+
+      - name: Guardar o relatório quando falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7

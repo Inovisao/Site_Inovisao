@@ -22,3 +22,11 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Testes de ponta a ponta (relatórios e rastros do Playwright)
+playwright-report/
+test-results/
+.playwright-mcp/
+
+# Sessões gravadas pelos testes de ponta a ponta
+e2e/.auth/

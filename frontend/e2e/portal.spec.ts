@@ -1,0 +1,95 @@
+import { expect, test } from '@playwright/test';
+import { SESSOES } from './sessoes';
+
+/*
+ * Portal: o que cada papel enxerga depois de entrar. São os caminhos onde já
+ * apareceram dois bugs de acesso — pessoa aprovada presa na tela de espera —
+ * então o teste entra de verdade e confere o que a sessão libera.
+ *
+ * A sessão vem pronta de e2e/.auth (ver fixtures.setup.ts): o Strapi limita
+ * tentativas de login, e logar a cada caso tornava a suíte instável.
+ */
+
+test('sem sessão, o portal oferece entrar ou criar conta', async ({ page }) => {
+  await page.goto('/pt-br/painel');
+  await expect(page.getByRole('button', { name: 'Abrir login' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Criar conta' })).toBeVisible();
+});
+
+test.describe('integrante', () => {
+  test.use({ storageState: SESSOES.integrante });
+
+  test('quem tem cadastro aprovado entra no portal, não na tela de espera', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+
+    const menu = page.getByRole('navigation', { name: 'Seções do painel' });
+    await expect(menu.getByRole('button', { name: /Perfil/ })).toBeVisible();
+    await expect(menu.getByRole('button', { name: /Trilha/ })).toBeVisible();
+    // A tela de espera de candidato não pode aparecer para quem já foi aprovado.
+    await expect(page.getByRole('heading', { name: 'Área de candidato' })).toBeHidden();
+  });
+
+  test('integrante não enxerga auditoria nem contas', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+
+    const menu = page.getByRole('navigation', { name: 'Seções do painel' });
+    await expect(menu.getByRole('button', { name: /Auditoria/ })).toBeHidden();
+    await expect(menu.getByRole('button', { name: /Contas/ })).toBeHidden();
+  });
+
+  test('a trilha de conhecimento marca e desmarca uma etapa', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+
+    const etapa = page.getByRole('button', { name: /Marcar como concluída|Desfazer/ }).first();
+    await expect(etapa).toBeVisible();
+
+    // Espera a gravação de verdade: só o aria-pressed deixaria passar uma corrida
+    // entre o clique e a recarga dos dados.
+    const marcar = async (de: boolean) => {
+      const gravacao = page.waitForResponse(
+        (resposta) => resposta.url().includes('/api/members/') && resposta.request().method() === 'PUT',
+      );
+      await etapa.click();
+      const resposta = await gravacao;
+      expect(resposta.ok(), `o progresso na trilha deveria ser gravado (HTTP ${resposta.status()}: ${await resposta.text()})`).toBeTruthy();
+      await expect(etapa).toHaveAttribute('aria-pressed', String(!de));
+    };
+
+    const marcadaAntes = (await etapa.getAttribute('aria-pressed')) === 'true';
+    await marcar(marcadaAntes);
+    // Devolve ao estado original, para o teste não deixar rastro no banco.
+    await marcar(!marcadaAntes);
+  });
+});
+
+test.describe('coordenador', () => {
+  test.use({ storageState: SESSOES.coordenador });
+
+  test('audita a própria equipe e não administra contas', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+
+    const menu = page.getByRole('navigation', { name: 'Seções do painel' });
+    await menu.getByRole('button', { name: /Auditoria/ }).click();
+
+    await expect(page.getByRole('heading', { name: 'Auditoria de submissões' })).toBeVisible();
+    // Alçada: o coordenador decide sobre a equipe, e o aviso precisa dizer isso.
+    await expect(page.getByText('Você decide sobre as pessoas que orienta')).toBeVisible();
+    await expect(menu.getByRole('button', { name: /Contas/ })).toBeHidden();
+  });
+});
+
+test.describe('host', () => {
+  test.use({ storageState: SESSOES.host });
+
+  test('audita tudo e administra as contas do portal', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+
+    const menu = page.getByRole('navigation', { name: 'Seções do painel' });
+    await expect(menu.getByRole('button', { name: /Auditoria/ })).toBeVisible();
+    await menu.getByRole('button', { name: /Contas/ }).click();
+
+    await expect(page.getByRole('heading', { name: 'Contas do portal' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Papel' }).first()).toBeVisible();
+  });
+});
