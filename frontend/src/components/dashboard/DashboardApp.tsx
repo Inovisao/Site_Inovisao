@@ -483,7 +483,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const trailComplete = effectivePersona === 'member'
     ? devMemberStage === 'complete'
     : mappedTrailSteps.length > 0 && mappedTrailSteps.every((step) => ownTrailProgress.includes(step.id));
-  const isCandidateView = !effectivePersona && realRoleType === 'candidate';
+  /*
+   * Quem tem cadastro aprovado é integrante, mesmo que a conta ainda esteja
+   * marcada como candidata (contas aprovadas antes da promoção automática).
+   */
+  const isCandidateView = !effectivePersona && realRoleType === 'candidate' && !hasApprovedProfile;
   const isPendingMember = !isCandidateView && !hasApprovedProfile;
   const memberNeedsTrail = !isHost && !isCoordinator && hasApprovedProfile && !trailComplete;
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyWriteRules, canReview, restrictReads } from '../src/utils/submission';
+import { applyWriteRules, canReview, promoteApprovedMember, restrictReads } from '../src/utils/submission';
 import {
   createRevision,
   decideRevision,
@@ -217,4 +217,29 @@ test('a pending revision reaches only its author and whoever reviews it', async 
   assert.equal(hideRevision(entry, 'own', 'membro')?.pendingChanges, entry.pendingChanges, 'o autor vê');
   assert.equal(hideRevision(entry, 'own', 'outro')?.pendingChanges, null, 'outro integrante não vê');
   assert.equal(hideRevision(entry, 'none')?.pendingChanges, null, 'visitante não vê');
+});
+
+test('approving a profile turns the candidate account into a member account', async () => {
+  const updates: Array<Record<string, unknown>> = [];
+  const strapiFor = (submissionStatus: string, roleType: string) => ({
+    documents: () => ({ findOne: async () => ({ submissionStatus, submittedBy: { id: 3 } }) }),
+    query: (uid: string) => ({
+      findOne: async () =>
+        uid === 'plugin::users-permissions.user' ? { id: 3, role: { type: roleType } } : { id: 42, type: 'authenticated' },
+      update: async (args: Record<string, unknown>) => updates.push(args),
+    }),
+  });
+
+  await promoteApprovedMember(strapiFor('approved', 'candidate') as never, 'profile');
+  assert.deepEqual(updates, [{ where: { id: 3 }, data: { role: 42 } }]);
+
+  updates.length = 0;
+  await promoteApprovedMember(strapiFor('pending', 'candidate') as never, 'profile');
+  assert.deepEqual(updates, [], 'cadastro pendente não promove ninguém');
+
+  await promoteApprovedMember(strapiFor('approved', 'coordinator') as never, 'profile');
+  assert.deepEqual(updates, [], 'quem já tem papel maior não é rebaixado nem mexido');
+
+  await promoteApprovedMember(strapiFor('approved', 'candidate') as never, undefined);
+  assert.deepEqual(updates, [], 'sem registro, nada acontece');
 });

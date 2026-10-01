@@ -363,3 +363,29 @@ export async function ensureTrailEditor(strapi: Core.Strapi, ctx: RequestContext
   ctx.forbidden('Only coordinators define the trail');
   return false;
 }
+
+/**
+ * Aprovar o cadastro de alguém o torna integrante de fato: a conta sai de
+ * Candidate e passa a Authenticated. Sem isso, a pessoa fica aprovada no site
+ * e, ao mesmo tempo, presa na tela de espera do portal — o papel da conta diz
+ * uma coisa e o cadastro, outra.
+ */
+export async function promoteApprovedMember(strapi: Core.Strapi, documentId?: string): Promise<void> {
+  if (!documentId) return;
+
+  const member = (await strapi
+    .documents('api::member.member')
+    .findOne({ documentId, populate: ['submittedBy'] as never })) as {
+    submissionStatus?: string;
+    submittedBy?: { id?: number } | null;
+  } | null;
+
+  const userId = member?.submittedBy?.id;
+  if (!userId || member?.submissionStatus !== 'approved') return;
+
+  const user = await strapi.query('plugin::users-permissions.user').findOne({ where: { id: userId }, populate: ['role'] });
+  if (user?.role?.type !== CANDIDATE_ROLE_TYPE) return;
+
+  const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: 'authenticated' } });
+  if (role) await strapi.query('plugin::users-permissions.user').update({ where: { id: userId }, data: { role: role.id } });
+}
