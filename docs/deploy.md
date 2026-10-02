@@ -1,72 +1,92 @@
-# Colocar o site no ar, do zero
+# Colocar o site no ar
 
-Siga na ordem. Cada passo termina com uma conferência — se ela falhar, pare ali:
-o passo seguinte depende dele, e consertar fora de ordem é o que dá confusão.
+Roteiro de ponta a ponta, do repositório ao site publicado. Siga na ordem: cada
+serviço precisa de um endereço ou de uma chave do anterior.
 
-Separe cerca de duas horas na primeira vez.
+Separe cerca de duas horas na primeira vez. Depois disso, publicar uma mudança é
+só dar `git push`.
 
-## O desenho: o que vai onde, e por quê
+## As quatro hospedagens
 
-São quatro peças, em quatro lugares diferentes:
-
-| Peça | Onde | Por quê |
+| Serviço | O que guarda | Por que não dá para juntar |
 | --- | --- | --- |
-| **Site** (Astro, páginas prontas) | Vercel | São arquivos estáticos: publica a cada push, com pré-visualização por PR |
-| **API** (Strapi + painel) | Render (ou Railway/Fly.io/VPS) | Precisa de um Node rodando o tempo todo — **não cabe na Vercel nem no Cloudflare Pages** |
-| **Banco** | Neon | Postgres gerenciado, com backup e plano gratuito |
-| **Fotos enviadas** | Cloudflare R2 | O disco da API é apagado a cada publicação |
+| **Neon** | O banco (Postgres) | O Strapi precisa de um banco que não seja apagado |
+| **Cloudflare R2** | As fotos enviadas pelo portal | O disco da API é descartado a cada publicação |
+| **Render** | A API e o painel do Strapi | Precisa de um Node rodando o tempo todo |
+| **Vercel** | O site (páginas prontas) | Serve arquivos estáticos, e é tudo o que o site é |
 
-As duas armadilhas clássicas estão nessa tabela: tentar hospedar o Strapi junto
-do site (a Vercel e o Cloudflare Pages servem arquivos prontos, não rodam o
-Strapi) e deixar as fotos no disco da API (somem na primeira atualização). As peças conversam por endereço, e a ordem abaixo existe para que
-cada uma já exista quando a seguinte precisar dela.
+A ordem abaixo é Neon → R2 → Render → Vercel porque é assim que as chaves e os
+endereços nascem: o Render precisa do banco e do balde; a Vercel precisa da API;
+e a API, no fim, precisa saber o endereço do site.
+
+Duas armadilhas conhecidas, já evitadas por este roteiro: **o Strapi não roda na
+Vercel** (ela publica arquivos prontos, não um servidor Node) e **as fotos não
+podem ficar no disco da API** (somem na primeira atualização, com o banco ainda
+apontando para elas).
+
+### Antes de começar
+
+- Acesso de administrador ao repositório no GitHub.
+- Um gerenciador de senhas aberto: você vai gerar segredos que não aparecem de novo.
+- Decidido qual domínio o site vai usar (`inovisao.ucdb.br` ou o endereço
+  provisório da Vercel). Dá para começar no provisório e trocar depois.
 
 ---
 
-## Passo 1 — Banco no Neon
+## 1. Neon — o banco
 
-1. Crie a conta em [neon.tech](https://neon.tech) e um projeto (região mais perto
-   de Campo Grande: `aws-us-east-1`).
-2. Copie a *connection string* — algo como
-   `postgresql://usuario:senha@ep-algo.us-east-1.aws.neon.tech/neondb?sslmode=require`.
-3. Guarde num bloco de notas. Ela é colada no passo 3.
+1. Crie a conta em [neon.tech](https://neon.tech) e um projeto. Região: a mais
+   perto de Campo Grande (`aws-us-east-1`).
+2. Copie a *connection string*, algo como:
+   `postgresql://usuario:senha@ep-algo.us-east-1.aws.neon.tech/neondb?sslmode=require`
+3. Guarde. Ela é colada no passo 3 (Render).
+4. Confira em **Settings → Backups** que a retenção *point-in-time* está ligada
+   (no plano gratuito, 7 dias).
 
-**Confira:** a string termina em `?sslmode=require`. Sem isso, a API não conecta.
+**Confere:** a string termina em `?sslmode=require`. Sem isso a API não conecta.
 
 ---
 
-## Passo 2 — Balde das fotos no Cloudflare R2
+## 2. Cloudflare R2 — as fotos
 
 1. No painel da Cloudflare: **R2 → Create bucket**, nome `inovisao-midia`.
-2. Abra o balde → **Settings → Public access → R2.dev subdomain → Allow**. Copie
-   o endereço público (`https://pub-….r2.dev`). É esse endereço que vai parar no
-   banco e aparecer no site, então **não mude depois**: as fotos já enviadas
-   apontariam para o lugar errado.
-3. **R2 → Manage API tokens → Create API token**, permissão *Object Read & Write*,
-   só para esse balde. Copie *Access Key ID* e *Secret Access Key* — o segredo
-   aparece uma vez só.
-4. Anote também o **Account ID** (na barra lateral do R2).
+2. Abra o balde → **Settings → Public access → R2.dev subdomain → Allow**, e
+   copie o endereço público (`https://pub-….r2.dev`).
 
-**Confira:** você tem quatro valores — endereço público, Access Key ID, Secret e
-Account ID.
+   Esse endereço entra no banco junto com cada foto, então **não mude depois**:
+   as imagens já enviadas passariam a apontar para o lugar errado.
+3. **R2 → Manage API tokens → Create API token**, permissão *Object Read & Write*
+   e escopo apenas desse balde. Copie o *Access Key ID* e o *Secret Access Key* —
+   o segredo aparece uma vez só.
+4. Anote o **Account ID**, na barra lateral do R2.
+
+**Confere:** você tem quatro valores — endereço público, Account ID, Access Key
+ID e Secret Access Key.
 
 ---
 
-## Passo 3 — API no Render
+## 3. Render — a API
 
 1. [render.com](https://render.com) → **New → Web Service** → conecte o
-   repositório do GitHub.
+   repositório.
 2. Configure:
-   - **Root Directory:** `backend`
-   - **Build Command:** `npm ci && npm run build`
-   - **Start Command:** `npm run start`
-   - **Instance Type:** o menor plano **pago**. O gratuito dorme depois de 15
-     minutos, e o site ficaria sem dados até alguém acordar o servidor.
-3. Em **Environment**, cole as variáveis abaixo. Os seis segredos saem de
-   `openssl rand -base64 32` — **um valor diferente para cada um**:
+
+   | Campo | Valor |
+   | --- | --- |
+   | Root Directory | `backend` |
+   | Build Command | `npm ci && npm run build` |
+   | Start Command | `npm run start` |
+   | Instance Type | o menor plano **pago** |
+
+   O plano gratuito dorme depois de 15 minutos sem acesso: a primeira visita do
+   dia ficaria sem dados enquanto o servidor acorda.
+
+3. Em **Environment**, cole as variáveis. Os seis segredos saem de
+   `openssl rand -base64 32`, **um valor diferente para cada um**:
 
    ```ini
    NODE_ENV=production
+
    APP_KEYS=<dois valores separados por vírgula>
    API_TOKEN_SALT=<valor>
    ADMIN_JWT_SECRET=<valor>
@@ -75,99 +95,108 @@ Account ID.
    ENCRYPTION_KEY=<valor>
 
    DATABASE_CLIENT=postgres
-   DATABASE_URL=<a string do passo 1>
+   DATABASE_URL=<a string do Neon>
    DATABASE_SSL=true
 
    R2_BUCKET=inovisao-midia
-   R2_ACCOUNT_ID=<do passo 2>
-   R2_ACCESS_KEY_ID=<do passo 2>
-   R2_SECRET_ACCESS_KEY=<do passo 2>
-   R2_PUBLIC_URL=<endereço público do passo 2>
+   R2_ACCOUNT_ID=<do R2>
+   R2_ACCESS_KEY_ID=<do R2>
+   R2_SECRET_ACCESS_KEY=<do R2>
+   R2_PUBLIC_URL=<endereço público do R2>
 
    INOVISAO_DEV_ADMIN_ENABLED=false
    INOVISAO_DEV_SEED_ENABLED=false
    ```
 
-   `INOVISAO_SITE_ORIGINS` e `INOVISAO_SITE_URL` ficam para o passo 5, quando o
-   endereço do site existir.
+   `INOVISAO_SITE_ORIGINS` e `INOVISAO_SITE_URL` ficam para o passo 4, quando o
+   endereço do site existir. E-mail, para o passo 5.
 
 4. Publique e acompanhe o log até **"Strapi is running"**.
 
-**Confira:** abra `https://sua-api.onrender.com/api/members`. Deve responder
-`{"data":[],...}` — lista vazia, e não erro. O banco está de pé e vazio.
+**Confere:** `https://sua-api.onrender.com/api/members` responde
+`{"data":[],...}` — lista vazia, não erro.
 
----
+### 3.1 Primeiro acesso ao painel
 
-## Passo 4 — Primeiro acesso ao painel da API
-
-1. Abra `https://sua-api.onrender.com/admin` e crie a conta de administrador. Use
-   senha forte e guarde no gerenciador de senhas: **essa conta manda em tudo** e
-   não há "esqueci a senha" fácil aqui.
+1. Abra `https://sua-api.onrender.com/admin` e crie a conta de administrador.
+   Senha forte, guardada no gerenciador: **essa conta manda em tudo** e não há
+   recuperação fácil aqui.
 2. Crie a conta de Host do portal (quem audita os cadastros): **Content Manager →
-   User → Create entry** e, em *Role*, escolha **Host**.
+   User → Create entry**, e em *Role* escolha **Host**.
 
-**Confira:** em **Settings → Users & Permissions → Roles** existem `Candidato`,
-`Coordenador` e `Host`. Eles são criados sozinhos na primeira subida.
+**Confere:** em **Settings → Users & Permissions → Roles** existem `Candidato`,
+`Coordenador` e `Host` — criados sozinhos na primeira subida.
 
 ---
 
-## Passo 5 — Site na Vercel
+## 4. Vercel — o site
 
 1. [vercel.com](https://vercel.com) → **Add New → Project** → importe o mesmo
-   repositório do GitHub.
+   repositório.
 2. Configure:
-   - **Framework Preset:** Astro
-   - **Root Directory:** `frontend` (clique em *Edit* ao lado do caminho)
-   - Build e output: deixe como a Vercel sugere (`npm run build`, `dist`)
-3. Em **Environment Variables**, adicione — marcando os três ambientes
-   (Production, Preview, Development):
+
+   | Campo | Valor |
+   | --- | --- |
+   | Framework Preset | Astro |
+   | Root Directory | `frontend` (clique em *Edit* ao lado do caminho) |
+   | Build / Output | o que a Vercel sugerir (`npm run build`, `dist`) |
+
+   O *Root Directory* é o campo que mais se erra: o padrão é a raiz do
+   repositório, e o build falha sem dizer claramente o motivo.
+
+3. Em **Environment Variables**, marcando os três ambientes (Production, Preview
+   e Development):
 
    ```ini
    PUBLIC_STRAPI_URL=https://sua-api.onrender.com
    ```
 
-   Essa variável entra no site **no momento do build**: mudou, publique de novo.
-4. Publique e anote o endereço (`https://seu-site.vercel.app`, ou o domínio
-   próprio, se já estiver apontado).
-5. **Volte ao Render** e acrescente, agora que o endereço existe:
+   Ela entra no site **no momento do build**: se mudar, é preciso publicar de novo.
+
+4. Publique e anote o endereço (`https://seu-site.vercel.app`).
+5. **Volte ao Render** e acrescente, agora que o endereço do site existe:
 
    ```ini
-   INOVISAO_SITE_ORIGINS=https://inovisao.ucdb.br,https://seu-site.vercel.app
+   INOVISAO_SITE_ORIGINS=https://seu-site.vercel.app,https://inovisao.ucdb.br
    INOVISAO_SITE_URL=https://inovisao.ucdb.br
    ```
 
    Sem isso o navegador recusa toda chamada à API e o site aparece vazio, sem
-   dizer o motivo. Vale listar os dois endereços: o `.vercel.app` continua
-   servindo para testar.
+   explicar. Mantenha o endereço `.vercel.app` na lista mesmo depois do domínio
+   próprio: ele continua útil para testar.
 
 Os cabeçalhos de segurança e o cache dos arquivos com hash vêm de
-`frontend/vercel.json`, que já está no repositório — não precisa configurar nada
-no painel. (Esse arquivo é lido pela Vercel; Cloudflare Pages e Netlify usariam
-um `public/_headers`, que foi removido para não haver duas fontes de verdade.)
+`frontend/vercel.json`, que já está no repositório — nada a configurar no painel.
 
-**Atenção à conta:** o plano Hobby da Vercel é gratuito, mas é oficialmente para
-uso não comercial e tem 100 GB de banda por mês. Para um site de laboratório
-universitário costuma servir; se a UCDB considerar uso institucional, o plano Pro
-é a opção correta.
+**Sobre o plano:** o Hobby é gratuito, com 100 GB de banda por mês, mas é
+oficialmente para uso não comercial. Para um site de laboratório costuma servir;
+se a UCDB tratar como institucional, o plano correto é o Pro.
 
-**Confira:** abra o site. A página de Integrantes carrega (vazia, porque ainda
-não há conteúdo) **sem** erro vermelho no console do navegador (F12 → Console).
-Erro de CORS significa `INOVISAO_SITE_ORIGINS` diferente do endereço real —
-compare sem a barra no fim. Depois, digite um endereço que não existe
-(`/qualquer-coisa`) e confirme que aparece a página 404 **do site**, com a barra
-de navegação.
+**Confere:**
+- O site abre e a página de Integrantes carrega (vazia, por enquanto) **sem**
+  erro vermelho no console do navegador (F12 → Console). Erro de CORS significa
+  `INOVISAO_SITE_ORIGINS` diferente do endereço real — compare sem a barra no fim.
+- Um endereço inexistente (`/qualquer-coisa`) mostra a página 404 **do site**,
+  com a barra de navegação. Se aparecer a tela da Vercel, o *Root Directory*
+  está errado.
+
+### 4.1 Domínio próprio
+
+Quando a UCDB apontar o DNS: **Vercel → Settings → Domains → Add**, e siga as
+instruções de CNAME que ela mostrar. Depois, acrescente o domínio em
+`INOVISAO_SITE_ORIGINS` e ajuste `INOVISAO_SITE_URL` no Render.
 
 ---
 
-## Passo 6 — E-mail
+## 5. E-mail
 
-Enquanto este passo não estiver pronto, **não** ligue a confirmação do passo 7:
+Enquanto este passo não estiver pronto, **não** ligue a confirmação do passo 6:
 as contas novas nasceriam sem conseguir entrar.
 
 1. Contrate um provedor de envio (Resend e Brevo têm plano gratuito suficiente) e
    verifique o domínio `inovisao.ucdb.br` no painel dele — é o que autoriza o
-   remetente. Com a UCDB no caminho, isso costuma depender da equipe de TI; peça
-   cedo, é a parte mais demorada de todo o processo.
+   remetente. Isso costuma depender da equipe de TI da universidade; **peça
+   cedo**, é a parte mais demorada de todo o processo.
 2. No Render, acrescente:
 
    ```ini
@@ -178,19 +207,19 @@ as contas novas nasceriam sem conseguir entrar.
    SMTP_FROM=nao-responda@inovisao.ucdb.br
    ```
 
-   O `SMTP_FROM` precisa ser um endereço do domínio verificado. Se não for, o
+   O `SMTP_FROM` precisa pertencer ao domínio verificado. Se não pertencer, o
    provedor recusa a mensagem e o cadastro falha com *"Error sending confirmation
    email"*.
 
-**Confira:** no site, portal → "Esqueceu a senha?" → e-mail da conta de Host. A
+**Confere:** no site, portal → "Esqueceu a senha?" → e-mail da conta de Host. A
 mensagem chega em segundos, assinada por **Inovisão**, com link para
 `.../pt-br/redefinir-senha`. Se não chegar, o log do Render diz o motivo.
 
 ---
 
-## Passo 7 — Confirmação de e-mail no cadastro
+## 6. Confirmação de e-mail no cadastro
 
-Só depois do passo 6 funcionando. No Render:
+Só depois do passo 5 funcionando. No Render:
 
 ```ini
 INOVISAO_EMAIL_CONFIRMATION=true
@@ -198,12 +227,12 @@ INOVISAO_EMAIL_CONFIRMATION=true
 
 Reinicie o serviço — a opção é aplicada na subida.
 
-**Confira:** crie uma conta de teste pelo site. Aparece "Confira seu e-mail", a
+**Confere:** crie uma conta de teste pelo site. Aparece "Confira seu e-mail", a
 mensagem chega, e o link leva de volta ao portal.
 
 ---
 
-## Passo 8 — Entrar com o Google (opcional)
+## 7. Entrar com o Google (opcional)
 
 1. **Google Cloud Console → APIs e serviços → Credenciais → Criar credencial →
    ID do cliente OAuth → Aplicativo da Web:**
@@ -218,20 +247,47 @@ mensagem chega, e o link leva de volta ao portal.
 Os endereços precisam bater **letra por letra** com os do Google, `https://`
 incluído — é a causa de quase todo `redirect_uri_mismatch`.
 
-**Confira:** no portal, "Entrar com o Google" leva ao Google e volta ao painel
+**Confere:** no portal, "Entrar com o Google" leva ao Google e volta ao painel
 logado. A conta nasce como Candidato, igual a quem se cadastra pelo formulário:
 continua passando pela auditoria.
 
 ---
 
-## Passo 9 — Conteúdo e abertura
+## 8. Conteúdo e abertura
 
 1. Entre no portal como Host e cadastre os primeiros integrantes, projetos e
    publicações — ou peça que cada um se cadastre e aprove pela aba Auditoria.
-2. Envie uma foto por lá e confirme, no R2, que o arquivo apareceu no balde. Se
-   apareceu, as fotos sobrevivem às próximas publicações.
-3. Abra o site numa janela anônima e percorra: as quatro páginas, nos dois
-   idiomas; o menu no celular; o portal pedindo entrada.
+2. Envie uma foto e confirme, no painel do R2, que o arquivo apareceu no balde.
+   Se apareceu, as fotos sobrevivem às próximas publicações.
+3. Abra o site numa janela anônima e percorra: as quatro páginas nos dois
+   idiomas, o menu no celular, o portal pedindo entrada.
+
+---
+
+## Mapa das variáveis
+
+Onde cada uma mora e de onde vem o valor. É a tabela para conferir quando algo
+não funciona.
+
+| Variável | Onde | De onde vem |
+| --- | --- | --- |
+| `NODE_ENV=production` | Render | fixo |
+| `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT`, `JWT_SECRET`, `ENCRYPTION_KEY` | Render | `openssl rand -base64 32`, um por variável |
+| `DATABASE_CLIENT`, `DATABASE_URL`, `DATABASE_SSL` | Render | Neon (passo 1) |
+| `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL` | Render | R2 (passo 2) |
+| `INOVISAO_SITE_ORIGINS`, `INOVISAO_SITE_URL` | Render | endereço do site (passo 4) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Render | provedor de e-mail (passo 5) |
+| `INOVISAO_EMAIL_CONFIRMATION` | Render | `true` após o passo 5 |
+| `INOVISAO_DEV_ADMIN_ENABLED`, `INOVISAO_DEV_SEED_ENABLED` | Render | sempre `false` em produção |
+| `PUBLIC_STRAPI_URL` | **Vercel** | endereço da API (passo 3) |
+
+Só uma variável mora na Vercel. Se você está procurando onde colar algo e não é
+`PUBLIC_STRAPI_URL`, é no Render.
+
+**Opcionais**, só se o seu provedor fugir do padrão: `SMTP_SECURE` (a porta 465
+já liga o TLS sozinha), `SMTP_REPLY_TO` (por omissão, o mesmo do `SMTP_FROM`) e
+`R2_ENDPOINT` (montado a partir do `R2_ACCOUNT_ID`). E `INOVISAO_DEV_ADMIN_PASSWORD`,
+que é só de desenvolvimento: **não** defina em produção.
 
 ---
 
@@ -240,31 +296,39 @@ continua passando pela auditoria.
 | O que você vê | O que é | O que fazer |
 | --- | --- | --- |
 | Site carrega, mas sem dado nenhum; console acusa CORS | O endereço do site não está em `INOVISAO_SITE_ORIGINS` | Acrescente o endereço exato, sem barra no fim, e reinicie a API |
-| "Error sending confirmation email" no cadastro | Remetente não autorizado, ou SMTP errado | Confira se `SMTP_FROM` é do domínio verificado no provedor |
+| Build da Vercel falha logo no começo | *Root Directory* não é `frontend` | Corrija em Settings → General |
+| Endereço inexistente mostra a tela da Vercel | O mesmo *Root Directory* | Idem; o build precisa gerar `dist/404.html` |
+| "Error sending confirmation email" | Remetente não autorizado pelo provedor | Confira se `SMTP_FROM` é do domínio verificado |
 | Fotos somem depois de uma publicação | As variáveis `R2_*` não estão configuradas | Faça o passo 2 e reenvie as fotos perdidas |
-| Miniatura quebrada no painel do Strapi | `R2_PUBLIC_URL` ausente ou diferente do endereço real do balde | Corrija a variável e reinicie |
-| `redirect_uri_mismatch` no Google | Endereços diferentes entre Google e Strapi | Compare os dois, caractere a caractere |
+| Miniatura quebrada no painel do Strapi | `R2_PUBLIC_URL` ausente ou diferente do endereço real | Corrija a variável e reinicie |
+| `redirect_uri_mismatch` no Google | Endereços diferentes entre Google e Strapi | Compare caractere a caractere |
 | Primeira visita do dia demora muito | Plano gratuito do Render dormindo | Troque para o plano pago |
-| O site publicado aponta para a API antiga | `PUBLIC_STRAPI_URL` entra no build | Corrija a variável e publique o site de novo |
-| Endereço inexistente mostra a tela de erro da Vercel, não a do site | O `dist/404.html` não está sendo servido | Confirme que o *Root Directory* é `frontend` e que o build gerou `dist/404.html` |
+| O site aponta para a API antiga | `PUBLIC_STRAPI_URL` entra no build | Corrija e publique o site de novo |
 
 ---
+
+## Depois de no ar
+
+- **Publicar mudanças:** `git push` na branch principal. A Vercel e o Render
+  publicam sozinhos; o PR ganha pré-visualização na Vercel.
+- **Logs:** Render → *Logs* (API, envio de e-mail, erros); Vercel → *Deployments*
+  (build do site).
+- **Testes:** `npm --prefix backend test` e `./scripts/e2e.sh` rodam no GitHub
+  Actions a cada PR — se o CI falhar, não publique.
 
 ## Lista de conferência final
 
 - [ ] `INOVISAO_DEV_ADMIN_ENABLED` e `INOVISAO_DEV_SEED_ENABLED` em `false`
-- [ ] Segredos diferentes dos de desenvolvimento, nenhum deles no repositório
+- [ ] Segredos diferentes dos de desenvolvimento, nenhum no repositório
 - [ ] `NODE_ENV=production` no Render
 - [ ] Senha forte na conta de administrador do Strapi
-- [ ] Um cadastro de teste percorrido do começo ao fim, com e-mail chegando
-- [ ] Uma foto enviada e visível no site
-- [ ] Backup do Neon ligado (no plano gratuito, *point-in-time* de 7 dias)
-
----
+- [ ] Um cadastro de teste percorrido do início ao fim, com e-mail chegando
+- [ ] Uma foto enviada, visível no site e presente no balde do R2
+- [ ] Backup do Neon ligado
 
 ## Levar o conteúdo que já existe
 
-Se o SQLite de desenvolvimento já tiver conteúdo que você quer no ar, exporte e
+Se o SQLite de desenvolvimento tiver conteúdo que deve ir ao ar, exporte e
 importe com a API apontando para cada banco:
 
 ```bash
@@ -272,5 +336,5 @@ npm --prefix backend exec strapi export -- --no-encrypt --file ../backup
 npm --prefix backend exec strapi import -- --file ../backup.tar.gz
 ```
 
-As fotos vão junto no pacote, mas são regravadas no destino: com o R2
-configurado, elas entram no balde na importação.
+As fotos vão no pacote e são regravadas no destino: com o R2 configurado, entram
+no balde durante a importação.
