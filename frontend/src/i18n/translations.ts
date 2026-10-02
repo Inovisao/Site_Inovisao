@@ -371,13 +371,19 @@ export interface Translations {
     languageSwitchLabel: string;
     // Menu adicional (ícone de três linhas): links utilitários, à parte da navegação principal.
     moreMenu: {
+      // Rótulo visível do botão do menu (antes era só um ícone de três linhas).
+      label: string;
       openLabel: string;
       closeLabel: string;
+      // Título do grupo de páginas dentro do painel, visível só no mobile.
+      pagesLabel: string;
       cnpqDirectory: string;
       datasets: string;
       // Entrada para a área de integrantes (painel).
       portal: string;
       login: string;
+      // Destino que ainda não existe: o item aparece, mas não clica.
+      soon: string;
     };
   };
   home: HomeTranslations;
@@ -437,12 +443,15 @@ export const translations: Record<Locale, Translations> = {
       closeMenu: 'Close menu',
       languageSwitchLabel: 'Switch to Portuguese (Brazil)',
       moreMenu: {
-        openLabel: 'Open additional links menu',
-        closeLabel: 'Close additional links menu',
+        label: 'Menu',
+        openLabel: 'Open menu',
+        closeLabel: 'Close menu',
+        pagesLabel: 'Pages',
         cnpqDirectory: 'CNPQ Directory',
         datasets: 'Datasets',
         portal: 'Members portal',
         login: 'Login',
+        soon: 'Soon',
       },
     },
     home: {
@@ -1005,12 +1014,15 @@ export const translations: Record<Locale, Translations> = {
       closeMenu: 'Fechar menu',
       languageSwitchLabel: 'Mudar idioma para inglês',
       moreMenu: {
-        openLabel: 'Abrir menu de links adicionais',
-        closeLabel: 'Fechar menu de links adicionais',
+        label: 'Menu',
+        openLabel: 'Abrir menu',
+        closeLabel: 'Fechar menu',
+        pagesLabel: 'Páginas',
         cnpqDirectory: 'Diretório CNPQ',
         datasets: 'Datasets',
         portal: 'Portal de integrantes',
         login: 'Login',
+        soon: 'Em breve',
       },
     },
     home: {

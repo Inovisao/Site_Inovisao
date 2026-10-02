@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
-import { getNavItems, isActiveRoute } from '../../config/navigation';
+import { getNavItems, isActiveRoute, type NavItem } from '../../config/navigation';
 import { getMoreMenuItems } from '../../config/moreMenu';
 import type { Locale } from '../../i18n/config';
 import { getEquivalentPath } from '../../i18n/routes';
@@ -69,23 +69,32 @@ function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitch
   );
 }
 
-interface MoreMenuProps {
+interface MenuDropdownProps {
   locale: Locale;
+  currentPath: string;
   transparent: boolean;
+  navItems: NavItem[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onOpenLogin: () => void;
 }
 
 /**
- * menu adicional (ícone de três linhas), independente do menu principal e do
- * menu mobile: dropdown próprio, com estado próprio, ancorado ao botão.
- * fecha ao pressionar esc, ao clicar fora, em um item, ou clicando
- * de novo no botão. Componente próprio (como LanguageSwitchLink) para não
- * ser recriado a cada render de navigation.
+ * Menu único do header: um botão rotulado MENU que abre um dropdown ancorado a
+ * ele. Antes eram dois controles lado a lado no mobile (um hambúrguer com as
+ * páginas e um ícone de três linhas com os links utilitários), sem rótulo e sem
+ * diferença visível entre eles — ninguém adivinhava qual abria o quê.
+ *
+ * O painel é o mesmo nos dois tamanhos de tela; a diferença é que as páginas só
+ * aparecem nele no mobile, já que no desktop elas estão na barra. Fecha com Esc,
+ * ao clicar fora, ao escolher um item ou clicando de novo no botão.
+ *
+ * O estado mora na navegação (e não aqui) porque a barra do portal precisa saber
+ * que o menu está aberto para não subir ao rolar.
  */
-function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
+function MenuDropdown({ locale, currentPath, transparent, navItems, open, onOpenChange, onOpenLogin }: MenuDropdownProps) {
   const t = getTranslations(locale);
   const items = getMoreMenuItems(locale);
-  const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
   const shouldReduceMotion = useReducedMotion();
@@ -94,11 +103,11 @@ function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') onOpenChange(false);
     };
     const handlePointerDown = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
+        onOpenChange(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -107,7 +116,10 @@ function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('mousedown', handlePointerDown);
     };
-  }, [open]);
+  }, [onOpenChange, open]);
+
+  const itemClasses =
+    'block w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors duration-150 ease-out hover:bg-slate-50 hover:text-inovisao-navy focus-visible:bg-slate-50 focus-visible:text-inovisao-navy focus-visible:outline-none';
 
   return (
     <div ref={containerRef} className="relative">
@@ -117,40 +129,27 @@ function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
         aria-controls={panelId}
         aria-label={open ? t.navigation.moreMenu.closeLabel : t.navigation.moreMenu.openLabel}
         data-login-focus-fallback
-        onClick={() => setOpen((value) => !value)}
-        className={`relative z-40 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
+        onClick={() => onOpenChange(!open)}
+        className={`relative z-40 flex h-10 flex-shrink-0 items-center gap-1.5 rounded px-2 text-sm font-semibold uppercase tracking-wide transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
           transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
         }`}
       >
-        {/* fechado: três linhas horizontais fixas, alinhadas à direita, mesma espessura
-            (3px), border-radius e opacidade, só o comprimento que varia. Aberto: seta para
-            baixo (SVG), sem animação de transformação entre os dois estados AINDA! currentColor
-            acompanha a cor do botão (branco/azul) nos dois casos. */}
-        {open ? (
-          <svg
-            // tamanho da seta do menu dropdown: mude os números de width/height abaixo,
-            // maior aumenta a seta, menor diminui (mantenha a mesma proporção, ~34:22).
-            // a espessura do traço NÃO muda junto: "o strokeWidth abaixo é fixo em px de
-            // tela por causa do vector-effect="non-scaling-stroke" no <path>."
-            width="30"
-            height="19"
-            viewBox="0 0 34 22"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3 3l14 14 14-14" vectorEffect="non-scaling-stroke" />
-          </svg>
-        ) : (
-          <span className="flex flex-col items-end justify-center gap-1.5" aria-hidden="true">
-            <span className="h-[3px] w-6 rounded-full bg-current" />
-            <span className="h-[3px] w-8 rounded-full bg-current" />
-            <span className="h-[3px] w-[18px] rounded-full bg-current" />
-          </span>
-        )}
+        {t.navigation.moreMenu.label}
+        {/* A seta gira 180° ao abrir: é o que indica que o painel pertence a este botão. */}
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={`transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="M5 9l7 7 7-7" />
+        </svg>
       </button>
 
       <AnimatePresence>
@@ -165,31 +164,70 @@ function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
             transition={{ duration: shouldReduceMotion ? 0.15 : 0.2, ease: 'easeOut' }}
             // painel sempre sólido (independente do estado do header), ancorado à direita do
             // botão: fica contido na largura da viewport, sem causar rolagem horizontal.
-            className="absolute right-0 top-full z-40 mt-2 w-56 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-lg border border-slate-900/10 bg-white py-2 shadow-lg"
+            className="absolute right-0 top-full z-40 mt-2 w-60 max-w-[calc(100vw-1.5rem)] origin-top-right overflow-hidden rounded-lg border border-slate-900/10 bg-white py-2 shadow-lg"
           >
-            <ul>
-              {items.map((item) => (
-                <li key={item.label}>
-                  <a
-                    href={item.href}
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="block px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors duration-150 ease-out hover:bg-slate-50 hover:text-inovisao-navy focus-visible:bg-slate-50 focus-visible:text-inovisao-navy focus-visible:outline-none"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
+            {/* As páginas estão na barra no desktop; aqui elas existem só no mobile. */}
+            <div className="md:hidden">
+              <p className="px-4 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {t.navigation.moreMenu.pagesLabel}
+              </p>
+              <ul>
+                {navItems.map((item) => {
+                  const isActive = isActiveRoute(item.href, currentPath);
+                  return (
+                    <li key={item.href}>
+                      <a
+                        href={item.href}
+                        role="menuitem"
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => onOpenChange(false)}
+                        className={`${itemClasses} ${isActive ? 'text-inovisao-navy' : ''}`}
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="my-2 flex items-center justify-between border-t border-slate-900/10 px-4 pt-3">
+                <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={false} />
+              </div>
+            </div>
+
+            <ul className="border-t border-slate-900/10 pt-1 md:border-t-0 md:pt-0">
+              {items.map((item) =>
+                item.pending ? (
+                  // Sem URL ainda: continua à vista, mas não clica (um "#" só frustra).
+                  <li key={item.label}>
+                    <span
+                      role="menuitem"
+                      aria-disabled="true"
+                      className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm font-medium text-slate-400"
+                    >
+                      {item.label}
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        {t.navigation.moreMenu.soon}
+                      </span>
+                    </span>
+                  </li>
+                ) : (
+                  <li key={item.label}>
+                    <a href={item.href} role="menuitem" onClick={() => onOpenChange(false)} className={itemClasses}>
+                      {item.label}
+                    </a>
+                  </li>
+                ),
+              )}
               <li>
                 <button
                   type="button"
                   role="menuitem"
                   aria-haspopup="dialog"
                   onClick={() => {
-                    setOpen(false);
+                    onOpenChange(false);
                     onOpenLogin();
                   }}
-                  className="block w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition-colors duration-150 ease-out hover:bg-slate-50 hover:text-inovisao-navy focus-visible:bg-slate-50 focus-visible:text-inovisao-navy focus-visible:outline-none"
+                  className={itemClasses}
                 >
                   {t.navigation.moreMenu.login}
                 </button>
@@ -214,7 +252,7 @@ function MoreMenu({ locale, transparent, onOpenLogin }: MoreMenuProps) {
  */
 export default function Navigation({ currentPath, hasHero = false, locale, portal = false }: NavigationProps) {
   const [isOverHero, setIsOverHero] = useState(hasHero);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   /*
    * Deslocamento da barra, em px, preso à rolagem: rolar para baixo empurra a
    * barra para cima na mesma medida (até a altura dela); rolar para cima a traz
@@ -226,7 +264,6 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
   const [loginOpen, setLoginOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
-  const panelId = useId();
   const shouldReduceMotion = useReducedMotion();
   const t = getTranslations(locale);
   const navItems = getNavItems(locale);
@@ -268,7 +305,7 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
       lastY = y;
 
       // Perto do topo a barra fica sempre no lugar; com o menu aberto, também.
-      if (y < 24 || mobileOpen) offset = 0;
+      if (y < 24 || menuOpen) offset = 0;
       else offset = Math.min(height, Math.max(0, offset + delta));
 
       headerOffset.set(-offset);
@@ -293,7 +330,7 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
       window.removeEventListener('scroll', onScroll);
       window.clearTimeout(settleTimer);
     };
-  }, [headerOffset, mobileOpen, portal, shouldReduceMotion]);
+  }, [headerOffset, menuOpen, portal, shouldReduceMotion]);
 
   // A área de integrantes pede a entrada por aqui quando não há sessão salva:
   // o modal de login é da navegação, então ela escuta o pedido.
@@ -308,19 +345,10 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
     };
   }, []);
 
-  // fecha o menu mobile ao trocar de rota (evita painel "preso" aberto após navegar).
+  // fecha o menu ao trocar de rota (evita painel "preso" aberto após navegar).
   useEffect(() => {
-    setMobileOpen(false);
+    setMenuOpen(false);
   }, [currentPath]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileOpen]);
 
   const transparent = hasHero && isOverHero;
 
@@ -342,18 +370,6 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
       : 'after:scale-x-0 hover:after:scale-x-100 focus-visible:after:scale-x-100';
 
     return `relative inline-block rounded-sm pb-1 text-sm font-medium tracking-wide uppercase transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-300 after:ease-out after:content-[''] motion-reduce:after:transition-none ${color} ${underline}`;
-  };
-
-  // Classes do link mobile: o sublinhado fica em um <span> interno (inline-block),
-  // para acompanhar apenas a largura do texto, não a largura total do painel.
-  // O hover/focus do <a> (via classe "group") aciona o sublinhado do <span> filho.
-  const getMobileLinkUnderlineClasses = (isActive: boolean) => {
-    const color = isActive ? 'text-inovisao-navy' : 'text-slate-700 group-hover:text-inovisao-navy';
-    const underline = isActive
-      ? 'after:scale-x-100'
-      : 'after:scale-x-0 group-hover:after:scale-x-100 group-focus-visible:after:scale-x-100';
-
-    return `relative inline-block pb-1 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-300 after:ease-out after:content-[''] motion-reduce:after:transition-none ${color} ${underline}`;
   };
 
   return (
@@ -411,71 +427,17 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
           </li>
         </ul>
 
-        {/* menu dropdown: único elemento da navegação com estado (aberto/fechado). */}
-        <div className="md:hidden">
-          <button
-            type="button"
-            aria-expanded={mobileOpen}
-            aria-controls={panelId}
-            aria-label={mobileOpen ? t.navigation.closeMenu : t.navigation.openMenu}
-            onClick={() => setMobileOpen((value) => !value)}
-            className={`relative z-40 flex h-10 w-10 items-center justify-center rounded transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 ${
-              transparent ? 'text-white focus-visible:ring-white/70' : 'text-inovisao-navy focus-visible:ring-inovisao-navy/50'
-            }`}
-          >
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              {mobileOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6L6 18" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16" />
-              )}
-            </svg>
-          </button>
-
-          <AnimatePresence>
-            {mobileOpen && (
-              <motion.div
-                id={panelId}
-                role="dialog"
-                aria-modal="true"
-                aria-label={t.navigation.mainNavigationLabel}
-                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={{ duration: shouldReduceMotion ? 0.15 : 0.25, ease: 'easeOut' }}
-                // fundo sempre sólido quando aberto, independente do estado do header,
-                // para garantir contraste sobre o hero.
-                className="fixed inset-x-0 top-20 z-30 border-b border-slate-900/10 bg-white shadow-lg"
-              >
-                <ul className="flex flex-col divide-y divide-slate-900/10 px-6 py-2">
-                  {navItems.map((item) => {
-                    const isActive = isActiveRoute(item.href, currentPath);
-                    return (
-                      <li key={item.href}>
-                        <a
-                          href={item.href}
-                          aria-current={isActive ? 'page' : undefined}
-                          className="group block rounded-sm py-4 text-base font-medium tracking-wide uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inovisao-navy/50"
-                        >
-                          <span className={getMobileLinkUnderlineClasses(isActive)}>{item.label}</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                  {/* mesmo seletor de idioma do desktop: aparece uma única vez, aqui dentro do painel mobile. */}
-                  <li className="py-2">
-                    <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={false} />
-                  </li>
-                </ul>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* menu hamburguer ( que contém CNPQ Directory, Datasets, Login): sempre visível, no desktop e no
-            mobile, como último elemento à direita, após a lista de idioma/links no desktop, e
-            após o botão do menu hamburguer no mobile (que só mostra Home/People/Projects). */}
-        <MoreMenu locale={locale} transparent={transparent} onOpenLogin={() => setLoginOpen(true)} />
+        {/* Menu único do header (páginas no mobile, links utilitários e login nos dois
+            tamanhos): último elemento à direita, com rótulo visível. */}
+        <MenuDropdown
+          locale={locale}
+          currentPath={currentPath}
+          transparent={transparent}
+          navItems={navItems}
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          onOpenLogin={() => setLoginOpen(true)}
+        />
       </nav>
     </motion.header>
     <AnimatePresence>

@@ -66,3 +66,40 @@ test('o que está pendente de auditoria não vaza para o site', async ({ page, r
   await expect(page.getByRole('button', { name: /^Abrir detalhes de/ }).first()).toBeVisible();
   expect(await page.getByText('Pendente', { exact: true }).count()).toBe(0);
 });
+
+test.describe('no celular', () => {
+  // Largura de telefone: é onde as páginas saem da barra e passam a viver no menu.
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('o menu abre, leva a uma página e fecha', async ({ page }) => {
+    await page.goto('/pt-br');
+
+    const botao = page.getByRole('button', { name: 'Abrir menu' });
+    await expect(botao).toBeVisible();
+    // Um só controle de menu no header: antes havia dois, sem rótulo, lado a lado.
+    expect(await page.getByRole('button', { name: /menu/i }).count()).toBe(1);
+
+    await botao.click();
+    const painel = page.getByRole('menu');
+    await expect(painel).toBeVisible();
+
+    await painel.getByRole('menuitem', { name: 'Publicações' }).click();
+    await expect(page).toHaveURL(/\/pt-br\/publicacoes$/);
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
+  test('o menu não oferece link que não leva a lugar nenhum', async ({ page }) => {
+    await page.goto('/pt-br');
+    await page.getByRole('button', { name: 'Abrir menu' }).click();
+
+    const links = page.getByRole('menu').getByRole('menuitem');
+    for (const link of await links.all()) {
+      const href = await link.getAttribute('href');
+      // Item sem destino aparece como "em breve", não como link morto ("#").
+      if (href === null) continue;
+      expect(href, `o item "${(await link.textContent())?.trim()}" precisa de um destino real`).not.toBe('#');
+      expect(href).not.toBe('');
+    }
+    await expect(page.getByRole('menu').getByText('Em breve').first()).toBeVisible();
+  });
+});
