@@ -128,4 +128,6 @@ exports
 dist
 build
 .strapi-updater.json
+# O macOS duplica arquivos com " 2" no nome; este cache não deve ser versionado.
+.strapi-updater*.json
 .strapi-cloud.json
