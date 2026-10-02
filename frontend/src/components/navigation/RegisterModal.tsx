@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
-import { register } from '../../lib/auth';
+import { register, resendConfirmation } from '../../lib/auth';
 
 interface RegisterModalProps {
   locale: Locale;
@@ -30,6 +30,13 @@ export default function RegisterModal({ locale, onClose, onBackToLogin }: Regist
   const firstInputRef = useRef<HTMLInputElement | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Servidor com confirmação ligada: a conta existe, mas só vale depois do
+  // clique no e-mail — não há para onde levar a pessoa ainda.
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+  // Conta criada, e-mail não enviado: dá para reenviar sem cadastrar de novo.
+  const [emailFailed, setEmailFailed] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState('');
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -67,7 +74,14 @@ export default function RegisterModal({ locale, onClose, onBackToLogin }: Regist
     setError(null);
 
     try {
-      await register(username, email, password);
+      const resultado = await register(username, email, password);
+      if (!resultado.session) {
+        setRegisteredEmail(email);
+        setEmailFailed('emailFailed' in resultado);
+        setAwaitingConfirmation(true);
+        setSubmitting(false);
+        return;
+      }
       window.location.assign(ROUTES.dashboard[locale]);
     } catch {
       setError(t.error);
@@ -130,6 +144,43 @@ export default function RegisterModal({ locale, onClose, onBackToLogin }: Regist
           </ol>
         </div>
 
+        {awaitingConfirmation ? (
+          <div className="relative flex flex-col items-center justify-center px-8 py-12 text-center" role="status">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-[#eaf1ff] text-[#2f6be6]" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 7.5 12 13l9-5.5" />
+                <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              </svg>
+            </span>
+            <h3 className="mt-5 text-xl font-bold text-[#101d70]">{t.confirmationHeading}</h3>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#5a6a92]">
+              {emailFailed ? t.confirmationFailedParagraph : t.confirmationParagraph}
+            </p>
+            {emailFailed && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await resendConfirmation(registeredEmail);
+                    setResent(true);
+                  } catch {
+                    setResent(false);
+                  }
+                }}
+                className={`mt-4 rounded-full border border-[#202863]/15 px-5 py-2 text-sm font-bold text-[#2f6be6] transition hover:bg-[#f8faff] ${FOCUS_RING}`}
+              >
+                {resent ? t.resendSent : t.resend}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onBackToLogin}
+              className={`mt-7 inline-flex min-h-11 items-center justify-center rounded-full bg-[#202863] px-7 text-sm font-bold text-white transition duration-300 hover:bg-[#2f6be6] ${FOCUS_RING}`}
+            >
+              {t.backToLogin}
+            </button>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="relative px-8 py-9">
           <button
             type="button"
@@ -193,6 +244,7 @@ export default function RegisterModal({ locale, onClose, onBackToLogin }: Regist
             </button>
           </p>
         </form>
+        )}
       </motion.div>
     </motion.div>
   );

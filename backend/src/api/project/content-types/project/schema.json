@@ -116,6 +116,9 @@
     },
     "reviewedByUsername": {
       "type": "string"
+    },
+    "pendingChanges": {
+      "type": "json"
     }
   }
 }

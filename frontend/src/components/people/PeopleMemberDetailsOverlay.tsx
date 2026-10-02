@@ -344,7 +344,10 @@ export default function PeopleMemberDetailsOverlay({
   const birthdayTooltip = member ? labels.birthdayTooltip(firstNameFor(member.name)) : '';
   const hasLinks = visibleLinks.length > 0;
   const hasProjects = visibleProjects.length > 0;
-  const hasExtraDetails = hasAge || hasBio || hasLinks || hasProjects;
+  // Publicações do integrante: só as aprovadas chegam até aqui (ver lib/strapi.ts).
+  const visiblePublications = details?.publications.filter((publication) => publication.title.trim()) ?? [];
+  const hasPublications = visiblePublications.length > 0;
+  const hasExtraDetails = hasAge || hasBio || hasLinks || hasProjects || hasPublications;
   const isFormerMember = member?.status === 'former';
   // X do card sem detalhes: aumente o deslocamento horizontal para mover mais para a direita.
   const standaloneCloseButtonPositionClasses = 'right-0 top-14 translate-x-6 sm:-right-16 sm:-top-5 sm:translate-x-0';
@@ -484,6 +487,31 @@ export default function PeopleMemberDetailsOverlay({
                                 <span className="shrink-0 rounded-full bg-[#eef3ff] px-2.5 py-1 text-[0.72rem] font-semibold leading-none text-[#2f6be6]">
                                   {project.relation === 'owner' ? labels.owner : labels.participant}
                                 </span>
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </div>
+                  )}
+
+                  {hasPublications && (
+                    <div>
+                      <dt className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{labels.publications}</dt>
+                      <dd className="mt-3">
+                        <ul className="space-y-2">
+                          {visiblePublications.map((publication) => (
+                            <li key={publication.publicationId}>
+                              <a
+                                href={ROUTES.publications[locale]}
+                                className="flex items-center justify-between gap-3 rounded-lg border border-[#202863]/10 bg-white px-3 py-2.5 shadow-[0_4px_14px_rgba(32,40,99,0.04)] transition hover:border-[#2f6be6]/40 hover:bg-[#f8faff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2"
+                              >
+                                <span className="text-sm font-semibold leading-snug text-[#101d70]">{publication.title}</span>
+                                {publication.year !== null && (
+                                  <span className="shrink-0 rounded-full bg-[#eef3ff] px-2.5 py-1 text-[0.72rem] font-semibold leading-none tabular-nums text-[#2f6be6]">
+                                    {publication.year}
+                                  </span>
+                                )}
                               </a>
                             </li>
                           ))}

@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PublicationsSection from '../../components/publications/PublicationsSection.astro';
+import { getTranslations } from '../../i18n/utils';
+
+const t = getTranslations('pt-BR');
+---
+
+<BaseLayout title={t.publications.meta.title} description={t.publications.meta.description} pageKey="publications">
+  <PublicationsSection content={t.publications} locale={'pt-BR'} />
+</BaseLayout>

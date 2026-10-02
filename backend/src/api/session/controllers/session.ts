@@ -44,10 +44,19 @@ export default {
     const host = await isHost(strapi, user);
     const coordinator = await isCoordinator(strapi, user);
     const profile = await findOwnMember(strapi, user.id);
+    // O papel vem do banco: o token nem sempre traz a relação populada.
+    const stored = await strapi
+      .query('plugin::users-permissions.user')
+      .findOne({ where: { id: user.id }, populate: ['role'] });
 
     ctx.body = {
       id: user.id,
       username: user.username,
+      /*
+       * Papel da conta no portal. O painel decide por ele o que mostrar — sem
+       * este campo, toda sessão caía em "candidato" e via a tela de espera.
+       */
+      roleType: stored?.role?.type ?? user.role?.type ?? CANDIDATE_ROLE_TYPE,
       isHost: host,
       // Audita só a própria equipe (orientandos e projetos sob sua responsabilidade).
       isCoordinator: coordinator,

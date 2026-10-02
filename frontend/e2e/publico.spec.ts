@@ -1,0 +1,105 @@
+import { expect, test } from '@playwright/test';
+
+/*
+ * Site público: o que um visitante vê. Os dados são os do seed de
+ * desenvolvimento, então as asserções falam de estrutura e de conteúdo
+ * aprovado — nunca de um registro específico que alguém possa renomear.
+ */
+
+const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
+
+test('a navegação leva às quatro páginas públicas, nos dois idiomas', async ({ page }) => {
+  await page.goto('/pt-br');
+  const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+
+  for (const [nome, rota] of [
+    ['Início', '/pt-br'],
+    ['Integrantes', '/pt-br/integrantes'],
+    ['Projetos', '/pt-br/projetos'],
+    ['Publicações', '/pt-br/publicacoes'],
+  ] as const) {
+    await expect(nav.getByRole('link', { name: nome })).toHaveAttribute('href', rota);
+  }
+
+  await page.goto('/publications');
+  await expect(page.getByRole('heading', { name: 'Publications', level: 1 })).toBeVisible();
+});
+
+test('integrantes aprovados aparecem e o painel de detalhes abre', async ({ page }) => {
+  await page.goto('/pt-br/integrantes');
+
+  const cartoes = page.getByRole('button', { name: /^Abrir detalhes de/ });
+  await expect(cartoes.first()).toBeVisible();
+  const total = await cartoes.count();
+  expect(total).toBeGreaterThan(0);
+
+  await cartoes.first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('publicações são agrupadas por ano e filtram por tipo', async ({ page }) => {
+  await page.goto('/pt-br/publicacoes');
+
+  const vivo = page.getByRole('region', { name: 'Lista de publicações' });
+  await expect(page.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true');
+
+  // Um filtro sem resultado precisa dizer isso, em vez de mostrar lista vazia sem explicação.
+  await page.getByRole('button', { name: 'Capítulos de livro' }).click();
+  await expect(page.getByRole('button', { name: 'Capítulos de livro' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(vivo.getByText('Não há publicações deste tipo no momento.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Todas' }).click();
+  await expect(vivo.getByText('Não há publicações deste tipo no momento.')).toBeHidden();
+});
+
+test('o que está pendente de auditoria não vaza para o site', async ({ page, request }) => {
+  // A API pública só devolve aprovados; a página não pode mostrar mais do que isso.
+  const resposta = await request.get(`${API}/api/members?pagination[pageSize]=200`);
+  expect(resposta.ok()).toBeTruthy();
+  const { data } = await resposta.json();
+  expect(data.length).toBeGreaterThan(0);
+  expect(data.every((registro: { submissionStatus: string }) => registro.submissionStatus === 'approved')).toBe(true);
+
+  await page.goto('/pt-br/integrantes');
+  await expect(page.getByRole('button', { name: /^Abrir detalhes de/ }).first()).toBeVisible();
+  expect(await page.getByText('Pendente', { exact: true }).count()).toBe(0);
+});
+
+test.describe('no celular', () => {
+  // Largura de telefone: é onde as páginas saem da barra e passam a viver no menu.
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('o menu abre, leva a uma página e fecha', async ({ page }) => {
+    await page.goto('/pt-br');
+
+    const botao = page.getByRole('button', { name: 'Abrir menu' });
+    await expect(botao).toBeVisible();
+    // Um só controle de menu no header: antes havia dois, sem rótulo, lado a lado.
+    expect(await page.getByRole('button', { name: /menu/i }).count()).toBe(1);
+
+    await botao.click();
+    const painel = page.getByRole('menu');
+    await expect(painel).toBeVisible();
+
+    await painel.getByRole('menuitem', { name: 'Publicações' }).click();
+    await expect(page).toHaveURL(/\/pt-br\/publicacoes$/);
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
+  test('o menu não oferece link que não leva a lugar nenhum', async ({ page }) => {
+    await page.goto('/pt-br');
+    await page.getByRole('button', { name: 'Abrir menu' }).click();
+
+    const links = page.getByRole('menu').getByRole('menuitem');
+    for (const link of await links.all()) {
+      const href = await link.getAttribute('href');
+      // Item sem destino aparece como "em breve", não como link morto ("#").
+      if (href === null) continue;
+      expect(href, `o item "${(await link.textContent())?.trim()}" precisa de um destino real`).not.toBe('#');
+      expect(href).not.toBe('');
+    }
+    await expect(page.getByRole('menu').getByText('Em breve').first()).toBeVisible();
+  });
+});

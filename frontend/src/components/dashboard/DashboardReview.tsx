@@ -53,10 +53,15 @@ export interface ReviewItem {
   // Foto da pessoa (itens de integrante), para o auditor reconhecer quem é.
   image?: string;
   dossier: DossierSection[];
-  // Edição de um cadastro já publicado: o antes (no ar) e o depois (pedido).
+  /*
+   * Edição de um registro já publicado. No cadastro de pessoa, o antes e o
+   * depois são dois perfis lado a lado; em projeto e publicação, a lista dos
+   * campos que mudaram com o valor anterior e o proposto.
+   */
   revision?: {
-    before: Member;
-    after: Member;
+    before?: Member;
+    after?: Member;
+    fieldChanges?: Array<{ label: string; before: string; after: string }>;
     changedFields: string[];
     submittedAt: string;
   };
@@ -96,6 +101,42 @@ export function StatusBadge({ status, label }: { status: SubmissionStatus; label
  * mostra, com contorno laranja em cada parte que mudou — o auditor não precisa
  * caçar a diferença.
  */
+/** Antes/depois de projeto ou publicação: o que mudou, campo a campo. */
+function FieldComparison({
+  changes,
+  labels,
+}: {
+  changes: NonNullable<NonNullable<ReviewItem['revision']>['fieldChanges']>;
+  labels: DashboardTranslations['review']['revision'];
+}) {
+  return (
+    <div className="mt-4 w-full min-w-0 overflow-x-auto">
+      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <thead>
+          <tr className="text-[0.68rem] font-bold uppercase tracking-wide text-[#8894b4]">
+            <th scope="col" className="w-1/5 py-2 pr-3 font-bold">{labels.changedLabel}</th>
+            <th scope="col" className="w-2/5 py-2 pr-3 font-bold">{labels.beforeLabel}</th>
+            <th scope="col" className="w-2/5 py-2 font-bold">{labels.afterLabel}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {changes.map((change) => (
+            <tr key={change.label} className="border-t border-[#202863]/8 align-top">
+              <th scope="row" className="py-2.5 pr-3 text-xs font-bold text-[#101d70]">{change.label}</th>
+              <td className="py-2.5 pr-3 text-[#5a6a92]">{change.before || '—'}</td>
+              <td className="py-2.5">
+                <span className="rounded-lg bg-[#fff7e8] px-2 py-1 font-medium text-[#8a5a12] ring-1 ring-[#FEB13F]/50">
+                  {change.after || '—'}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function RevisionComparison({
   revision,
   labels,
@@ -111,6 +152,9 @@ function RevisionComparison({
 }) {
   const highlights = profileHighlights(revision.changedFields);
   const changed = changedFieldLabels(revision.changedFields, locale);
+  // Comparação de perfil: só existe quando a revisão é de um cadastro de pessoa.
+  const { before, after } = revision;
+  if (!before || !after) return null;
   return (
     <div className="mt-4 w-full min-w-0">
       <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#5a6a92]">
@@ -128,7 +172,7 @@ function RevisionComparison({
               {side === 'before' ? labels.beforeLabel : labels.afterLabel}
             </p>
             <MemberProfileView
-              member={revision[side]}
+              member={side === 'before' ? before : after}
               locale={locale}
               portraitLabel={portraitLabel}
               shouldReduceMotion={shouldReduceMotion}
@@ -268,21 +312,27 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                           <StatusBadge status={item.status} label={review.statusLabels[item.status]} />
                         </div>
                         <p className="mt-1 text-xs font-medium text-[#8894b4]">
-                          {item.revision ? review.revision.kindLabel : review.kinds[item.kind]}
+                          {item.revision
+                            ? review.revision.kindLabel.replace('{kind}', review.kinds[item.kind].toLowerCase())
+                            : review.kinds[item.kind]}
                           {item.submittedBy ? ` · ${review.submittedByLabel.replace('{name}', item.submittedBy)}` : ''}
                         </p>
                         <p className="mt-0.5 font-mono text-[0.68rem] text-[#8894b4]">
                           {content.manage.idLabel}: {item.documentId}
                         </p>
 
-                        {item.revision && (
-                          <RevisionComparison
-                            revision={item.revision}
-                            labels={review.revision}
-                            locale={locale}
-                            portraitLabel={portraitLabel}
-                            shouldReduceMotion={shouldReduceMotion}
-                          />
+                        {item.revision?.fieldChanges ? (
+                          <FieldComparison changes={item.revision.fieldChanges} labels={review.revision} />
+                        ) : (
+                          item.revision && (
+                            <RevisionComparison
+                              revision={item.revision}
+                              labels={review.revision}
+                              locale={locale}
+                              portraitLabel={portraitLabel}
+                              shouldReduceMotion={shouldReduceMotion}
+                            />
+                          )
                         )}
 
                         {item.dossier.length > 0 && (

@@ -1,5 +1,5 @@
 import type { Locale } from './config';
-import type { PeopleCategory, ProjectCategory } from '../types/content';
+import type { PeopleCategory, ProjectCategory, PublicationKind } from '../types/content';
 
 // Filtros da página de Integrantes: as categorias de PeopleCategory mais a
 // opção de ver os membros anteriores no mesmo grid.
@@ -65,6 +65,30 @@ export interface ProjectsTranslations {
 
 // Rótulos de um formulário de cadastro do painel. Os campos em si são descritos
 // em cada formulário; aqui ficam só os textos.
+export interface PublicationsTranslations {
+  meta: { title: string; description: string };
+  heading: string;
+  paragraph: string;
+  directoryHeading: string;
+  filterLabel: string;
+  filters: Array<{ id: 'all' | PublicationKind; label: string }>;
+  resultsLabel: string;
+  emptyState: string;
+  // Rótulos de cada publicação no cartão.
+  labels: {
+    authors: string;
+    venue: string;
+    openLabel: string;
+    doiLabel: string;
+    abstractLabel: string;
+    // Integrantes do laboratório entre os autores; cada um leva ao cartão dele.
+    membersLabel: string;
+    memberLinkLabel: string;
+    membersHref: string;
+  };
+  states: DataStateTranslations;
+}
+
 export interface DashboardFormTranslations {
   heading: string;
   emptyState: string;
@@ -204,6 +228,7 @@ export interface DashboardTranslations {
     };
     // Revisão de um cadastro já publicado: o auditor compara antes e depois.
     revision: {
+      // "{kind}" é substituído por pessoa, projeto ou publicação.
       kindLabel: string;
       beforeLabel: string;
       afterLabel: string;
@@ -338,6 +363,7 @@ export interface Translations {
     home: string;
     people: string;
     projects: string;
+    publications: string;
     mainNavigationLabel: string;
     openMenu: string;
     closeMenu: string;
@@ -345,18 +371,24 @@ export interface Translations {
     languageSwitchLabel: string;
     // Menu adicional (ícone de três linhas): links utilitários, à parte da navegação principal.
     moreMenu: {
+      // Rótulo visível do botão do menu (antes era só um ícone de três linhas).
+      label: string;
       openLabel: string;
       closeLabel: string;
+      // Título do grupo de páginas dentro do painel, visível só no mobile.
+      pagesLabel: string;
       cnpqDirectory: string;
       datasets: string;
       // Entrada para a área de integrantes (painel).
       portal: string;
-      login: string;
+      // Destino que ainda não existe: o item aparece, mas não clica.
+      soon: string;
     };
   };
   home: HomeTranslations;
   people: PeopleTranslations;
   projects: ProjectsTranslations;
+  publications: PublicationsTranslations;
   login: {
     meta: { title: string; description: string };
     form: {
@@ -372,7 +404,46 @@ export interface Translations {
       terms: string;
       submitting: string;
       error: string;
+      // Linha de apoio no topo do painel, abaixo do título.
+      subtitle: string;
+      closeLabel: string;
+      // Entrada pela conta Google (ver lib/auth.ts).
+      google: string;
+      googleError: string;
+      // Separa a entrada pelo Google do formulário de usuário e senha.
+      orSeparator: string;
+      // "Esqueci a senha": pede o e-mail e manda o link de redefinição.
+      forgotHeading: string;
+      forgotParagraph: string;
+      forgotEmailLabel: string;
+      forgotSubmit: string;
+      forgotSent: string;
+      forgotBack: string;
+      forgotError: string;
     };
+  };
+  // Endereço que não existe (ou página retirada do ar).
+  notFound: {
+    meta: { title: string; description: string };
+    heading: string;
+    paragraph: string;
+    home: string;
+    people: string;
+  };
+  // Página aberta pelo link que chega por e-mail em "esqueci a senha".
+  passwordReset: {
+    meta: { title: string; description: string };
+    heading: string;
+    paragraph: string;
+    passwordLabel: string;
+    confirmLabel: string;
+    submit: string;
+    submitting: string;
+    mismatch: string;
+    success: string;
+    error: string;
+    missingCode: string;
+    backToSite: string;
   };
   // Criação de conta (quem ainda não é integrante pede o cadastro por aqui).
   register: {
@@ -390,6 +461,12 @@ export interface Translations {
     haveAccount: string;
     backToLogin: string;
     close: string;
+    // Servidor com confirmação de e-mail ligada: a conta nasce esperando o clique.
+    confirmationHeading: string;
+    confirmationParagraph: string;
+    confirmationFailedParagraph: string;
+    resend: string;
+    resendSent: string;
   };
   dashboard: DashboardTranslations;
 }
@@ -404,17 +481,20 @@ export const translations: Record<Locale, Translations> = {
       home: 'Home',
       people: 'People',
       projects: 'Projects',
+      publications: 'Publications',
       mainNavigationLabel: 'Main navigation',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
       languageSwitchLabel: 'Switch to Portuguese (Brazil)',
       moreMenu: {
-        openLabel: 'Open additional links menu',
-        closeLabel: 'Close additional links menu',
+        label: 'Menu',
+        openLabel: 'Open menu',
+        closeLabel: 'Close menu',
+        pagesLabel: 'Pages',
         cnpqDirectory: 'CNPQ Directory',
         datasets: 'Datasets',
         portal: 'Members portal',
-        login: 'Login',
+        soon: 'Soon',
       },
     },
     home: {
@@ -544,13 +624,48 @@ export const translations: Record<Locale, Translations> = {
         retry: 'Try again',
       },
     },
+    publications: {
+      meta: {
+        title: 'Inovisão — Publications',
+        description: 'Papers, conference work, and theses produced by the Inovisão laboratory.',
+      },
+      heading: 'Publications',
+      paragraph: 'What the laboratory has published, registered by the members themselves.',
+      directoryHeading: 'Publications list',
+      filterLabel: 'Filter publications by type',
+      filters: [
+        { id: 'all', label: 'All' },
+        { id: 'journal', label: 'Journal articles' },
+        { id: 'conference', label: 'Conference papers' },
+        { id: 'thesis', label: 'Theses' },
+        { id: 'chapter', label: 'Book chapters' },
+        { id: 'other', label: 'Other' },
+      ],
+      resultsLabel: '{count} publications are displayed.',
+      emptyState: 'There is no publication of this type at the moment.',
+      labels: {
+        authors: 'Authors',
+        venue: 'Published in',
+        openLabel: 'Read publication',
+        doiLabel: 'DOI',
+        abstractLabel: 'Abstract',
+        membersLabel: 'Lab members',
+        memberLinkLabel: 'See {name} on the People page',
+        membersHref: '/people',
+      },
+      states: {
+        loading: 'Loading publications…',
+        error: 'Could not load the publications. Check that the backend is running.',
+        retry: 'Try again',
+      },
+    },
     login: {
       meta: {
         title: 'Inovisão — Login',
         description: 'Login to the Inovisão members area.',
       },
       form: {
-        heading: 'Login',
+        heading: 'Members portal',
         usernameLabel: 'Username',
         usernamePlaceholder: 'Enter your username',
         passwordLabel: 'Password',
@@ -562,7 +677,40 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Terms & Services',
         submitting: 'Signing in…',
         error: 'Invalid username or password.',
+        subtitle: 'Sign in to manage your profile, projects and publications.',
+        closeLabel: 'Close the portal entrance',
+        google: 'Continue with Google',
+        googleError: 'We could not sign you in with Google. Please try again.',
+        orSeparator: 'or',
+        forgotHeading: 'Forgot your password?',
+        forgotParagraph: 'Type your e-mail and we send a link to choose a new one.',
+        forgotEmailLabel: 'E-mail',
+        forgotSubmit: 'Send the link',
+        forgotSent: 'If an account uses this e-mail, the link is on its way.',
+        forgotBack: 'Back to login',
+        forgotError: 'We could not send the e-mail right now. Please try again in a few minutes.',
       },
+    },
+    notFound: {
+      meta: { title: 'Inovisão — Page not found', description: 'This address does not exist on the Inovisão website.' },
+      heading: 'This page does not exist',
+      paragraph: 'The address may have changed, or the link that brought you here is out of date.',
+      home: 'Go to the home page',
+      people: 'See the team',
+    },
+    passwordReset: {
+      meta: { title: 'Inovisão — New password', description: 'Choose a new password for your Inovisão account.' },
+      heading: 'Choose a new password',
+      paragraph: 'Type it twice and you are back in.',
+      passwordLabel: 'New password',
+      confirmLabel: 'Confirm password',
+      submit: 'Save password',
+      submitting: 'Saving…',
+      mismatch: 'The two passwords are different.',
+      success: 'Password changed. Taking you to the portal…',
+      error: 'This link has expired or was already used. Ask for a new one.',
+      missingCode: 'Open this page from the link we e-mailed you.',
+      backToSite: 'Back to the site',
     },
     register: {
       heading: 'Join the Inovisão portal',
@@ -580,6 +728,11 @@ export const translations: Record<Locale, Translations> = {
       submitting: 'Creating…',
       mismatch: 'The passwords do not match.',
       error: 'Could not create the account. The username or e-mail may already be in use.',
+      confirmationHeading: 'Check your e-mail',
+      confirmationParagraph: 'We sent a confirmation link to the address you used. Open it and your account is ready.',
+      confirmationFailedParagraph: 'Your account was created, but the e-mail did not go out. Try sending it again in a moment — no need to register twice.',
+      resend: 'Send it again',
+      resendSent: 'On its way.',
       haveAccount: 'Already have an account?',
       backToLogin: 'Sign in',
       close: 'Close',
@@ -740,7 +893,7 @@ export const translations: Record<Locale, Translations> = {
           noAdvisor: 'No advisor declared',
         },
         revision: {
-          kindLabel: 'Profile edit',
+          kindLabel: 'Edit to {kind}',
           beforeLabel: 'Before (published)',
           afterLabel: 'After (requested)',
           changedLabel: 'Changed fields',
@@ -936,17 +1089,20 @@ export const translations: Record<Locale, Translations> = {
       home: 'Início',
       people: 'Integrantes',
       projects: 'Projetos',
+      publications: 'Publicações',
       mainNavigationLabel: 'Navegação principal',
       openMenu: 'Abrir menu',
       closeMenu: 'Fechar menu',
       languageSwitchLabel: 'Mudar idioma para inglês',
       moreMenu: {
-        openLabel: 'Abrir menu de links adicionais',
-        closeLabel: 'Fechar menu de links adicionais',
+        label: 'Menu',
+        openLabel: 'Abrir menu',
+        closeLabel: 'Fechar menu',
+        pagesLabel: 'Páginas',
         cnpqDirectory: 'Diretório CNPQ',
         datasets: 'Datasets',
         portal: 'Portal de integrantes',
-        login: 'Login',
+        soon: 'Em breve',
       },
     },
     home: {
@@ -1076,13 +1232,48 @@ export const translations: Record<Locale, Translations> = {
         retry: 'Tentar novamente',
       },
     },
+    publications: {
+      meta: {
+        title: 'Inovisão — Publicações',
+        description: 'Artigos, trabalhos em eventos e teses produzidos pelo laboratório Inovisão.',
+      },
+      heading: 'Publicações',
+      paragraph: 'O que o laboratório publicou, cadastrado pelos próprios integrantes.',
+      directoryHeading: 'Lista de publicações',
+      filterLabel: 'Filtrar publicações por tipo',
+      filters: [
+        { id: 'all', label: 'Todas' },
+        { id: 'journal', label: 'Artigos em periódico' },
+        { id: 'conference', label: 'Artigos em evento' },
+        { id: 'thesis', label: 'Dissertações e teses' },
+        { id: 'chapter', label: 'Capítulos de livro' },
+        { id: 'other', label: 'Outros' },
+      ],
+      resultsLabel: '{count} publicações exibidas.',
+      emptyState: 'Não há publicações deste tipo no momento.',
+      labels: {
+        authors: 'Autores',
+        venue: 'Publicado em',
+        openLabel: 'Ler publicação',
+        doiLabel: 'DOI',
+        abstractLabel: 'Resumo',
+        membersLabel: 'Integrantes do laboratório',
+        memberLinkLabel: 'Ver {name} na página de Integrantes',
+        membersHref: '/pt-br/integrantes',
+      },
+      states: {
+        loading: 'Carregando publicações…',
+        error: 'Não foi possível carregar as publicações. Verifique se o backend está no ar.',
+        retry: 'Tentar novamente',
+      },
+    },
     login: {
       meta: {
         title: 'Inovisão — Login',
         description: 'Faça login na área de integrantes do Inovisão.',
       },
       form: {
-        heading: 'Login',
+        heading: 'Portal de integrantes',
         usernameLabel: 'Usuário',
         usernamePlaceholder: 'Digite seu usuário',
         passwordLabel: 'Senha',
@@ -1094,7 +1285,40 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Termos e Serviços',
         submitting: 'Entrando…',
         error: 'Usuário ou senha inválidos.',
+        subtitle: 'Entre para cuidar do seu perfil, projetos e publicações.',
+        closeLabel: 'Fechar a entrada do portal',
+        google: 'Entrar com o Google',
+        googleError: 'Não foi possível entrar com o Google. Tente de novo.',
+        orSeparator: 'ou',
+        forgotHeading: 'Esqueceu a senha?',
+        forgotParagraph: 'Digite seu e-mail e enviamos um link para escolher outra.',
+        forgotEmailLabel: 'E-mail',
+        forgotSubmit: 'Enviar o link',
+        forgotSent: 'Se existir uma conta com esse e-mail, o link está a caminho.',
+        forgotBack: 'Voltar ao login',
+        forgotError: 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.',
       },
+    },
+    notFound: {
+      meta: { title: 'Inovisão — Página não encontrada', description: 'Este endereço não existe no site do Inovisão.' },
+      heading: 'Esta página não existe',
+      paragraph: 'O endereço pode ter mudado, ou o link que trouxe você até aqui está desatualizado.',
+      home: 'Ir para a página inicial',
+      people: 'Conhecer a equipe',
+    },
+    passwordReset: {
+      meta: { title: 'Inovisão — Nova senha', description: 'Escolha uma nova senha para sua conta do Inovisão.' },
+      heading: 'Escolha uma nova senha',
+      paragraph: 'Digite duas vezes e você volta para o portal.',
+      passwordLabel: 'Nova senha',
+      confirmLabel: 'Confirme a senha',
+      submit: 'Salvar senha',
+      submitting: 'Salvando…',
+      mismatch: 'As duas senhas estão diferentes.',
+      success: 'Senha trocada. Levando você ao portal…',
+      error: 'Este link expirou ou já foi usado. Peça um novo.',
+      missingCode: 'Abra esta página pelo link que enviamos por e-mail.',
+      backToSite: 'Voltar ao site',
     },
     register: {
       heading: 'Entre para o portal do Inovisão',
@@ -1112,6 +1336,11 @@ export const translations: Record<Locale, Translations> = {
       submitting: 'Criando…',
       mismatch: 'As senhas não conferem.',
       error: 'Não foi possível criar a conta. O usuário ou o e-mail podem já estar em uso.',
+      confirmationHeading: 'Confira seu e-mail',
+      confirmationParagraph: 'Mandamos um link de confirmação para o endereço que você usou. É só abrir e a conta está pronta.',
+      confirmationFailedParagraph: 'Sua conta foi criada, mas o e-mail não saiu. Tente enviar de novo daqui a pouco — não precisa se cadastrar outra vez.',
+      resend: 'Enviar de novo',
+      resendSent: 'A caminho.',
       haveAccount: 'Já tem uma conta?',
       backToLogin: 'Entrar',
       close: 'Fechar',
@@ -1272,7 +1501,7 @@ export const translations: Record<Locale, Translations> = {
           noAdvisor: 'Sem orientador declarado',
         },
         revision: {
-          kindLabel: 'Edição de perfil',
+          kindLabel: 'Edição de {kind}',
           beforeLabel: 'Antes (publicado)',
           afterLabel: 'Depois (solicitado)',
           changedLabel: 'Campos alterados',

@@ -1,9 +1,10 @@
-import type { Member, MemberLink, MemberLinkKind, MemberProjectRef } from '../../types/content';
+import type { Member, MemberLink, MemberLinkKind, MemberProjectRef, MemberPublicationRef } from '../../types/content';
 
 export type PeopleDetailsLocale = 'en' | 'pt-BR';
 export type PeopleLinkKind = MemberLinkKind;
 export type PeoplePublicLink = MemberLink;
 export type PeoplePublicProject = MemberProjectRef;
+export type PeoplePublicPublication = MemberPublicationRef;
 
 /**
  * Detalhes públicos de um integrante. Vêm inteiramente do cadastro no painel
@@ -13,6 +14,7 @@ export interface PeoplePublicDetails {
   bio: string;
   links: PeoplePublicLink[];
   projects: PeoplePublicProject[];
+  publications: PeoplePublicPublication[];
   birthDate?: string | null;
 }
 
@@ -25,6 +27,7 @@ export const peopleDetailsLabels: Record<
     age: (age: number) => string;
     birthdayTooltip: (firstName: string) => string;
     projects: string;
+    publications: string;
     owner: string;
     participant: string;
   }
@@ -36,6 +39,7 @@ export const peopleDetailsLabels: Record<
     age: (age) => `${age} Years Old`,
     birthdayTooltip: (firstName) => `Today is this member's birthday! Happy birthday, ${firstName}! 🎉`,
     projects: 'Projects',
+    publications: 'Publications',
     owner: 'Owner',
     participant: 'Participant',
   },
@@ -46,6 +50,7 @@ export const peopleDetailsLabels: Record<
     age: (age) => `${age} Anos`,
     birthdayTooltip: (firstName) => `Hoje é aniversário deste integrante! Parabéns, ${firstName}! 🎉`,
     projects: 'Projetos',
+    publications: 'Publicações',
     owner: 'Responsável',
     participant: 'Participante',
   },
@@ -112,6 +117,7 @@ export function getPeoplePublicDetails(member: Member): PeoplePublicDetails {
     bio: member.bio,
     links: member.links,
     projects: member.projects,
+    publications: member.publications,
     birthDate: member.birthDate,
   };
 }

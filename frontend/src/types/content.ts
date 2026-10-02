@@ -17,6 +17,13 @@ export interface MemberLink {
   href?: string;
 }
 
+// Publicação do integrante, já resolvida para exibição no painel de detalhes.
+export interface MemberPublicationRef {
+  publicationId: string;
+  title: string;
+  year: number | null;
+}
+
 // Projeto em que o integrante aparece, já resolvido para exibição no painel de detalhes.
 export interface MemberProjectRef {
   projectId: string;
@@ -35,6 +42,7 @@ interface MemberBase {
   birthDate: string | null;
   links: MemberLink[];
   projects: MemberProjectRef[];
+  publications: MemberPublicationRef[];
 }
 
 export interface PeopleMember extends MemberBase {

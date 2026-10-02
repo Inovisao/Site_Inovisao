@@ -8,6 +8,7 @@ import {
   HOST_ROLE_TYPE,
 } from './utils/submission';
 import { seedDevData } from './utils/devSeed';
+import { applyAuthSettings } from './utils/authSettings';
 
 // Conteúdos que o site consome e que a área de integrantes cadastra.
 const CONTENT_TYPES = [
@@ -186,6 +187,7 @@ export default {
 
     const hostRole = await ensureHostRole(strapi);
     await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS]);
+    await applyAuthSettings(strapi);
     await ensureLocalDevAdmin(strapi, hostRole);
     await seedDevData(strapi, process.env[DEV_ADMIN_PASSWORD_ENV]);
   },

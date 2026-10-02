@@ -11,7 +11,7 @@ export interface NavItem {
 // "satisfies" mantém a checagem contra PageKey sem alargar o tipo: assim cada
 // item continua sendo uma chave existente em t.navigation (o painel, por
 // exemplo, é uma página registrada em ROUTES que não aparece no menu).
-const NAV_PAGE_KEYS = ['home', 'people', 'projects'] as const satisfies readonly PageKey[];
+const NAV_PAGE_KEYS = ['home', 'people', 'projects', 'publications'] as const satisfies readonly PageKey[];
 
 // Monta os itens do menu principal já traduzidos e apontando para as rotas do
 // idioma atual. Única fonte da lista de navegação — desktop e mobile a consomem.

@@ -18,33 +18,17 @@ import {
   diffMemberFields,
   readMemberRevision,
 } from '../../../utils/memberRevision';
+import { hideRevision, revisionVisibility } from '../../../utils/revision';
 import {
   applyWriteRules,
+  promoteApprovedMember,
   ensureOwnership,
   ensureSingleProfile,
-  isCoordinator,
-  isHost,
   restrictReads,
   stampSubmitter,
 } from '../../../utils/submission';
 
 type Entry = Record<string, unknown> & { submittedByUsername?: string | null };
-
-/*
- * A revisão pendente é dado pessoal: só o autor e quem audita a leem. O site
- * público e os demais integrantes recebem apenas o cadastro aprovado.
- */
-async function revisionVisibility(strapi, user): Promise<'all' | 'own' | 'none'> {
-  if (!user) return 'none';
-  if ((await isHost(strapi, user)) || (await isCoordinator(strapi, user))) return 'all';
-  return 'own';
-}
-
-function hideRevision(entry: Entry | null, visibility: 'all' | 'own' | 'none', username?: string | null): Entry | null {
-  if (!entry || visibility === 'all') return entry;
-  const own = visibility === 'own' && !!username && entry.submittedByUsername === username;
-  return own ? entry : { ...entry, pendingChanges: null };
-}
 
 export default factories.createCoreController('api::member.member', ({ strapi }) => ({
   async find(ctx) {
@@ -113,7 +97,9 @@ export default factories.createCoreController('api::member.member', ({ strapi })
       } else {
         return ctx.badRequest('Unknown revision decision');
       }
-      return super.update(ctx);
+      const decided = await super.update(ctx);
+      await promoteApprovedMember(strapi, ctx.params.id);
+      return decided;
     }
 
     if (touchesProfile && previous) {
@@ -146,7 +132,10 @@ export default factories.createCoreController('api::member.member', ({ strapi })
       if (Object.keys(fields).length > 0) data.pendingChanges = createMemberRevision(fields);
     }
 
-    return super.update(ctx);
+    const response = await super.update(ctx);
+    // Aprovou o cadastro: a conta deixa de ser candidata e vira integrante.
+    await promoteApprovedMember(strapi, ctx.params.id);
+    return response;
   },
 
   async delete(ctx) {

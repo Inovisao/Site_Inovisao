@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
-import { clearSession, getSession, type Session } from '../../lib/auth';
+import { clearSession, completeGoogleLogin, getSession, GOOGLE_TOKEN_PARAM, type Session } from '../../lib/auth';
 import { fetchSessionInfo, listEntries, updateEntry, type SessionInfo } from '../../lib/adminApi';
 import { mapEvent, mapMember, mapProject, mapTrailStep, StrapiError } from '../../lib/strapi';
 import type {
@@ -287,8 +287,27 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const stored = getSession();
     const params = new URLSearchParams(window.location.search);
+
+    // Volta do Google: o Strapi devolve o navegador para cá com um token na URL,
+    // que vale uma vez só. Ele é trocado por uma sessão igual à do login por
+    // senha, e o parâmetro sai do endereço — nada de token em histórico ou em
+    // link copiado.
+    if (!getSession() && params.has(GOOGLE_TOKEN_PARAM)) {
+      completeGoogleLogin(window.location.search)
+        .catch(() => null)
+        .finally(() => {
+          params.delete(GOOGLE_TOKEN_PARAM);
+          const busca = params.toString();
+          window.history.replaceState({}, '', `${window.location.pathname}${busca ? `?${busca}` : ''}`);
+          setSession(getSession());
+          setPublicCandidateView(params.get('candidate') === '1');
+          setSessionChecked(true);
+        });
+      return;
+    }
+
+    const stored = getSession();
     setSession(stored);
     setPublicCandidateView(params.get('candidate') === '1');
     setSessionChecked(true);
@@ -483,7 +502,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const trailComplete = effectivePersona === 'member'
     ? devMemberStage === 'complete'
     : mappedTrailSteps.length > 0 && mappedTrailSteps.every((step) => ownTrailProgress.includes(step.id));
-  const isCandidateView = !effectivePersona && realRoleType === 'candidate';
+  /*
+   * Quem tem cadastro aprovado é integrante, mesmo que a conta ainda esteja
+   * marcada como candidata (contas aprovadas antes da promoção automática).
+   */
+  const isCandidateView = !effectivePersona && realRoleType === 'candidate' && !hasApprovedProfile;
   const isPendingMember = !isCandidateView && !hasApprovedProfile;
   const memberNeedsTrail = !isHost && !isCoordinator && hasApprovedProfile && !trailComplete;
 
@@ -632,6 +655,41 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   );
 
   /*
+   * Revisão de projeto ou publicação: a auditoria vê o que mudou, campo a
+   * campo, com o rótulo que o próprio formulário usa — sem precisar decorar
+   * nome de campo do Strapi.
+   */
+  const buildFieldChanges = useCallback(
+    (entity: Record<string, unknown>, revision: { fields: Record<string, unknown> }, labels: Record<string, string>) => {
+      const asText = (value: unknown): string => {
+        if (value === null || value === undefined || value === '') return '';
+        if (Array.isArray(value)) {
+          return value
+            .map((item) =>
+              item && typeof item === 'object' && 'name' in (item as Record<string, unknown>)
+                ? String((item as { name: unknown }).name)
+                : String(item),
+            )
+            .join(', ');
+        }
+        if (typeof value === 'object') {
+          const record = value as Record<string, unknown>;
+          return String(record.name ?? record.title ?? record.url ?? '—');
+        }
+        if (typeof value === 'boolean') return value ? content.manage.yesLabel : content.manage.noLabel;
+        return String(value);
+      };
+
+      return Object.entries(revision.fields).map(([field, after]) => ({
+        label: labels[field] ?? field,
+        before: asText(entity[field]),
+        after: asText(after),
+      }));
+    },
+    [content.manage.noLabel, content.manage.yesLabel],
+  );
+
+  /*
    * Fila de auditoria. O Host vê tudo; o coordenador vê a própria equipe: as
    * pessoas que o declararam orientador, os projetos de que ele é responsável
    * e as publicações enviadas pelos orientandos. O servidor recusa qualquer
@@ -690,7 +748,30 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
           dossier: buildMemberDossier(member),
         };
       }),
-      ...reviewableProjects.map((project) => ({
+      ...reviewableProjects.map((project) => {
+        const revision = project.pendingChanges;
+        if (revision?.status === 'pending') {
+          return {
+            documentId: project.documentId,
+            collection: 'projects' as const,
+            kind: 'project' as const,
+            title: project.title,
+            submittedBy: project.submittedByUsername ?? undefined,
+            status: 'pending' as const,
+            reviewNote: '',
+            dossier: [],
+            revision: {
+              fieldChanges: buildFieldChanges(
+                project as unknown as Record<string, unknown>,
+                revision as { fields: Record<string, unknown> },
+                content.manage.projects.fields,
+              ),
+              changedFields: Object.keys(revision.fields),
+              submittedAt: revision.submittedAt,
+            },
+          };
+        }
+        return {
         documentId: project.documentId,
         collection: 'projects' as const,
         kind: 'project' as const,
@@ -710,8 +791,32 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
             ],
           },
         ],
-      })),
-      ...reviewablePublications.map((publication) => ({
+        };
+      }),
+      ...reviewablePublications.map((publication) => {
+        const revision = publication.pendingChanges;
+        if (revision?.status === 'pending') {
+          return {
+            documentId: publication.documentId,
+            collection: 'publications' as const,
+            kind: 'publication' as const,
+            title: publication.title,
+            submittedBy: publication.submittedByUsername ?? undefined,
+            status: 'pending' as const,
+            reviewNote: '',
+            dossier: [],
+            revision: {
+              fieldChanges: buildFieldChanges(
+                publication as unknown as Record<string, unknown>,
+                revision as { fields: Record<string, unknown> },
+                content.manage.publications.fields,
+              ),
+              changedFields: Object.keys(revision.fields),
+              submittedAt: revision.submittedAt,
+            },
+          };
+        }
+        return {
         documentId: publication.documentId,
         collection: 'publications' as const,
         kind: 'publication' as const,
@@ -731,9 +836,23 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
             ],
           },
         ],
-      })),
+        };
+      }),
     ];
-  }, [buildMemberDossier, content.review.dossier, isHost, locale, members, projects, projectsContent.filters, publications, sessionInfo?.profileId]);
+  }, [
+    buildFieldChanges,
+    buildMemberDossier,
+    content.manage.projects.fields,
+    content.manage.publications.fields,
+    content.review.dossier,
+    isHost,
+    locale,
+    members,
+    projects,
+    projectsContent.filters,
+    publications,
+    sessionInfo?.profileId,
+  ]);
 
   /*
    * "Próximos passos": o que espera por cada pessoa, derivado do estado —
