@@ -11,14 +11,14 @@ São quatro peças, em quatro lugares diferentes:
 
 | Peça | Onde | Por quê |
 | --- | --- | --- |
-| **Site** (Astro, páginas prontas) | Cloudflare Pages | São arquivos estáticos: hospedagem de graça, rápida e no mundo todo |
-| **API** (Strapi + painel) | Render (ou Railway/Fly.io/VPS) | Precisa de um Node rodando o tempo todo — **não cabe no Cloudflare Pages** |
+| **Site** (Astro, páginas prontas) | Vercel | São arquivos estáticos: publica a cada push, com pré-visualização por PR |
+| **API** (Strapi + painel) | Render (ou Railway/Fly.io/VPS) | Precisa de um Node rodando o tempo todo — **não cabe na Vercel nem no Cloudflare Pages** |
 | **Banco** | Neon | Postgres gerenciado, com backup e plano gratuito |
 | **Fotos enviadas** | Cloudflare R2 | O disco da API é apagado a cada publicação |
 
-As duas armadilhas clássicas estão nessa tabela: tentar hospedar o Strapi no
-Cloudflare Pages (não roda) e deixar as fotos no disco da API (somem na primeira
-atualização). As peças conversam por endereço, e a ordem abaixo existe para que
+As duas armadilhas clássicas estão nessa tabela: tentar hospedar o Strapi junto
+do site (a Vercel e o Cloudflare Pages servem arquivos prontos, não rodam o
+Strapi) e deixar as fotos no disco da API (somem na primeira atualização). As peças conversam por endereço, e a ordem abaixo existe para que
 cada uma já exista quando a seguinte precisar dela.
 
 ---
@@ -111,39 +111,51 @@ Account ID.
 
 ---
 
-## Passo 5 — Site no Cloudflare Pages
+## Passo 5 — Site na Vercel
 
-1. **Workers & Pages → Create → Pages → Connect to Git** → o mesmo repositório.
+1. [vercel.com](https://vercel.com) → **Add New → Project** → importe o mesmo
+   repositório do GitHub.
 2. Configure:
-   - **Framework preset:** Astro
-   - **Root directory:** `frontend`
-   - **Build command:** `npm run build`
-   - **Output directory:** `dist`
-3. Em **Settings → Environment variables**:
+   - **Framework Preset:** Astro
+   - **Root Directory:** `frontend` (clique em *Edit* ao lado do caminho)
+   - Build e output: deixe como a Vercel sugere (`npm run build`, `dist`)
+3. Em **Environment Variables**, adicione — marcando os três ambientes
+   (Production, Preview, Development):
 
    ```ini
    PUBLIC_STRAPI_URL=https://sua-api.onrender.com
    ```
 
-   Essa variável entra no site **no momento do build**: se mudar depois, é
-   preciso publicar de novo.
-4. Publique e anote o endereço (`https://seu-site.pages.dev`, ou o domínio
+   Essa variável entra no site **no momento do build**: mudou, publique de novo.
+4. Publique e anote o endereço (`https://seu-site.vercel.app`, ou o domínio
    próprio, se já estiver apontado).
 5. **Volte ao Render** e acrescente, agora que o endereço existe:
 
    ```ini
-   INOVISAO_SITE_ORIGINS=https://inovisao.ucdb.br,https://seu-site.pages.dev
+   INOVISAO_SITE_ORIGINS=https://inovisao.ucdb.br,https://seu-site.vercel.app
    INOVISAO_SITE_URL=https://inovisao.ucdb.br
    ```
 
    Sem isso o navegador recusa toda chamada à API e o site aparece vazio, sem
-   dizer o motivo. Listar os dois endereços ajuda: o `.pages.dev` continua
+   dizer o motivo. Vale listar os dois endereços: o `.vercel.app` continua
    servindo para testar.
+
+Os cabeçalhos de segurança e o cache dos arquivos com hash vêm de
+`frontend/vercel.json`, que já está no repositório — não precisa configurar nada
+no painel. (Esse arquivo é lido pela Vercel; Cloudflare Pages e Netlify usariam
+um `public/_headers`, que foi removido para não haver duas fontes de verdade.)
+
+**Atenção à conta:** o plano Hobby da Vercel é gratuito, mas é oficialmente para
+uso não comercial e tem 100 GB de banda por mês. Para um site de laboratório
+universitário costuma servir; se a UCDB considerar uso institucional, o plano Pro
+é a opção correta.
 
 **Confira:** abra o site. A página de Integrantes carrega (vazia, porque ainda
 não há conteúdo) **sem** erro vermelho no console do navegador (F12 → Console).
 Erro de CORS significa `INOVISAO_SITE_ORIGINS` diferente do endereço real —
-compare sem a barra no fim.
+compare sem a barra no fim. Depois, digite um endereço que não existe
+(`/qualquer-coisa`) e confirme que aparece a página 404 **do site**, com a barra
+de navegação.
 
 ---
 
@@ -234,6 +246,7 @@ continua passando pela auditoria.
 | `redirect_uri_mismatch` no Google | Endereços diferentes entre Google e Strapi | Compare os dois, caractere a caractere |
 | Primeira visita do dia demora muito | Plano gratuito do Render dormindo | Troque para o plano pago |
 | O site publicado aponta para a API antiga | `PUBLIC_STRAPI_URL` entra no build | Corrija a variável e publique o site de novo |
+| Endereço inexistente mostra a tela de erro da Vercel, não a do site | O `dist/404.html` não está sendo servido | Confirme que o *Root Directory* é `frontend` e que o build gerou `dist/404.html` |
 
 ---
 
