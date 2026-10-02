@@ -1,25 +1,34 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Painel de login: a gaveta que abre pela direita.
+ * Entrada do portal: a gaveta que abre pela direita.
  *
- * É a porta de entrada do portal e vive fora das páginas (fica no header, em
- * todas elas), então o teste confere o que importa: abre, oferece os dois
- * caminhos de entrada, prende o foco e fecha sem deixar a página travada.
+ * Não há mais item "Login" no menu — quem quer entrar vai ao Portal de
+ * integrantes, e é a própria página do portal que pede a identificação. O teste
+ * percorre esse caminho e confere o que importa na gaveta: os dois modos de
+ * entrar, o foco preso e o fechamento sem deixar a página travada.
  */
 
 const abrir = async (page: import('@playwright/test').Page) => {
-  await page.goto('/pt-br');
-  await page.getByRole('button', { name: 'Abrir menu' }).click();
-  await page.getByRole('menuitem', { name: 'Login' }).click();
+  await page.goto('/pt-br/painel');
+  await page.getByRole('button', { name: 'Abrir login' }).click();
   return page.getByRole('dialog');
 };
 
-test('o login abre pela direita com os dois caminhos de entrada', async ({ page }) => {
+test('o menu leva ao portal, sem um item de login à parte', async ({ page }) => {
+  await page.goto('/pt-br');
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem', { name: 'Portal de integrantes' })).toHaveAttribute('href', '/pt-br/painel');
+  await expect(menu.getByRole('menuitem', { name: 'Login' })).toHaveCount(0);
+});
+
+test('a entrada do portal abre pela direita com os dois caminhos', async ({ page }) => {
   const painel = await abrir(page);
 
   await expect(painel).toBeVisible();
-  await expect(painel.getByRole('heading', { name: 'Login' })).toBeVisible();
+  await expect(painel.getByRole('heading', { name: 'Portal de integrantes' })).toBeVisible();
   // Entrada pelo Google: um link para o Strapi, não um botão que não leva a nada.
   await expect(painel.getByRole('link', { name: 'Entrar com o Google' })).toHaveAttribute(
     'href',
@@ -29,7 +38,7 @@ test('o login abre pela direita com os dois caminhos de entrada', async ({ page 
   await expect(painel.getByRole('button', { name: 'Avançar' })).toBeVisible();
 });
 
-test('o login fecha com Esc e devolve a página', async ({ page }) => {
+test('a entrada fecha com Esc e devolve a página', async ({ page }) => {
   const painel = await abrir(page);
   await expect(painel).toBeVisible();
 

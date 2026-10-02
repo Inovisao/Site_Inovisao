@@ -381,7 +381,6 @@ export interface Translations {
       datasets: string;
       // Entrada para a área de integrantes (painel).
       portal: string;
-      login: string;
       // Destino que ainda não existe: o item aparece, mas não clica.
       soon: string;
     };
@@ -484,7 +483,6 @@ export const translations: Record<Locale, Translations> = {
         cnpqDirectory: 'CNPQ Directory',
         datasets: 'Datasets',
         portal: 'Members portal',
-        login: 'Login',
         soon: 'Soon',
       },
     },
@@ -656,7 +654,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Login to the Inovisão members area.',
       },
       form: {
-        heading: 'Login',
+        heading: 'Members portal',
         usernameLabel: 'Username',
         usernamePlaceholder: 'Enter your username',
         passwordLabel: 'Password',
@@ -668,8 +666,8 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Terms & Services',
         submitting: 'Signing in…',
         error: 'Invalid username or password.',
-        subtitle: 'Members area of the Inovisão laboratory.',
-        closeLabel: 'Close login',
+        subtitle: 'Sign in to manage your profile, projects and publications.',
+        closeLabel: 'Close the portal entrance',
         google: 'Continue with Google',
         googleError: 'We could not sign you in with Google. Please try again.',
         orSeparator: 'or',
@@ -1083,7 +1081,6 @@ export const translations: Record<Locale, Translations> = {
         cnpqDirectory: 'Diretório CNPQ',
         datasets: 'Datasets',
         portal: 'Portal de integrantes',
-        login: 'Login',
         soon: 'Em breve',
       },
     },
@@ -1255,7 +1252,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Faça login na área de integrantes do Inovisão.',
       },
       form: {
-        heading: 'Login',
+        heading: 'Portal de integrantes',
         usernameLabel: 'Usuário',
         usernamePlaceholder: 'Digite seu usuário',
         passwordLabel: 'Senha',
@@ -1267,8 +1264,8 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Termos e Serviços',
         submitting: 'Entrando…',
         error: 'Usuário ou senha inválidos.',
-        subtitle: 'Área de integrantes do laboratório Inovisão.',
-        closeLabel: 'Fechar o login',
+        subtitle: 'Entre para cuidar do seu perfil, projetos e publicações.',
+        closeLabel: 'Fechar a entrada do portal',
         google: 'Entrar com o Google',
         googleError: 'Não foi possível entrar com o Google. Tente de novo.',
         orSeparator: 'ou',

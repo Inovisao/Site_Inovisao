@@ -76,7 +76,6 @@ interface MenuDropdownProps {
   navItems: NavItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onOpenLogin: () => void;
 }
 
 /**
@@ -92,7 +91,7 @@ interface MenuDropdownProps {
  * O estado mora na navegação (e não aqui) porque a barra do portal precisa saber
  * que o menu está aberto para não subir ao rolar.
  */
-function MenuDropdown({ locale, currentPath, transparent, navItems, open, onOpenChange, onOpenLogin }: MenuDropdownProps) {
+function MenuDropdown({ locale, currentPath, transparent, navItems, open, onOpenChange }: MenuDropdownProps) {
   const t = getTranslations(locale);
   const items = getMoreMenuItems(locale);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -218,20 +217,6 @@ function MenuDropdown({ locale, currentPath, transparent, navItems, open, onOpen
                   </li>
                 ),
               )}
-              <li>
-                <button
-                  type="button"
-                  role="menuitem"
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    onOpenChange(false);
-                    onOpenLogin();
-                  }}
-                  className={itemClasses}
-                >
-                  {t.navigation.moreMenu.login}
-                </button>
-              </li>
             </ul>
           </motion.div>
         )}
@@ -427,8 +412,10 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
           </li>
         </ul>
 
-        {/* Menu único do header (páginas no mobile, links utilitários e login nos dois
-            tamanhos): último elemento à direita, com rótulo visível. */}
+        {/* Menu único do header (páginas no mobile e links utilitários nos dois
+            tamanhos): último elemento à direita, com rótulo visível. A entrada do
+            portal não fica aqui — é o próprio Portal de integrantes que pede a
+            identificação, e é de lá que o painel de entrada abre. */}
         <MenuDropdown
           locale={locale}
           currentPath={currentPath}
@@ -436,7 +423,6 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
           navItems={navItems}
           open={menuOpen}
           onOpenChange={setMenuOpen}
-          onOpenLogin={() => setLoginOpen(true)}
         />
       </nav>
     </motion.header>
