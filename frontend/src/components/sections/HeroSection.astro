@@ -28,10 +28,20 @@ const { content } = Astro.props;
     com a imagem se o arquivo não estiver na pasta, para não aparecer o ícone de
     imagem quebrada — o hero volta a ser só o azul institucional.
   -->
+  <!--
+    É a maior imagem da primeira tela, então é ela que define quando a página
+    "aparece": fetchpriority alto a coloca na frente dos scripts na fila de
+    download. width/height são os do arquivo — o navegador já reserva a
+    proporção antes de a foto chegar.
+  -->
   <img
     src={HERO_PHOTO}
     alt=""
     aria-hidden="true"
+    width="2400"
+    height="1350"
+    fetchpriority="high"
+    decoding="async"
     class="absolute inset-0 h-full w-full object-cover object-center"
     onerror="this.remove()"
   />
