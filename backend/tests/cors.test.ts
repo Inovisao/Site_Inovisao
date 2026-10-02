@@ -43,3 +43,21 @@ test('development works with no configuration at all', () => {
   assert.ok(origens.includes('http://localhost:4321'));
   assert.ok(origens.includes('http://localhost:4330'));
 });
+
+test('with photos in a bucket, the panel is allowed to show them', () => {
+  const env = ((chave: string, padrao?: string) =>
+    ({ R2_PUBLIC_URL: 'https://arquivos.inovisao.exemplo.br' }[chave] ?? padrao ?? '')) as never;
+  const seguranca = middlewares({ env } as never).find(
+    (item): item is { name: string; config: { contentSecurityPolicy: { directives: Record<string, string[]> } } } =>
+      typeof item === 'object' && item.name === 'strapi::security',
+  );
+
+  assert.ok(seguranca, 'a cadeia precisa continuar passando pela segurança');
+  // Sem isto, a miniatura aparece quebrada e parece que o envio falhou.
+  assert.ok(seguranca.config.contentSecurityPolicy.directives['img-src'].includes('arquivos.inovisao.exemplo.br'));
+});
+
+test('without a bucket, the default security stays untouched', () => {
+  const env = ((_: string, padrao?: string) => padrao ?? '') as never;
+  assert.ok(middlewares({ env } as never).includes('strapi::security'));
+});

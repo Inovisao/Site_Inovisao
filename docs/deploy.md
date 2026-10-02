@@ -1,150 +1,263 @@
-# Colocar no ar
+# Colocar o site no ar, do zero
 
-O projeto são duas peças: o **site** (Astro, arquivos estáticos) e a **API**
-(Strapi + banco). O site pode ir para qualquer hospedagem de estáticos
-(Cloudflare Pages, Vercel, Netlify); a API precisa de um lugar que rode Node e de
-um Postgres.
+Siga na ordem. Cada passo termina com uma conferência — se ela falhar, pare ali:
+o passo seguinte depende dele, e consertar fora de ordem é o que dá confusão.
 
-Cada seção abaixo é independente: dá para trocar só o banco, ou só o e-mail, sem
-mexer no resto.
+Separe cerca de duas horas na primeira vez.
 
-## 1. Banco: Postgres (Neon, Cloudflare ou outro)
+## O desenho: o que vai onde, e por quê
 
-O padrão de desenvolvimento é SQLite, um arquivo em `backend/.tmp/data.db`. Ele
-não serve para produção: some a cada reimplantação e não aguenta dois processos.
+São quatro peças, em quatro lugares diferentes:
 
-No provedor (Neon, por exemplo), crie o banco e copie a string de conexão. Na
-API, defina:
+| Peça | Onde | Por quê |
+| --- | --- | --- |
+| **Site** (Astro, páginas prontas) | Cloudflare Pages | São arquivos estáticos: hospedagem de graça, rápida e no mundo todo |
+| **API** (Strapi + painel) | Render (ou Railway/Fly.io/VPS) | Precisa de um Node rodando o tempo todo — **não cabe no Cloudflare Pages** |
+| **Banco** | Neon | Postgres gerenciado, com backup e plano gratuito |
+| **Fotos enviadas** | Cloudflare R2 | O disco da API é apagado a cada publicação |
+
+As duas armadilhas clássicas estão nessa tabela: tentar hospedar o Strapi no
+Cloudflare Pages (não roda) e deixar as fotos no disco da API (somem na primeira
+atualização). As peças conversam por endereço, e a ordem abaixo existe para que
+cada uma já exista quando a seguinte precisar dela.
+
+---
+
+## Passo 1 — Banco no Neon
+
+1. Crie a conta em [neon.tech](https://neon.tech) e um projeto (região mais perto
+   de Campo Grande: `aws-us-east-1`).
+2. Copie a *connection string* — algo como
+   `postgresql://usuario:senha@ep-algo.us-east-1.aws.neon.tech/neondb?sslmode=require`.
+3. Guarde num bloco de notas. Ela é colada no passo 3.
+
+**Confira:** a string termina em `?sslmode=require`. Sem isso, a API não conecta.
+
+---
+
+## Passo 2 — Balde das fotos no Cloudflare R2
+
+1. No painel da Cloudflare: **R2 → Create bucket**, nome `inovisao-midia`.
+2. Abra o balde → **Settings → Public access → R2.dev subdomain → Allow**. Copie
+   o endereço público (`https://pub-….r2.dev`). É esse endereço que vai parar no
+   banco e aparecer no site, então **não mude depois**: as fotos já enviadas
+   apontariam para o lugar errado.
+3. **R2 → Manage API tokens → Create API token**, permissão *Object Read & Write*,
+   só para esse balde. Copie *Access Key ID* e *Secret Access Key* — o segredo
+   aparece uma vez só.
+4. Anote também o **Account ID** (na barra lateral do R2).
+
+**Confira:** você tem quatro valores — endereço público, Access Key ID, Secret e
+Account ID.
+
+---
+
+## Passo 3 — API no Render
+
+1. [render.com](https://render.com) → **New → Web Service** → conecte o
+   repositório do GitHub.
+2. Configure:
+   - **Root Directory:** `backend`
+   - **Build Command:** `npm ci && npm run build`
+   - **Start Command:** `npm run start`
+   - **Instance Type:** o menor plano **pago**. O gratuito dorme depois de 15
+     minutos, e o site ficaria sem dados até alguém acordar o servidor.
+3. Em **Environment**, cole as variáveis abaixo. Os seis segredos saem de
+   `openssl rand -base64 32` — **um valor diferente para cada um**:
+
+   ```ini
+   NODE_ENV=production
+   APP_KEYS=<dois valores separados por vírgula>
+   API_TOKEN_SALT=<valor>
+   ADMIN_JWT_SECRET=<valor>
+   TRANSFER_TOKEN_SALT=<valor>
+   JWT_SECRET=<valor>
+   ENCRYPTION_KEY=<valor>
+
+   DATABASE_CLIENT=postgres
+   DATABASE_URL=<a string do passo 1>
+   DATABASE_SSL=true
+
+   R2_BUCKET=inovisao-midia
+   R2_ACCOUNT_ID=<do passo 2>
+   R2_ACCESS_KEY_ID=<do passo 2>
+   R2_SECRET_ACCESS_KEY=<do passo 2>
+   R2_PUBLIC_URL=<endereço público do passo 2>
+
+   INOVISAO_DEV_ADMIN_ENABLED=false
+   INOVISAO_DEV_SEED_ENABLED=false
+   ```
+
+   `INOVISAO_SITE_ORIGINS` e `INOVISAO_SITE_URL` ficam para o passo 5, quando o
+   endereço do site existir.
+
+4. Publique e acompanhe o log até **"Strapi is running"**.
+
+**Confira:** abra `https://sua-api.onrender.com/api/members`. Deve responder
+`{"data":[],...}` — lista vazia, e não erro. O banco está de pé e vazio.
+
+---
+
+## Passo 4 — Primeiro acesso ao painel da API
+
+1. Abra `https://sua-api.onrender.com/admin` e crie a conta de administrador. Use
+   senha forte e guarde no gerenciador de senhas: **essa conta manda em tudo** e
+   não há "esqueci a senha" fácil aqui.
+2. Crie a conta de Host do portal (quem audita os cadastros): **Content Manager →
+   User → Create entry** e, em *Role*, escolha **Host**.
+
+**Confira:** em **Settings → Users & Permissions → Roles** existem `Candidato`,
+`Coordenador` e `Host`. Eles são criados sozinhos na primeira subida.
+
+---
+
+## Passo 5 — Site no Cloudflare Pages
+
+1. **Workers & Pages → Create → Pages → Connect to Git** → o mesmo repositório.
+2. Configure:
+   - **Framework preset:** Astro
+   - **Root directory:** `frontend`
+   - **Build command:** `npm run build`
+   - **Output directory:** `dist`
+3. Em **Settings → Environment variables**:
+
+   ```ini
+   PUBLIC_STRAPI_URL=https://sua-api.onrender.com
+   ```
+
+   Essa variável entra no site **no momento do build**: se mudar depois, é
+   preciso publicar de novo.
+4. Publique e anote o endereço (`https://seu-site.pages.dev`, ou o domínio
+   próprio, se já estiver apontado).
+5. **Volte ao Render** e acrescente, agora que o endereço existe:
+
+   ```ini
+   INOVISAO_SITE_ORIGINS=https://inovisao.ucdb.br,https://seu-site.pages.dev
+   INOVISAO_SITE_URL=https://inovisao.ucdb.br
+   ```
+
+   Sem isso o navegador recusa toda chamada à API e o site aparece vazio, sem
+   dizer o motivo. Listar os dois endereços ajuda: o `.pages.dev` continua
+   servindo para testar.
+
+**Confira:** abra o site. A página de Integrantes carrega (vazia, porque ainda
+não há conteúdo) **sem** erro vermelho no console do navegador (F12 → Console).
+Erro de CORS significa `INOVISAO_SITE_ORIGINS` diferente do endereço real —
+compare sem a barra no fim.
+
+---
+
+## Passo 6 — E-mail
+
+Enquanto este passo não estiver pronto, **não** ligue a confirmação do passo 7:
+as contas novas nasceriam sem conseguir entrar.
+
+1. Contrate um provedor de envio (Resend e Brevo têm plano gratuito suficiente) e
+   verifique o domínio `inovisao.ucdb.br` no painel dele — é o que autoriza o
+   remetente. Com a UCDB no caminho, isso costuma depender da equipe de TI; peça
+   cedo, é a parte mais demorada de todo o processo.
+2. No Render, acrescente:
+
+   ```ini
+   SMTP_HOST=smtp.provedor.com
+   SMTP_PORT=587
+   SMTP_USERNAME=<do provedor>
+   SMTP_PASSWORD=<do provedor>
+   SMTP_FROM=nao-responda@inovisao.ucdb.br
+   ```
+
+   O `SMTP_FROM` precisa ser um endereço do domínio verificado. Se não for, o
+   provedor recusa a mensagem e o cadastro falha com *"Error sending confirmation
+   email"*.
+
+**Confira:** no site, portal → "Esqueceu a senha?" → e-mail da conta de Host. A
+mensagem chega em segundos, assinada por **Inovisão**, com link para
+`.../pt-br/redefinir-senha`. Se não chegar, o log do Render diz o motivo.
+
+---
+
+## Passo 7 — Confirmação de e-mail no cadastro
+
+Só depois do passo 6 funcionando. No Render:
 
 ```ini
-DATABASE_CLIENT=postgres
-DATABASE_URL=postgres://usuario:senha@host/banco?sslmode=require
-DATABASE_SSL=true
+INOVISAO_EMAIL_CONFIRMATION=true
 ```
 
-O driver (`pg`) já está instalado. O Strapi cria as tabelas sozinho na primeira
-subida; não há migração para rodar à mão.
+Reinicie o serviço — a opção é aplicada na subida.
 
-Para levar o conteúdo que já existe no SQLite, use a exportação do próprio
-Strapi, com a API apontando para cada banco:
+**Confira:** crie uma conta de teste pelo site. Aparece "Confira seu e-mail", a
+mensagem chega, e o link leva de volta ao portal.
+
+---
+
+## Passo 8 — Entrar com o Google (opcional)
+
+1. **Google Cloud Console → APIs e serviços → Credenciais → Criar credencial →
+   ID do cliente OAuth → Aplicativo da Web:**
+   - Origem JavaScript autorizada: `https://sua-api.onrender.com`
+   - URI de redirecionamento autorizado:
+     `https://sua-api.onrender.com/api/connect/google/callback`
+2. **Painel do Strapi → Settings → Users & Permissions → Providers → Google:**
+   - Enable: ON
+   - Client ID e Client Secret: os do passo anterior
+   - *The redirect URL to your front-end app:* `https://inovisao.ucdb.br/pt-br/painel`
+
+Os endereços precisam bater **letra por letra** com os do Google, `https://`
+incluído — é a causa de quase todo `redirect_uri_mismatch`.
+
+**Confira:** no portal, "Entrar com o Google" leva ao Google e volta ao painel
+logado. A conta nasce como Candidato, igual a quem se cadastra pelo formulário:
+continua passando pela auditoria.
+
+---
+
+## Passo 9 — Conteúdo e abertura
+
+1. Entre no portal como Host e cadastre os primeiros integrantes, projetos e
+   publicações — ou peça que cada um se cadastre e aprove pela aba Auditoria.
+2. Envie uma foto por lá e confirme, no R2, que o arquivo apareceu no balde. Se
+   apareceu, as fotos sobrevivem às próximas publicações.
+3. Abra o site numa janela anônima e percorra: as quatro páginas, nos dois
+   idiomas; o menu no celular; o portal pedindo entrada.
+
+---
+
+## Quando der errado
+
+| O que você vê | O que é | O que fazer |
+| --- | --- | --- |
+| Site carrega, mas sem dado nenhum; console acusa CORS | O endereço do site não está em `INOVISAO_SITE_ORIGINS` | Acrescente o endereço exato, sem barra no fim, e reinicie a API |
+| "Error sending confirmation email" no cadastro | Remetente não autorizado, ou SMTP errado | Confira se `SMTP_FROM` é do domínio verificado no provedor |
+| Fotos somem depois de uma publicação | As variáveis `R2_*` não estão configuradas | Faça o passo 2 e reenvie as fotos perdidas |
+| Miniatura quebrada no painel do Strapi | `R2_PUBLIC_URL` ausente ou diferente do endereço real do balde | Corrija a variável e reinicie |
+| `redirect_uri_mismatch` no Google | Endereços diferentes entre Google e Strapi | Compare os dois, caractere a caractere |
+| Primeira visita do dia demora muito | Plano gratuito do Render dormindo | Troque para o plano pago |
+| O site publicado aponta para a API antiga | `PUBLIC_STRAPI_URL` entra no build | Corrija a variável e publique o site de novo |
+
+---
+
+## Lista de conferência final
+
+- [ ] `INOVISAO_DEV_ADMIN_ENABLED` e `INOVISAO_DEV_SEED_ENABLED` em `false`
+- [ ] Segredos diferentes dos de desenvolvimento, nenhum deles no repositório
+- [ ] `NODE_ENV=production` no Render
+- [ ] Senha forte na conta de administrador do Strapi
+- [ ] Um cadastro de teste percorrido do começo ao fim, com e-mail chegando
+- [ ] Uma foto enviada e visível no site
+- [ ] Backup do Neon ligado (no plano gratuito, *point-in-time* de 7 dias)
+
+---
+
+## Levar o conteúdo que já existe
+
+Se o SQLite de desenvolvimento já tiver conteúdo que você quer no ar, exporte e
+importe com a API apontando para cada banco:
 
 ```bash
 npm --prefix backend exec strapi export -- --no-encrypt --file ../backup
 npm --prefix backend exec strapi import -- --file ../backup.tar.gz
 ```
 
-## 2. Quem pode falar com a API
-
-A API só aceita chamadas do navegador vindas das origens declaradas — sem isso,
-qualquer site poderia usar a API em nome de quem está logado. Defina o endereço
-público do site (sem barra no fim), separando por vírgula se houver mais de um:
-
-```ini
-INOVISAO_SITE_ORIGINS=https://inovisao.ucdb.br,https://www.inovisao.ucdb.br
-```
-
-Se o site não carregar dado nenhum depois de publicar, é quase sempre isto: o
-navegador mostra erro de CORS no console. Em desenvolvimento as portas locais já
-são aceitas e não é preciso configurar nada (`backend/config/middlewares.ts`).
-
-No site, aponte para a API no momento do build:
-
-```ini
-PUBLIC_STRAPI_URL=https://api.inovisao.ucdb.br
-```
-
-## 3. E-mail (SMTP)
-
-Sem isto, o Strapi tenta entregar pela própria máquina e as mensagens viram spam
-— ou desaparecem. Contrate um provedor (Resend, Brevo, Mailgun, Amazon SES, a
-conta de e-mail da universidade…) e preencha:
-
-```ini
-SMTP_HOST=smtp.provedor.com
-SMTP_PORT=587
-SMTP_USERNAME=...
-SMTP_PASSWORD=...
-SMTP_FROM=nao-responda@inovisao.ucdb.br
-```
-
-O remetente precisa ser um endereço que o provedor autorize, senão a mensagem
-sai daqui e é recusada do outro lado. Enquanto `SMTP_HOST` estiver vazio, nada
-muda em relação a hoje.
-
-## 4. Confirmação de e-mail no cadastro
-
-Só ligue **depois** que o SMTP estiver funcionando: sem envio, a conta nova nasce
-sem conseguir entrar.
-
-```ini
-INOVISAO_EMAIL_CONFIRMATION=true
-INOVISAO_SITE_URL=https://inovisao.ucdb.br
-```
-
-A opção é aplicada na subida da API (`backend/src/utils/authSettings.ts`), então
-basta reiniciar. A pessoa recebe o link, clica e volta para `/pt-br/painel`; até
-lá, a tela de cadastro mostra "Confira seu e-mail" em vez de entrar direto.
-
-## 4b. Esqueci a senha
-
-Não precisa de configuração própria: com `INOVISAO_SITE_URL` definido, a subida
-já aponta o link do e-mail para `/pt-br/redefinir-senha` no site (a página existe
-nos dois idiomas). Sem SMTP, o pedido é aceito mas nenhum e-mail sai — por isso
-esta função só funciona de verdade depois da seção 3.
-
-## 5. Entrar com o Google
-
-O botão já existe no painel de login. Faltam duas configurações, uma em cada
-console:
-
-**No Google Cloud Console** — APIs e serviços → Credenciais → Criar credencial →
-ID do cliente OAuth → Aplicativo da Web:
-
-- Origem JavaScript autorizada: `https://api.inovisao.ucdb.br`
-- URI de redirecionamento autorizado:
-  `https://api.inovisao.ucdb.br/api/connect/google/callback`
-
-Guarde o *Client ID* e o *Client secret*.
-
-**No admin do Strapi** — Settings → Users & Permissions → Providers → Google:
-
-- Enable: ON
-- Client ID e Client Secret: os do passo anterior
-- The redirect URL to your front-end app: `https://inovisao.ucdb.br/pt-br/painel`
-
-É esse último endereço que fecha o ciclo: o site recebe o token na URL, troca por
-uma sessão e limpa o endereço (`frontend/src/lib/auth.ts`).
-
-Quem entra pelo Google cai no papel padrão (Candidato), igual a quem se cadastra
-pelo formulário — ou seja, continua passando pela auditoria antes de aparecer no
-site.
-
-## 6. Variáveis, em uma lista
-
-Da API (`backend/.env`, a partir de `backend/.env.example`):
-
-| Variável | Para quê |
-| --- | --- |
-| `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT`, `JWT_SECRET`, `ENCRYPTION_KEY` | Segredos do Strapi; gere valores novos por ambiente |
-| `DATABASE_CLIENT`, `DATABASE_URL`, `DATABASE_SSL` | Banco (seção 1) |
-| `INOVISAO_SITE_ORIGINS` | Quem pode chamar a API (seção 2) |
-| `SMTP_*` | Envio de e-mail (seção 3) |
-| `INOVISAO_EMAIL_CONFIRMATION`, `INOVISAO_SITE_URL` | Confirmação no cadastro (seção 4) |
-| `INOVISAO_DEV_ADMIN_ENABLED`, `INOVISAO_DEV_SEED_ENABLED` | **Só desenvolvimento.** Em produção, deixe `false`: criam conta e dados de demonstração |
-
-Do site (ambiente de build):
-
-| Variável | Para quê |
-| --- | --- |
-| `PUBLIC_STRAPI_URL` | Endereço da API |
-
-## 7. Antes de anunciar
-
-- `npm --prefix backend test` e `./scripts/e2e.sh` passam (o GitHub Actions roda
-  os dois a cada PR).
-- A conta de Host de produção existe e tem senha forte — e
-  `INOVISAO_DEV_ADMIN_ENABLED` está `false`.
-- Abrir o site em uma janela anônima: as páginas públicas carregam, o menu abre,
-  o login aparece.
-- Criar uma conta de teste e aprová-la pela auditoria, para ver o ciclo inteiro
-  funcionando com o banco e o e-mail de verdade.
+As fotos vão junto no pacote, mas são regravadas no destino: com o R2
+configurado, elas entram no balde na importação.

@@ -30,10 +30,37 @@ const siteOrigins = ({ env }: Core.Config.Shared.ConfigParams): string[] => {
   return env('NODE_ENV') === 'production' ? configuradas : [...configuradas, ...DEV_ORIGINS];
 };
 
+/*
+ * Com as fotos num balde (ver config/plugins.ts), o painel do Strapi precisa ter
+ * permissão de mostrar imagens daquele endereço — senão as miniaturas aparecem
+ * quebradas e parece que o envio falhou, quando o arquivo está lá.
+ */
+const securityMiddleware = ({ env }: Core.Config.Shared.ConfigParams) => {
+  const balde = env('R2_PUBLIC_URL');
+  if (!balde) return 'strapi::security';
+
+  const origem = balde.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+  return {
+    name: 'strapi::security',
+    config: {
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          'connect-src': ["'self'", 'https:'],
+          'img-src': ["'self'", 'data:', 'blob:', 'market-assets.strapi.io', origem],
+          'media-src': ["'self'", 'data:', 'blob:', 'market-assets.strapi.io', origem],
+          upgradeInsecureRequests: null,
+        },
+      },
+    },
+  };
+};
+
 const config = (params: Core.Config.Shared.ConfigParams): Core.Config.Middlewares => [
   'strapi::logger',
   'strapi::errors',
-  'strapi::security',
+  securityMiddleware(params),
   {
     name: 'strapi::cors',
     config: { origin: siteOrigins(params) },

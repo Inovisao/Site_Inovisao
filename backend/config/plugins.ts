@@ -10,11 +10,11 @@ import type { Core } from '@strapi/strapi';
  * continua rodando localmente sem configuração nenhuma.
  *
  * O remetente precisa ser um endereço que o provedor autorize, senão a mensagem
- * sai daqui e é recusada do outro lado.
+ * sai daqui e é recusada do outro lado (ver src/utils/authSettings.ts, que
+ * assina os e-mails automáticos com esse mesmo endereço).
  */
-const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin => {
+const email = ({ env }: Core.Config.Shared.ConfigParams) => {
   const smtpHost = env('SMTP_HOST');
-
   if (!smtpHost) return {};
 
   const porta = env.int('SMTP_PORT', 587);
@@ -42,5 +42,49 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
     },
   };
 };
+
+/*
+ * Onde ficam as fotos enviadas (perfis, capas de projeto).
+ *
+ * O padrão do Strapi é a pasta public/uploads, dentro do servidor. Em
+ * hospedagem moderna o disco é descartado a cada publicação: as fotos que os
+ * integrantes mandaram sumiriam na primeira atualização, e o banco continuaria
+ * apontando para arquivos que não existem mais. Por isso, em produção, elas vão
+ * para um balde (Cloudflare R2, que fala o mesmo protocolo da Amazon S3).
+ *
+ * Com R2_BUCKET vazio, nada muda: em desenvolvimento as fotos seguem no disco,
+ * sem conta em lugar nenhum.
+ */
+const upload = ({ env }: Core.Config.Shared.ConfigParams) => {
+  const bucket = env('R2_BUCKET');
+  if (!bucket) return {};
+
+  return {
+    upload: {
+      config: {
+        provider: 'aws-s3',
+        providerOptions: {
+          // Endereço público do balde: é o que vai parar no banco e no site.
+          baseUrl: env('R2_PUBLIC_URL'),
+          s3Options: {
+            credentials: {
+              accessKeyId: env('R2_ACCESS_KEY_ID'),
+              secretAccessKey: env('R2_SECRET_ACCESS_KEY'),
+            },
+            // O R2 não tem regiões como a Amazon, mas o cliente exige uma.
+            region: 'auto',
+            endpoint: env('R2_ENDPOINT', `https://${env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`),
+            params: { Bucket: bucket },
+          },
+        },
+      },
+    },
+  };
+};
+
+const config = (params: Core.Config.Shared.ConfigParams): Core.Config.Plugin => ({
+  ...email(params),
+  ...upload(params),
+});
 
 export default config;
