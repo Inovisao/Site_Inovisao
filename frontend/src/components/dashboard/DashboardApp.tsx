@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
-import { clearSession, getSession, type Session } from '../../lib/auth';
+import { clearSession, completeGoogleLogin, getSession, GOOGLE_TOKEN_PARAM, type Session } from '../../lib/auth';
 import { fetchSessionInfo, listEntries, updateEntry, type SessionInfo } from '../../lib/adminApi';
 import { mapEvent, mapMember, mapProject, mapTrailStep, StrapiError } from '../../lib/strapi';
 import type {
@@ -287,8 +287,27 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const stored = getSession();
     const params = new URLSearchParams(window.location.search);
+
+    // Volta do Google: o Strapi devolve o navegador para cá com um token na URL,
+    // que vale uma vez só. Ele é trocado por uma sessão igual à do login por
+    // senha, e o parâmetro sai do endereço — nada de token em histórico ou em
+    // link copiado.
+    if (!getSession() && params.has(GOOGLE_TOKEN_PARAM)) {
+      completeGoogleLogin(window.location.search)
+        .catch(() => null)
+        .finally(() => {
+          params.delete(GOOGLE_TOKEN_PARAM);
+          const busca = params.toString();
+          window.history.replaceState({}, '', `${window.location.pathname}${busca ? `?${busca}` : ''}`);
+          setSession(getSession());
+          setPublicCandidateView(params.get('candidate') === '1');
+          setSessionChecked(true);
+        });
+      return;
+    }
+
+    const stored = getSession();
     setSession(stored);
     setPublicCandidateView(params.get('candidate') === '1');
     setSessionChecked(true);

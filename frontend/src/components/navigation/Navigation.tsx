@@ -5,7 +5,7 @@ import { getMoreMenuItems } from '../../config/moreMenu';
 import type { Locale } from '../../i18n/config';
 import { getEquivalentPath } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
-import LoginModal from './LoginModal';
+import LoginPanel from './LoginPanel';
 import RegisterModal from './RegisterModal';
 import { OPEN_LOGIN_EVENT, OPEN_REGISTER_EVENT } from '../../lib/loginEvent';
 
@@ -442,7 +442,7 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
     </motion.header>
     <AnimatePresence>
       {loginOpen && (
-        <LoginModal
+        <LoginPanel
           locale={locale}
           onClose={() => setLoginOpen(false)}
           onRegister={() => {

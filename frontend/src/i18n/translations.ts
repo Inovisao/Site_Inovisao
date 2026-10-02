@@ -405,6 +405,14 @@ export interface Translations {
       terms: string;
       submitting: string;
       error: string;
+      // Linha de apoio no topo do painel, abaixo do título.
+      subtitle: string;
+      closeLabel: string;
+      // Entrada pela conta Google (ver lib/auth.ts).
+      google: string;
+      googleError: string;
+      // Separa a entrada pelo Google do formulário de usuário e senha.
+      orSeparator: string;
     };
   };
   // Criação de conta (quem ainda não é integrante pede o cadastro por aqui).
@@ -423,6 +431,9 @@ export interface Translations {
     haveAccount: string;
     backToLogin: string;
     close: string;
+    // Servidor com confirmação de e-mail ligada: a conta nasce esperando o clique.
+    confirmationHeading: string;
+    confirmationParagraph: string;
   };
   dashboard: DashboardTranslations;
 }
@@ -634,6 +645,11 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Terms & Services',
         submitting: 'Signing in…',
         error: 'Invalid username or password.',
+        subtitle: 'Members area of the Inovisão laboratory.',
+        closeLabel: 'Close login',
+        google: 'Continue with Google',
+        googleError: 'We could not sign you in with Google. Please try again.',
+        orSeparator: 'or',
       },
     },
     register: {
@@ -652,6 +668,8 @@ export const translations: Record<Locale, Translations> = {
       submitting: 'Creating…',
       mismatch: 'The passwords do not match.',
       error: 'Could not create the account. The username or e-mail may already be in use.',
+      confirmationHeading: 'Check your e-mail',
+      confirmationParagraph: 'We sent a confirmation link to the address you used. Open it and your account is ready.',
       haveAccount: 'Already have an account?',
       backToLogin: 'Sign in',
       close: 'Close',
@@ -1205,6 +1223,11 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Termos e Serviços',
         submitting: 'Entrando…',
         error: 'Usuário ou senha inválidos.',
+        subtitle: 'Área de integrantes do laboratório Inovisão.',
+        closeLabel: 'Fechar o login',
+        google: 'Entrar com o Google',
+        googleError: 'Não foi possível entrar com o Google. Tente de novo.',
+        orSeparator: 'ou',
       },
     },
     register: {
@@ -1223,6 +1246,8 @@ export const translations: Record<Locale, Translations> = {
       submitting: 'Criando…',
       mismatch: 'As senhas não conferem.',
       error: 'Não foi possível criar a conta. O usuário ou o e-mail podem já estar em uso.',
+      confirmationHeading: 'Confira seu e-mail',
+      confirmationParagraph: 'Mandamos um link de confirmação para o endereço que você usou. É só abrir e a conta está pronta.',
       haveAccount: 'Já tem uma conta?',
       backToLogin: 'Entrar',
       close: 'Fechar',
