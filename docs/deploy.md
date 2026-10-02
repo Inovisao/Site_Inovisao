@@ -13,23 +13,26 @@ só dar `git push`.
 | **Neon** | O banco (Postgres) | O Strapi precisa de um banco que não seja apagado |
 | **Cloudflare R2** | As fotos enviadas pelo portal | O disco da API é descartado a cada publicação |
 | **Render** | A API e o painel do Strapi | Precisa de um Node rodando o tempo todo |
-| **Vercel** | O site (páginas prontas) | Serve arquivos estáticos, e é tudo o que o site é |
+| **Cloudflare Pages** | O site (páginas prontas) | Serve arquivos estáticos, e é tudo o que o site é |
 
-A ordem abaixo é Neon → R2 → Render → Vercel porque é assim que as chaves e os
-endereços nascem: o Render precisa do banco e do balde; a Vercel precisa da API;
-e a API, no fim, precisa saber o endereço do site.
+A ordem abaixo é Neon → R2 → Render → Pages porque é assim que as chaves e os
+endereços nascem: o Render precisa do banco e do balde; o site precisa da API; e
+a API, no fim, precisa saber o endereço do site.
 
-Duas armadilhas conhecidas, já evitadas por este roteiro: **o Strapi não roda na
-Vercel** (ela publica arquivos prontos, não um servidor Node) e **as fotos não
-podem ficar no disco da API** (somem na primeira atualização, com o banco ainda
-apontando para elas).
+R2 e Pages são o mesmo serviço (Cloudflare): são três contas no total, com um
+painel a menos para quem mantiver o site depois.
+
+Duas armadilhas conhecidas, já evitadas por este roteiro: **o Strapi não roda no
+Cloudflare Pages** (ele publica arquivos prontos, não um servidor Node — por isso
+a API fica no Render) e **as fotos não podem ficar no disco da API** (somem na
+primeira atualização, com o banco ainda apontando para elas).
 
 ### Antes de começar
 
 - Acesso de administrador ao repositório no GitHub.
 - Um gerenciador de senhas aberto: você vai gerar segredos que não aparecem de novo.
 - Decidido qual domínio o site vai usar (`inovisao.ucdb.br` ou o endereço
-  provisório da Vercel). Dá para começar no provisório e trocar depois.
+  provisório `.pages.dev`). Dá para começar no provisório e trocar depois.
 
 ---
 
@@ -129,62 +132,63 @@ ID e Secret Access Key.
 
 ---
 
-## 4. Vercel — o site
+## 4. Cloudflare Pages — o site
 
-1. [vercel.com](https://vercel.com) → **Add New → Project** → importe o mesmo
-   repositório.
+Mesma conta do R2 (passo 2).
+
+1. No painel da Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**
+   → o mesmo repositório.
 2. Configure:
 
    | Campo | Valor |
    | --- | --- |
-   | Framework Preset | Astro |
-   | Root Directory | `frontend` (clique em *Edit* ao lado do caminho) |
-   | Build / Output | o que a Vercel sugerir (`npm run build`, `dist`) |
+   | Framework preset | Astro |
+   | Root directory | `frontend` |
+   | Build command | `npm run build` |
+   | Build output directory | `dist` |
 
-   O *Root Directory* é o campo que mais se erra: o padrão é a raiz do
+   O *Root directory* é o campo que mais se erra: o padrão é a raiz do
    repositório, e o build falha sem dizer claramente o motivo.
 
-3. Em **Environment Variables**, marcando os três ambientes (Production, Preview
-   e Development):
+3. Em **Settings → Environment variables**, para *Production* e *Preview*:
 
    ```ini
    PUBLIC_STRAPI_URL=https://sua-api.onrender.com
    ```
 
-   Ela entra no site **no momento do build**: se mudar, é preciso publicar de novo.
+   Ela entra no site **no momento do build**: se mudar, publique de novo.
 
-4. Publique e anote o endereço (`https://seu-site.vercel.app`).
+4. Publique e anote o endereço (`https://seu-site.pages.dev`).
 5. **Volte ao Render** e acrescente, agora que o endereço do site existe:
 
    ```ini
-   INOVISAO_SITE_ORIGINS=https://seu-site.vercel.app,https://inovisao.ucdb.br
+   INOVISAO_SITE_ORIGINS=https://seu-site.pages.dev,https://inovisao.ucdb.br
    INOVISAO_SITE_URL=https://inovisao.ucdb.br
    ```
 
    Sem isso o navegador recusa toda chamada à API e o site aparece vazio, sem
-   explicar. Mantenha o endereço `.vercel.app` na lista mesmo depois do domínio
-   próprio: ele continua útil para testar.
+   explicar. Mantenha o `.pages.dev` na lista mesmo depois do domínio próprio:
+   ele continua útil para testar.
 
 Os cabeçalhos de segurança e o cache dos arquivos com hash vêm de
-`frontend/vercel.json`, que já está no repositório — nada a configurar no painel.
-
-**Sobre o plano:** o Hobby é gratuito, com 100 GB de banda por mês, mas é
-oficialmente para uso não comercial. Para um site de laboratório costuma servir;
-se a UCDB tratar como institucional, o plano correto é o Pro.
+`frontend/public/_headers`, que já está no repositório — nada a configurar no
+painel.
 
 **Confere:**
 - O site abre e a página de Integrantes carrega (vazia, por enquanto) **sem**
   erro vermelho no console do navegador (F12 → Console). Erro de CORS significa
   `INOVISAO_SITE_ORIGINS` diferente do endereço real — compare sem a barra no fim.
 - Um endereço inexistente (`/qualquer-coisa`) mostra a página 404 **do site**,
-  com a barra de navegação. Se aparecer a tela da Vercel, o *Root Directory*
-  está errado.
+  com a barra de navegação.
+- Em **Network → Headers** de qualquer página, aparece `x-content-type-options:
+  nosniff`. Se não aparecer, o `_headers` não foi publicado — confira o *Root
+  directory*.
 
 ### 4.1 Domínio próprio
 
-Quando a UCDB apontar o DNS: **Vercel → Settings → Domains → Add**, e siga as
-instruções de CNAME que ela mostrar. Depois, acrescente o domínio em
-`INOVISAO_SITE_ORIGINS` e ajuste `INOVISAO_SITE_URL` no Render.
+Quando a UCDB apontar o DNS: **Pages → Custom domains → Set up a domain**, e siga
+as instruções de CNAME. Depois, acrescente o domínio em `INOVISAO_SITE_ORIGINS` e
+ajuste `INOVISAO_SITE_URL` no Render.
 
 ---
 
@@ -279,9 +283,9 @@ não funciona.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Render | provedor de e-mail (passo 5) |
 | `INOVISAO_EMAIL_CONFIRMATION` | Render | `true` após o passo 5 |
 | `INOVISAO_DEV_ADMIN_ENABLED`, `INOVISAO_DEV_SEED_ENABLED` | Render | sempre `false` em produção |
-| `PUBLIC_STRAPI_URL` | **Vercel** | endereço da API (passo 3) |
+| `PUBLIC_STRAPI_URL` | **Cloudflare Pages** | endereço da API (passo 3) |
 
-Só uma variável mora na Vercel. Se você está procurando onde colar algo e não é
+Só uma variável mora no Pages. Se você está procurando onde colar algo e não é
 `PUBLIC_STRAPI_URL`, é no Render.
 
 **Opcionais**, só se o seu provedor fugir do padrão: `SMTP_SECURE` (a porta 465
@@ -296,8 +300,8 @@ que é só de desenvolvimento: **não** defina em produção.
 | O que você vê | O que é | O que fazer |
 | --- | --- | --- |
 | Site carrega, mas sem dado nenhum; console acusa CORS | O endereço do site não está em `INOVISAO_SITE_ORIGINS` | Acrescente o endereço exato, sem barra no fim, e reinicie a API |
-| Build da Vercel falha logo no começo | *Root Directory* não é `frontend` | Corrija em Settings → General |
-| Endereço inexistente mostra a tela da Vercel | O mesmo *Root Directory* | Idem; o build precisa gerar `dist/404.html` |
+| O build do site falha logo no começo | *Root directory* não é `frontend` | Corrija em Pages → Settings → Builds & deployments |
+| Endereço inexistente mostra a tela de erro da hospedagem | O mesmo *Root directory* | Idem; o build precisa gerar `dist/404.html` |
 | "Error sending confirmation email" | Remetente não autorizado pelo provedor | Confira se `SMTP_FROM` é do domínio verificado |
 | Fotos somem depois de uma publicação | As variáveis `R2_*` não estão configuradas | Faça o passo 2 e reenvie as fotos perdidas |
 | Miniatura quebrada no painel do Strapi | `R2_PUBLIC_URL` ausente ou diferente do endereço real | Corrija a variável e reinicie |
@@ -309,10 +313,10 @@ que é só de desenvolvimento: **não** defina em produção.
 
 ## Depois de no ar
 
-- **Publicar mudanças:** `git push` na branch principal. A Vercel e o Render
-  publicam sozinhos; o PR ganha pré-visualização na Vercel.
-- **Logs:** Render → *Logs* (API, envio de e-mail, erros); Vercel → *Deployments*
-  (build do site).
+- **Publicar mudanças:** `git push` na branch principal. O Pages e o Render
+  publicam sozinhos; cada PR ganha uma pré-visualização no Pages.
+- **Logs:** Render → *Logs* (API, envio de e-mail, erros); Cloudflare Pages →
+  *Deployments* (build do site).
 - **Testes:** `npm --prefix backend test` e `./scripts/e2e.sh` rodam no GitHub
   Actions a cada PR — se o CI falhar, não publique.
 
