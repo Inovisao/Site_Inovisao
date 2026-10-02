@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
-import { register } from '../../lib/auth';
+import { register, resendConfirmation } from '../../lib/auth';
 
 interface RegisterModalProps {
   locale: Locale;
@@ -33,6 +33,10 @@ export default function RegisterModal({ locale, onClose, onBackToLogin }: Regist
   // Servidor com confirmação ligada: a conta existe, mas só vale depois do
   // clique no e-mail — não há para onde levar a pessoa ainda.
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+  // Conta criada, e-mail não enviado: dá para reenviar sem cadastrar de novo.
+  const [emailFailed, setEmailFailed] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState('');
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -72,6 +76,8 @@ export default function RegisterModal({ locale, onClose, onBackToLogin }: Regist
     try {
       const resultado = await register(username, email, password);
       if (!resultado.session) {
+        setRegisteredEmail(email);
+        setEmailFailed('emailFailed' in resultado);
         setAwaitingConfirmation(true);
         setSubmitting(false);
         return;
@@ -147,7 +153,25 @@ export default function RegisterModal({ locale, onClose, onBackToLogin }: Regist
               </svg>
             </span>
             <h3 className="mt-5 text-xl font-bold text-[#101d70]">{t.confirmationHeading}</h3>
-            <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#5a6a92]">{t.confirmationParagraph}</p>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#5a6a92]">
+              {emailFailed ? t.confirmationFailedParagraph : t.confirmationParagraph}
+            </p>
+            {emailFailed && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await resendConfirmation(registeredEmail);
+                    setResent(true);
+                  } catch {
+                    setResent(false);
+                  }
+                }}
+                className={`mt-4 rounded-full border border-[#202863]/15 px-5 py-2 text-sm font-bold text-[#2f6be6] transition hover:bg-[#f8faff] ${FOCUS_RING}`}
+              >
+                {resent ? t.resendSent : t.resend}
+              </button>
+            )}
             <button
               type="button"
               onClick={onBackToLogin}

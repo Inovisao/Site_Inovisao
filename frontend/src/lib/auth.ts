@@ -106,7 +106,26 @@ export async function completeGoogleLogin(search: string = window.location.searc
  * como erro — que era o que acontecia antes, fazendo a pessoa achar que o
  * cadastro tinha falhado.
  */
-export type RegisterResult = { session: Session } | { session: null; confirmationRequired: true };
+export type RegisterResult =
+  | { session: Session }
+  | { session: null; confirmationRequired: true }
+  // A conta foi criada, mas o e-mail não saiu. Importa distinguir: tentar de
+  // novo responderia "e-mail já usado" e a pessoa ficaria sem entender nada.
+  | { session: null; confirmationRequired: true; emailFailed: true };
+
+/** Reenvia o e-mail de confirmação de uma conta que já existe. */
+export async function resendConfirmation(email: string): Promise<void> {
+  const response = await fetch(`${STRAPI_URL}/api/auth/send-email-confirmation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+}
 
 export async function register(username: string, email: string, password: string): Promise<RegisterResult> {
   const response = await fetch(`${STRAPI_URL}/api/auth/local/register`, {
@@ -120,6 +139,11 @@ export async function register(username: string, email: string, password: string
     | null;
 
   if (!response.ok) {
+    // O Strapi cria a conta e só depois tenta enviar: quando o envio falha, a
+    // conta existe e a confirmação pode ser reenviada (ver resendConfirmation).
+    if (/confirmation email/i.test(body?.error?.message ?? '')) {
+      return { session: null, confirmationRequired: true, emailFailed: true };
+    }
     throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
   }
 

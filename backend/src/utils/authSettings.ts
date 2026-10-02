@@ -15,6 +15,26 @@ import type { Core } from '@strapi/strapi';
 
 export const EMAIL_CONFIRMATION_ENV = 'INOVISAO_EMAIL_CONFIRMATION';
 export const SITE_URL_ENV = 'INOVISAO_SITE_URL';
+export const MAIL_FROM_ENV = 'SMTP_FROM';
+const MAIL_FROM_NAME = 'Inovisão';
+
+interface EmailTemplate {
+  display?: string;
+  icon?: string;
+  options?: {
+    from?: { name: string; email: string };
+    response_email?: string;
+    object?: string;
+    message?: string;
+    [key: string]: unknown;
+  };
+}
+
+export interface EmailTemplates {
+  email_confirmation?: EmailTemplate;
+  reset_password?: EmailTemplate;
+  [key: string]: EmailTemplate | undefined;
+}
 
 export interface AdvancedSettings {
   email_confirmation?: boolean;
@@ -52,6 +72,76 @@ export const advancedSettings = (
   };
 };
 
+/*
+ * Modelos dos e-mails automáticos.
+ *
+ * Os textos padrão do Strapi saem em inglês e, pior, assinados por
+ * "Administration Panel <no-reply@strapi.io>" — endereço que provedor nenhum
+ * autoriza, então a mensagem é recusada no envio e o cadastro falha com "Error
+ * sending confirmation email". O remetente passa a ser o mesmo SMTP_FROM que
+ * envia, e o texto, o da casa.
+ *
+ * As marcas <%= ... %> são do Strapi e montam o link; mexer nelas quebra o
+ * e-mail (ver controllers/auth.js do plugin users-permissions).
+ */
+export const emailTemplates = (atual: EmailTemplates, remetente: string): EmailTemplates => {
+  const from = { name: MAIL_FROM_NAME, email: remetente };
+
+  return {
+    ...atual,
+    email_confirmation: {
+      ...atual.email_confirmation,
+      display: atual.email_confirmation?.display ?? 'Email.template.email_confirmation',
+      icon: atual.email_confirmation?.icon ?? 'check-square',
+      options: {
+        ...atual.email_confirmation?.options,
+        from,
+        response_email: remetente,
+        object: 'Confirme seu e-mail — Inovisão',
+        message: [
+          '<p>Olá!</p>',
+          '<p>Falta um passo para sua conta no portal do Inovisão ficar pronta: confirme este endereço de e-mail.</p>',
+          '<p><%= URL %>?confirmation=<%= CODE %></p>',
+          '<p>Se não foi você quem pediu, pode ignorar esta mensagem.</p>',
+        ].join('\n\n'),
+      },
+    },
+    reset_password: {
+      ...atual.reset_password,
+      display: atual.reset_password?.display ?? 'Email.template.reset_password',
+      icon: atual.reset_password?.icon ?? 'sync',
+      options: {
+        ...atual.reset_password?.options,
+        from,
+        response_email: remetente,
+        object: 'Nova senha — Inovisão',
+        message: [
+          '<p>Olá!</p>',
+          '<p>Use o link abaixo para escolher uma nova senha do portal do Inovisão:</p>',
+          '<p><%= URL %>?code=<%= TOKEN %></p>',
+          '<p>O link vale uma vez só. Se não foi você quem pediu, pode ignorar esta mensagem: sua senha continua a mesma.</p>',
+        ].join('\n\n'),
+      },
+    },
+  };
+};
+
+async function applyEmailTemplates(strapi: Core.Strapi) {
+  const remetente = process.env[MAIL_FROM_ENV];
+  // Sem remetente configurado, deixamos como está: em desenvolvimento nada é
+  // enviado mesmo, e inventar um endereço só criaria outro problema.
+  if (!remetente) return;
+
+  const store = strapi.store({ type: 'plugin', name: 'users-permissions' });
+  const atual = ((await store.get({ key: 'email' })) ?? {}) as EmailTemplates;
+  const desejado = emailTemplates(atual, remetente);
+
+  if (JSON.stringify(atual) === JSON.stringify(desejado)) return;
+
+  await store.set({ key: 'email', value: desejado });
+  strapi.log.info(`users-permissions: e-mails automáticos passam a sair de ${remetente}.`);
+}
+
 export async function applyAuthSettings(strapi: Core.Strapi) {
   const store = strapi.store({ type: 'plugin', name: 'users-permissions' });
   const atual = ((await store.get({ key: 'advanced' })) ?? {}) as AdvancedSettings;
@@ -60,6 +150,8 @@ export async function applyAuthSettings(strapi: Core.Strapi) {
     confirmation: process.env[EMAIL_CONFIRMATION_ENV],
     siteUrl: process.env[SITE_URL_ENV],
   });
+
+  await applyEmailTemplates(strapi);
 
   if (JSON.stringify(atual) === JSON.stringify(desejado)) return;
 

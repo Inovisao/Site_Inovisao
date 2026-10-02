@@ -422,6 +422,14 @@ export interface Translations {
       forgotError: string;
     };
   };
+  // Endereço que não existe (ou página retirada do ar).
+  notFound: {
+    meta: { title: string; description: string };
+    heading: string;
+    paragraph: string;
+    home: string;
+    people: string;
+  };
   // Página aberta pelo link que chega por e-mail em "esqueci a senha".
   passwordReset: {
     meta: { title: string; description: string };
@@ -456,6 +464,9 @@ export interface Translations {
     // Servidor com confirmação de e-mail ligada: a conta nasce esperando o clique.
     confirmationHeading: string;
     confirmationParagraph: string;
+    confirmationFailedParagraph: string;
+    resend: string;
+    resendSent: string;
   };
   dashboard: DashboardTranslations;
 }
@@ -680,6 +691,13 @@ export const translations: Record<Locale, Translations> = {
         forgotError: 'We could not send the e-mail right now. Please try again in a few minutes.',
       },
     },
+    notFound: {
+      meta: { title: 'Inovisão — Page not found', description: 'This address does not exist on the Inovisão website.' },
+      heading: 'This page does not exist',
+      paragraph: 'The address may have changed, or the link that brought you here is out of date.',
+      home: 'Go to the home page',
+      people: 'See the team',
+    },
     passwordReset: {
       meta: { title: 'Inovisão — New password', description: 'Choose a new password for your Inovisão account.' },
       heading: 'Choose a new password',
@@ -712,6 +730,9 @@ export const translations: Record<Locale, Translations> = {
       error: 'Could not create the account. The username or e-mail may already be in use.',
       confirmationHeading: 'Check your e-mail',
       confirmationParagraph: 'We sent a confirmation link to the address you used. Open it and your account is ready.',
+      confirmationFailedParagraph: 'Your account was created, but the e-mail did not go out. Try sending it again in a moment — no need to register twice.',
+      resend: 'Send it again',
+      resendSent: 'On its way.',
       haveAccount: 'Already have an account?',
       backToLogin: 'Sign in',
       close: 'Close',
@@ -1278,6 +1299,13 @@ export const translations: Record<Locale, Translations> = {
         forgotError: 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.',
       },
     },
+    notFound: {
+      meta: { title: 'Inovisão — Página não encontrada', description: 'Este endereço não existe no site do Inovisão.' },
+      heading: 'Esta página não existe',
+      paragraph: 'O endereço pode ter mudado, ou o link que trouxe você até aqui está desatualizado.',
+      home: 'Ir para a página inicial',
+      people: 'Conhecer a equipe',
+    },
     passwordReset: {
       meta: { title: 'Inovisão — Nova senha', description: 'Escolha uma nova senha para sua conta do Inovisão.' },
       heading: 'Escolha uma nova senha',
@@ -1310,6 +1338,9 @@ export const translations: Record<Locale, Translations> = {
       error: 'Não foi possível criar a conta. O usuário ou o e-mail podem já estar em uso.',
       confirmationHeading: 'Confira seu e-mail',
       confirmationParagraph: 'Mandamos um link de confirmação para o endereço que você usou. É só abrir e a conta está pronta.',
+      confirmationFailedParagraph: 'Sua conta foi criada, mas o e-mail não saiu. Tente enviar de novo daqui a pouco — não precisa se cadastrar outra vez.',
+      resend: 'Enviar de novo',
+      resendSent: 'A caminho.',
       haveAccount: 'Já tem uma conta?',
       backToLogin: 'Entrar',
       close: 'Fechar',
