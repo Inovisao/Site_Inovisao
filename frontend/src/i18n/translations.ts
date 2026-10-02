@@ -413,7 +413,30 @@ export interface Translations {
       googleError: string;
       // Separa a entrada pelo Google do formulário de usuário e senha.
       orSeparator: string;
+      // "Esqueci a senha": pede o e-mail e manda o link de redefinição.
+      forgotHeading: string;
+      forgotParagraph: string;
+      forgotEmailLabel: string;
+      forgotSubmit: string;
+      forgotSent: string;
+      forgotBack: string;
+      forgotError: string;
     };
+  };
+  // Página aberta pelo link que chega por e-mail em "esqueci a senha".
+  passwordReset: {
+    meta: { title: string; description: string };
+    heading: string;
+    paragraph: string;
+    passwordLabel: string;
+    confirmLabel: string;
+    submit: string;
+    submitting: string;
+    mismatch: string;
+    success: string;
+    error: string;
+    missingCode: string;
+    backToSite: string;
   };
   // Criação de conta (quem ainda não é integrante pede o cadastro por aqui).
   register: {
@@ -650,7 +673,28 @@ export const translations: Record<Locale, Translations> = {
         google: 'Continue with Google',
         googleError: 'We could not sign you in with Google. Please try again.',
         orSeparator: 'or',
+        forgotHeading: 'Forgot your password?',
+        forgotParagraph: 'Type your e-mail and we send a link to choose a new one.',
+        forgotEmailLabel: 'E-mail',
+        forgotSubmit: 'Send the link',
+        forgotSent: 'If an account uses this e-mail, the link is on its way.',
+        forgotBack: 'Back to login',
+        forgotError: 'We could not send the e-mail right now. Please try again in a few minutes.',
       },
+    },
+    passwordReset: {
+      meta: { title: 'Inovisão — New password', description: 'Choose a new password for your Inovisão account.' },
+      heading: 'Choose a new password',
+      paragraph: 'Type it twice and you are back in.',
+      passwordLabel: 'New password',
+      confirmLabel: 'Confirm password',
+      submit: 'Save password',
+      submitting: 'Saving…',
+      mismatch: 'The two passwords are different.',
+      success: 'Password changed. Taking you to the portal…',
+      error: 'This link has expired or was already used. Ask for a new one.',
+      missingCode: 'Open this page from the link we e-mailed you.',
+      backToSite: 'Back to the site',
     },
     register: {
       heading: 'Join the Inovisão portal',
@@ -1228,7 +1272,28 @@ export const translations: Record<Locale, Translations> = {
         google: 'Entrar com o Google',
         googleError: 'Não foi possível entrar com o Google. Tente de novo.',
         orSeparator: 'ou',
+        forgotHeading: 'Esqueceu a senha?',
+        forgotParagraph: 'Digite seu e-mail e enviamos um link para escolher outra.',
+        forgotEmailLabel: 'E-mail',
+        forgotSubmit: 'Enviar o link',
+        forgotSent: 'Se existir uma conta com esse e-mail, o link está a caminho.',
+        forgotBack: 'Voltar ao login',
+        forgotError: 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.',
       },
+    },
+    passwordReset: {
+      meta: { title: 'Inovisão — Nova senha', description: 'Escolha uma nova senha para sua conta do Inovisão.' },
+      heading: 'Escolha uma nova senha',
+      paragraph: 'Digite duas vezes e você volta para o portal.',
+      passwordLabel: 'Nova senha',
+      confirmLabel: 'Confirme a senha',
+      submit: 'Salvar senha',
+      submitting: 'Salvando…',
+      mismatch: 'As duas senhas estão diferentes.',
+      success: 'Senha trocada. Levando você ao portal…',
+      error: 'Este link expirou ou já foi usado. Peça um novo.',
+      missingCode: 'Abra esta página pelo link que enviamos por e-mail.',
+      backToSite: 'Voltar ao site',
     },
     register: {
       heading: 'Entre para o portal do Inovisão',

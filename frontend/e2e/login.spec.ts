@@ -48,3 +48,36 @@ test('usuário ou senha errados avisam, em vez de falhar calados', async ({ page
 
   await expect(painel.getByRole('alert')).toHaveText('Usuário ou senha inválidos.');
 });
+
+test('esqueci a senha pede o e-mail sem dizer quem tem conta', async ({ page }) => {
+  const painel = await abrir(page);
+
+  await painel.getByRole('button', { name: 'Esqueceu a senha?' }).click();
+  await expect(painel.getByRole('heading', { name: 'Esqueceu a senha?' })).toBeVisible();
+
+  await painel.getByLabel('E-mail').fill('ninguem@exemplo.br');
+  await painel.getByRole('button', { name: 'Enviar o link' }).click();
+
+  // A mensagem é a mesma exista ou não a conta: confirmar entregaria quem é do laboratório.
+  await expect(painel.getByRole('status')).toHaveText('Se existir uma conta com esse e-mail, o link está a caminho.');
+
+  await painel.getByRole('button', { name: 'Voltar ao login' }).click();
+  await expect(painel.getByRole('button', { name: 'Avançar' })).toBeVisible();
+});
+
+test('a página de nova senha explica quando o link não traz o código', async ({ page }) => {
+  await page.goto('/pt-br/redefinir-senha');
+
+  await expect(page.getByRole('heading', { name: 'Escolha uma nova senha', level: 1 })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Abra esta página pelo link que enviamos por e-mail.');
+});
+
+test('um código inválido avisa, em vez de travar a página', async ({ page }) => {
+  await page.goto('/pt-br/redefinir-senha?code=codigo-que-nao-existe');
+
+  await page.getByLabel('Nova senha').fill('senha-nova-123');
+  await page.getByLabel('Confirme a senha').fill('senha-nova-123');
+  await page.getByRole('button', { name: 'Salvar senha' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('Este link expirou ou já foi usado. Peça um novo.');
+});

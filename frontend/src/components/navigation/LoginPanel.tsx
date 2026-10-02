@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import SmoothInput from '../form/SmoothInput';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
-import { googleLoginUrl, login } from '../../lib/auth';
+import { googleLoginUrl, login, requestPasswordReset } from '../../lib/auth';
+import { StrapiError } from '../../lib/strapi';
 import { getTranslations } from '../../i18n/utils';
 
 /**
@@ -50,6 +51,13 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
   const [visualPassword, setVisualPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  // "Esqueci a senha" acontece aqui mesmo: o painel troca de face, em vez de
+  // mandar a pessoa para outra página e perder o caminho de volta.
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSent, setForgotSent] = useState(false);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const forgotEmailId = useId();
   const shouldReduceMotion = useReducedMotion();
 
   // Autenticação real: o users-permissions do Strapi valida usuário e senha e
@@ -70,6 +78,30 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
       setLoginError(t.error);
       setSubmitting(false);
     }
+  };
+
+  // O Strapi responde 200 mesmo para e-mail inexistente, e a mensagem respeita
+  // isso: confirmar que a conta existe entregaria quem é do laboratório.
+  const handleForgot: NonNullable<ComponentProps<'form'>['onSubmit']> = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    setSubmitting(true);
+    setForgotError(null);
+    try {
+      await requestPasswordReset(forgotEmail.trim());
+    } catch (erro) {
+      // E-mail desconhecido recebe a mesma resposta de sempre — é o ponto. Já um
+      // servidor fora do ar precisa aparecer: engolir isso faria a pessoa esperar
+      // para sempre um e-mail que nunca foi enviado.
+      if (erro instanceof StrapiError && erro.status >= 500) {
+        setForgotError(t.forgotError);
+        setSubmitting(false);
+        return;
+      }
+    }
+    setForgotSent(true);
+    setSubmitting(false);
   };
 
   const passwordToggleLabel =
@@ -242,6 +274,58 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
         </div>
         <div aria-hidden="true" className="h-1 bg-[#FEB13F]" />
 
+        {forgotOpen ? (
+          <div className="flex flex-1 flex-col px-6 pb-7 pt-6">
+            <h3 className="text-lg font-bold text-[#101d70]">{t.forgotHeading}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#5a6a92]">{t.forgotParagraph}</p>
+
+            {forgotSent ? (
+              <p className="mt-5 rounded-xl border border-[#2f6be6]/20 bg-[#eaf1ff] px-3.5 py-3 text-sm text-[#1e3f8f]" role="status">
+                {t.forgotSent}
+              </p>
+            ) : (
+              <form className="mt-5 flex flex-col gap-4" onSubmit={handleForgot}>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={forgotEmailId} className="text-xs font-bold uppercase tracking-wide text-[#5a6a92]">
+                    {t.forgotEmailLabel}
+                  </label>
+                  <input
+                    id={forgotEmailId}
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={forgotEmail}
+                    onChange={(event) => setForgotEmail(event.currentTarget.value)}
+                    className={INPUT}
+                  />
+                </div>
+                {forgotError && (
+                  <p className="rounded-xl border border-[#a63b32]/25 bg-[#fdeeed] px-3.5 py-2.5 text-sm text-[#a63b32]" role="alert">
+                    {forgotError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className={`rounded-full bg-[#FEB13F] py-3 text-sm font-bold text-[#3d2a06] transition duration-200 hover:brightness-105 disabled:opacity-60 ${FOCUS_RING}`}
+                >
+                  {submitting ? t.submitting : t.forgotSubmit}
+                </button>
+              </form>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setForgotOpen(false);
+                setForgotSent(false);
+              }}
+              className={`mt-auto pt-7 text-sm font-bold text-[#2f6be6] hover:underline ${FOCUS_RING}`}
+            >
+              {t.forgotBack}
+            </button>
+          </div>
+        ) : (
         <div className="flex flex-1 flex-col px-6 pb-7 pt-6">
           {/* O Google vem antes do formulário: é o caminho de um clique. */}
           <a
@@ -352,9 +436,13 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
                   </motion.svg>
                 </button>
               </div>
-              <a href="#" className="self-end text-xs font-semibold text-[#2f6be6] hover:underline">
+              <button
+                type="button"
+                onClick={() => setForgotOpen(true)}
+                className={`self-end rounded-sm text-xs font-semibold text-[#2f6be6] hover:underline ${FOCUS_RING}`}
+              >
                 {t.forgotPassword}
-              </a>
+              </button>
             </div>
 
             {loginError && (
@@ -385,6 +473,7 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
             </p>
           )}
         </div>
+        )}
       </motion.div>
     </motion.div>
   );

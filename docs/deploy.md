@@ -85,6 +85,13 @@ A opção é aplicada na subida da API (`backend/src/utils/authSettings.ts`), en
 basta reiniciar. A pessoa recebe o link, clica e volta para `/pt-br/painel`; até
 lá, a tela de cadastro mostra "Confira seu e-mail" em vez de entrar direto.
 
+## 4b. Esqueci a senha
+
+Não precisa de configuração própria: com `INOVISAO_SITE_URL` definido, a subida
+já aponta o link do e-mail para `/pt-br/redefinir-senha` no site (a página existe
+nos dois idiomas). Sem SMTP, o pedido é aceito mas nenhum e-mail sai — por isso
+esta função só funciona de verdade depois da seção 3.
+
 ## 5. Entrar com o Google
 
 O botão já existe no painel de login. Faltam duas configurações, uma em cada

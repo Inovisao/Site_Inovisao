@@ -19,6 +19,9 @@ export const SITE_URL_ENV = 'INOVISAO_SITE_URL';
 export interface AdvancedSettings {
   email_confirmation?: boolean;
   email_confirmation_redirection?: string;
+  // Página do site que o link de "esqueci a senha" abre. O Strapi monta o link
+  // com este endereço mais ?code=… (ver controllers/auth.js do plugin).
+  email_reset_password?: string;
   unique_email?: boolean;
   [key: string]: unknown;
 }
@@ -41,6 +44,9 @@ export const advancedSettings = (
     // Para onde a pessoa volta depois de clicar no link do e-mail. Sem o
     // endereço do site, deixamos o padrão do Strapi em vez de uma URL quebrada.
     ...(confirmar && site ? { email_confirmation_redirection: `${site}/pt-br/painel` } : {}),
+    // Mesma ideia para "esqueci a senha": sem o endereço do site não há link
+    // possível, e o padrão do Strapi aponta para o admin, não para o site.
+    ...(site ? { email_reset_password: `${site}/pt-br/redefinir-senha` } : {}),
     // Dois cadastros com o mesmo e-mail viram duas pessoas na auditoria.
     unique_email: true,
   };

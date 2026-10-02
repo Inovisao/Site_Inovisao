@@ -130,3 +130,42 @@ export async function register(username: string, email: string, password: string
   setSession(session);
   return { session };
 }
+
+/*
+ * Esqueci a senha.
+ *
+ * O Strapi responde 200 mesmo quando o e-mail não existe — de propósito: senão a
+ * tela viraria um jeito de descobrir quem tem conta. Por isso a mensagem na tela
+ * fala em "se existir uma conta", em vez de confirmar.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const response = await fetch(`${STRAPI_URL}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+}
+
+/** Troca o código do e-mail por uma senha nova e já abre a sessão. */
+export async function resetPassword(code: string, password: string): Promise<Session> {
+  const response = await fetch(`${STRAPI_URL}/api/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ code, password, passwordConfirmation: password }),
+  });
+
+  const body = (await response.json().catch(() => null)) as (Session & { error?: { message?: string } }) | null;
+
+  if (!response.ok || !body?.jwt) {
+    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+
+  const session: Session = { jwt: body.jwt, user: body.user };
+  setSession(session);
+  return session;
+}

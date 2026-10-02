@@ -29,3 +29,11 @@ test('without the variable, registration keeps working without e-mail', () => {
 test('two accounts can never share one e-mail', () => {
   assert.equal(advancedSettings({ unique_email: false }, {}).unique_email, true);
 });
+
+test('the password reset link points at the site, not at the admin', () => {
+  const settings = advancedSettings({}, { siteUrl: 'https://inovisao.exemplo.br' });
+
+  assert.equal(settings.email_reset_password, 'https://inovisao.exemplo.br/pt-br/redefinir-senha');
+  // Sem endereço do site, não inventamos link nenhum.
+  assert.ok(!('email_reset_password' in advancedSettings({}, {})));
+});

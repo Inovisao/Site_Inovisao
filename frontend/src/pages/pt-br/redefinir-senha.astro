@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PasswordResetForm from '../../components/navigation/PasswordResetForm';
+import { getTranslations } from '../../i18n/utils';
+
+const t = getTranslations('pt-BR');
+---
+
+<BaseLayout title={t.passwordReset.meta.title} description={t.passwordReset.meta.description} pageKey="passwordReset">
+  <PasswordResetForm content={t.passwordReset} locale={'pt-BR'} client:load />
+</BaseLayout>
