@@ -269,7 +269,10 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasHero]);
+    // currentPath: a navegação persiste entre páginas (transition:persist), mas o hero
+    // é trocado junto com a página (ex.: ao mudar de idioma). Sem isso, o observer
+    // continuaria preso à sentinela antiga, já fora do DOM.
+  }, [hasHero, currentPath]);
 
   useEffect(() => {
     // Só o portal esconde a barra ao rolar; nas demais páginas ela não sai do lugar.
