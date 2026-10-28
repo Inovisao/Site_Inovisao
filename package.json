@@ -6,7 +6,7 @@
   "directories": {
     "doc": "docs"
   },
-    "scripts": {
+  "scripts": {
     "dev": "concurrently \"npm --prefix frontend run dev\" \"npm --prefix backend run develop\"",
     "dev:front": "npm --prefix frontend run dev",
     "dev:back": "npm --prefix backend run develop",
@@ -16,7 +16,6 @@
   "devDependencies": {
     "concurrently": "^10.0.0"
   },
-
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Inovisao/Site_Inovisao.git"
@@ -29,7 +28,7 @@
     "url": "https://github.com/Inovisao/Site_Inovisao/issues"
   },
   "homepage": "https://github.com/Inovisao/Site_Inovisao#readme",
-  "devDependencies": {
-    "concurrently": "^10.0.0"
+  "dependencies": {
+    "motion": "^14.7.1"
   }
 }
