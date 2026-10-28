@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MemorialPage from '../../components/memorial/MemorialPage.astro';
+import { getMemorialStructuredData } from '../../i18n/memorial';
+import { getTranslations } from '../../i18n/utils';
+
+const t = getTranslations('pt-BR');
+---
+
+<BaseLayout title={t.memorial.meta.title} description={t.memorial.meta.description} pageKey="memorial" image="/imagens/hemerson_pistori.jpg">
+  <script type="application/ld+json" slot="head" is:inline set:html={getMemorialStructuredData('pt-BR')} />
+  <MemorialPage content={t.memorial} locale={'pt-BR'} />
+</BaseLayout>

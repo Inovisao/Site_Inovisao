@@ -1,5 +1,10 @@
 import type { Locale } from './config';
+<<<<<<< Updated upstream
 import type { PeopleCategory, ProjectCategory, PublicationKind } from '../types/content';
+=======
+import type { PeopleCategory, ProjectCategory } from '../types/content';
+import { memorialTranslations, type MemorialTranslations } from './memorial';
+>>>>>>> Stashed changes
 
 // Filtros da página de Integrantes: as categorias de PeopleCategory mais a
 // opção de ver os membros anteriores no mesmo grid.
@@ -324,7 +329,21 @@ export interface HomeTranslations {
     secondaryCta: { label: string; href: string };
     scrollHint: string;
   };
-  about: { heading: string; paragraph: string };
+  about: {
+    heading: string;
+    paragraphs: string[];
+    // Homenagem ao fundador, ao lado do texto institucional; o link leva à página dedicada a ele.
+    memorial: {
+      label: string;
+      name: string;
+      years: string;
+      portraitAlt: string;
+      paragraphs: string[];
+      tribute: string;
+      linkLabel: string;
+      href: string;
+    };
+  };
   // Contadores alimentados pelo que está cadastrado (nada é digitado aqui).
   stats: {
     heading: string;
@@ -386,6 +405,8 @@ export interface Translations {
     };
   };
   home: HomeTranslations;
+  // Página em homenagem ao fundador (conteúdo em memorial.ts).
+  memorial: MemorialTranslations;
   people: PeopleTranslations;
   projects: ProjectsTranslations;
   publications: PublicationsTranslations;
@@ -497,6 +518,7 @@ export const translations: Record<Locale, Translations> = {
         soon: 'Soon',
       },
     },
+    memorial: memorialTranslations.en,
     home: {
       meta: {
         title: 'Inovisão — Computer Vision and Artificial Intelligence Laboratory',
@@ -514,8 +536,24 @@ export const translations: Record<Locale, Translations> = {
       },
       about: {
         heading: 'About Inovisão',
-        paragraph:
-          'Inovisão is the Computer Vision and Artificial Intelligence laboratory at Universidade Católica Dom Bosco (UCDB), in Campo Grande, Mato Grosso do Sul.',
+        paragraphs: [
+          'Founded in 2004, Inovisão is a research, development, and innovation laboratory in computer vision and artificial intelligence at Universidade Católica Dom Bosco (UCDB), in Campo Grande, Mato Grosso do Sul, Brazil.',
+          'Over the years, the laboratory has brought students and researchers together to develop technological solutions for real-world challenges, exploring the design and training of artificial intelligence models, computer vision techniques, and automation applications, as well as collaborations in robotics. Its research focuses mainly on agriculture, livestock farming, and aquaculture, while also reaching other fields of technological application.',
+          'Through projects carried out with other institutions and research that has earned national and international recognition, Inovisão contributes to training new researchers, advancing scientific knowledge, and fostering technological development in Mato Grosso do Sul.',
+        ],
+        memorial: {
+          label: 'In Memoriam',
+          name: 'Prof. Dr. Hemerson Pistori',
+          years: '1970 – † 2025',
+          portraitAlt: 'Portrait of Prof. Dr. Hemerson Pistori',
+          paragraphs: [
+            'Founder of Inovisão in 2004, Professor Hemerson Pistori dedicated his career to research, innovation, and the training of new generations of scientists.',
+            'His work helped make computer vision a field of reference in Mato Grosso do Sul. His legacy lives on in every research project, discovery, and researcher that is part of Inovisão.',
+          ],
+          tribute: 'With respect and gratitude, we honor the professor who started this journey.',
+          linkLabel: 'Who Was Hemerson Pistori',
+          href: '/hemerson-pistori',
+        },
       },
       stats: {
         heading: 'Inovisão in numbers',
@@ -1105,6 +1143,7 @@ export const translations: Record<Locale, Translations> = {
         soon: 'Em breve',
       },
     },
+    memorial: memorialTranslations['pt-BR'],
     home: {
       meta: {
         title: 'Inovisão — Laboratório de Visão Computacional e Inteligência Artificial',
@@ -1122,8 +1161,24 @@ export const translations: Record<Locale, Translations> = {
       },
       about: {
         heading: 'Sobre o Inovisão',
-        paragraph:
-          'O Inovisão é o laboratório de Visão Computacional e Inteligência Artificial da Universidade Católica Dom Bosco (UCDB), em Campo Grande, Mato Grosso do Sul.',
+        paragraphs: [
+          'Fundado em 2004, o Inovisão é um laboratório de pesquisa, desenvolvimento e inovação em visão computacional e inteligência artificial da Universidade Católica Dom Bosco (UCDB), em Campo Grande, Mato Grosso do Sul.',
+          'Ao longo de sua trajetória, o laboratório tem reunido estudantes e pesquisadores no desenvolvimento de soluções tecnológicas para desafios reais, explorando a criação e o treinamento de modelos de inteligência artificial, técnicas de visão computacional e aplicações em automação, além de colaborações na área de robótica. Suas pesquisas têm como foco principal a agropecuária e a aquicultura, abrangendo também outras áreas de aplicação tecnológica.',
+          'Com projetos desenvolvidos em colaboração com outras instituições e pesquisas que alcançaram reconhecimento nacional e internacional, o Inovisão contribui para a formação de novos pesquisadores, o avanço do conhecimento científico e o desenvolvimento tecnológico de Mato Grosso do Sul.',
+        ],
+        memorial: {
+          label: 'In Memoriam',
+          name: 'Prof. Dr. Hemerson Pistori',
+          years: '1970 – † 2025',
+          portraitAlt: 'Retrato do Prof. Dr. Hemerson Pistori',
+          paragraphs: [
+            'Fundador do Inovisão em 2004, o professor Hemerson Pistori dedicou sua trajetória à pesquisa, à inovação e à formação de novas gerações de cientistas.',
+            'Seu trabalho ajudou a tornar a visão computacional uma área de referência em Mato Grosso do Sul. Seu legado permanece vivo em cada pesquisa, descoberta e pesquisador que faz parte do Inovisão.',
+          ],
+          tribute: 'Com respeito e gratidão, nossa homenagem ao professor que deu início a esta história.',
+          linkLabel: 'Quem foi Hemerson Pistori',
+          href: '/pt-br/hemerson-pistori',
+        },
       },
       stats: {
         heading: 'O Inovisão em números',

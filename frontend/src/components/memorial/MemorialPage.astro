@@ -1,0 +1,418 @@
+---
+import MemorialHighlight from './MemorialHighlight.astro';
+import MemorialSourceLinks from './MemorialSourceLinks.astro';
+import MemorialTimeline from './MemorialTimeline.astro';
+import { GITHUB_URL, SOURCE_URLS, YOUTUBE_URL, type MemorialTranslations } from '../../i18n/memorial';
+import { ROUTES } from '../../i18n/routes';
+import type { Locale } from '../../i18n/config';
+
+// Mesma fotografia usada na homenagem da Home (public/imagens).
+const MEMORIAL_PORTRAIT = '/imagens/hemerson_pistori.jpg';
+
+interface Props {
+  content: MemorialTranslations;
+  locale: Locale;
+}
+
+const { content, locale } = Astro.props;
+const { hero, biography, founding, research, recognition, lattesHighlight, youtubeHighlight, mentorship, legacy, sources } = content;
+const homeHref = ROUTES.home[locale];
+
+// Tipografia serifada só na frase final da homenagem, para diferenciá-la do restante.
+const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;";
+---
+
+<main>
+  <!-- ============ Abertura ============ -->
+  <section class="relative isolate overflow-hidden border-b border-[#202863]/10 bg-white px-5 pt-[72px] sm:px-8" aria-labelledby="memorial-name">
+    <div
+      class="pointer-events-none absolute inset-0"
+      aria-hidden="true"
+      style="background:
+        radial-gradient(58% 120% at 0% 22%, rgba(47, 107, 230, 0.10), transparent 68%),
+        radial-gradient(52% 118% at 100% 78%, rgba(47, 107, 230, 0.09), transparent 66%),
+        linear-gradient(180deg, #f7f9fd 0%, #ffffff 62%);"
+    >
+    </div>
+
+    {/* composição esquerda: bloco curvo + malha de pontos, como nas faixas de Integrantes e Projetos */}
+    <svg
+      class="pointer-events-none absolute -left-2 bottom-0 hidden h-[340px] w-[420px] text-[#2f6be6] lg:block"
+      viewBox="0 0 420 320"
+      fill="none"
+      preserveAspectRatio="xMinYMax slice"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="memorial-dot-grid" width="19" height="19" patternUnits="userSpaceOnUse">
+          <circle cx="2.6" cy="2.6" r="2.6" fill="currentColor" />
+        </pattern>
+      </defs>
+      <path d="M-60 360h300c0-84-46-128-112-166-58-33-86-92-78-194h-110z" fill="#202863" opacity="0.05" />
+      <rect x="42" y="170" width="152" height="114" fill="url(#memorial-dot-grid)" opacity="0.18" />
+      <circle cx="228" cy="236" r="9" fill="currentColor" opacity="0.14" />
+    </svg>
+
+    <div class="relative mx-auto max-w-[1180px] pb-16 pt-8 lg:pb-24">
+      <nav aria-label={content.breadcrumb.label} class="hero-rise">
+        <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#6f7d98]">
+          <li>
+            <a href={homeHref} class="rounded-sm underline-offset-4 transition-colors hover:text-[#101d70] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6]">
+              {content.breadcrumb.home}
+            </a>
+          </li>
+          <li aria-hidden="true" class="text-[#6f7d98]/60">/</li>
+          <li>
+            <a href={`${homeHref}#sobre`} class="rounded-sm underline-offset-4 transition-colors hover:text-[#101d70] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6]">
+              {content.breadcrumb.about}
+            </a>
+          </li>
+          <li aria-hidden="true" class="text-[#6f7d98]/60">/</li>
+          <li><span aria-current="page" class="font-medium text-[#2f426b]">{content.breadcrumb.current}</span></li>
+        </ol>
+      </nav>
+
+      <div class="mt-6 grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        <div class="min-w-0 lg:col-span-7">
+          <p class="hero-rise text-sm font-medium tracking-wide text-[#6f7d98]" style="animation-delay: 60ms">{hero.label}</p>
+          <h1
+            id="memorial-name"
+            class="hero-rise mt-3 text-[2.5rem] font-bold leading-[1.06] tracking-tight text-[#101d70] sm:text-5xl lg:text-[3.5rem]"
+            style="animation-delay: 120ms"
+          >
+            {hero.name}
+          </h1>
+          <p class="hero-rise mt-4 text-xl tabular-nums text-[#6f7d98]" style="animation-delay: 180ms">{hero.years}</p>
+
+          <ul
+            class="hero-rise mt-7 flex flex-wrap gap-2"
+            aria-label={hero.rolesLabel}
+            style="animation-delay: 240ms"
+          >
+            {
+              hero.roles.map((role) => (
+                <li class="rounded-full border border-[#2f6be6]/20 bg-white/70 px-3.5 py-1.5 text-sm font-medium text-[#2f426b]">{role}</li>
+              ))
+            }
+          </ul>
+
+          <p class="hero-rise mt-8 max-w-[40rem] text-lg leading-relaxed text-[#2f426b]" style="animation-delay: 300ms">{hero.intro}</p>
+        </div>
+
+        <figure class="hero-rise mx-auto w-full max-w-[22rem] sm:max-w-[24rem] lg:col-span-5 lg:mr-0" style="animation-delay: 180ms">
+          {/* moldura deslocada em traço azul: o único ornamento do retrato */}
+          <div class="relative">
+            <span class="absolute inset-0 translate-x-3 translate-y-3 rounded-[1.75rem] border border-[#2f6be6]/25" aria-hidden="true"></span>
+            <div class="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-[#6d7789] shadow-[0_24px_60px_-28px_rgba(16,29,112,0.45)]">
+              <img
+                src={MEMORIAL_PORTRAIT}
+                alt={hero.portraitAlt}
+                width="960"
+                height="903"
+                fetchpriority="high"
+                decoding="async"
+                class="h-full w-full object-cover object-[50%_18%]"
+              />
+            </div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Quem foi ============ -->
+  <section id="quem-foi" class="scroll-mt-24 bg-white px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-biography-heading">
+    <div class="mx-auto grid max-w-[1180px] gap-8 lg:grid-cols-12 lg:gap-10">
+      <h2 id="memorial-biography-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl lg:col-span-4">{biography.heading}</h2>
+      <div class="max-w-[44rem] space-y-6 text-lg leading-[1.8] text-[#2f426b] lg:col-span-8">
+        {biography.paragraphs.map((paragraph, index) => <p class:list={[index === 0 && 'text-xl leading-[1.7] text-[#101d70] sm:text-[1.375rem]']}>{paragraph}</p>)}
+      </div>
+    </div>
+  </section>
+
+  <MemorialTimeline content={content.timeline} sourceLabels={sources} />
+
+  <!-- ============ A criação do Inovisão (faixa de destaque) ============ -->
+  <section id="inovisao" class="relative isolate scroll-mt-24 overflow-hidden bg-inovisao-navy px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-founding-heading">
+    <div
+      class="pointer-events-none absolute inset-0"
+      aria-hidden="true"
+      style="background: radial-gradient(60% 130% at 10% 0%, rgba(47, 107, 230, 0.45), transparent 62%);"
+    >
+    </div>
+
+    <!--
+      Símbolo do INOVISÃO como marca-d'água, igual ao da faixa de chamada da Home.
+      Fica no canto inferior esquerdo, no espaço livre sob o título do GitHub,
+      para não passar por trás do texto.
+    -->
+    <svg
+      class="pointer-events-none absolute -left-16 bottom-6 hidden h-[240px] w-[506px] text-white opacity-[0.07] lg:block"
+      viewBox="0 0 1000 474"
+      fill="currentColor"
+      fill-rule="evenodd"
+      aria-hidden="true"
+    >
+      <path d="M453 288 467 303 483 312 501 316 517 316 532 313 545 307 561 293 570 281 576 267 580 251 578 230 571 210 562 197 547 184 528 175 513 173 505 173 486 177 474 182 463 190 455 197 448 208 442 221 440 230 344 230 343 240 343 255 65 254 59 265 52 270 44 274 31 275 18 271 8 263 1 250 0 234 5 219 12 211 21 206 32 203 43 204 54 210 63 219 67 228 154 229 241 151 246 147 246 146 258 135 264 131 275 120 367 40 384 23 389 21 712 21 719 10 726 4 737 0 749 0 763 6 770 13 776 25 777 36 774 50 769 58 761 65 747 69 735 69 726 65 715 56 710 47 398 47 348 92 342 96 331 107 320 115 309 125 309 126 303 130 236 191 196 225 193 229 343 230 345 213 353 187 365 160 382 135 400 117 415 106 442 91 461 83 476 80 494 77 516 76 548 81 576 91 594 100 609 110 620 119 636 136 649 155 657 168 664 185 669 202 673 220 675 234 673 268 668 293 661 313 648 338 634 356 616 375 596 389 572 401 546 409 519 413 491 413 475 410 447 402 420 388 403 375 385 358 373 343 358 316 351 297 345 272 344 255 439 256 445 276 453 288Z" />
+      <path d="M761 325 746 340 812 341 818 340 821 332 828 326 840 320 854 320 863 322 871 327 876 333 880 341 882 347 882 362 880 370 869 383 862 387 855 389 847 390 836 388 828 384 821 376 816 367 719 366 638 446 638 448 610 473 386 473 246 360 227 365 216 363 206 358 198 348 193 334 193 325 196 315 201 307 208 300 214 297 225 294 235 295 245 299 253 306 259 315 261 325 260 339 263 342 294 365 307 377 396 448 601 448 821 228 829 227 931 228 933 226 939 216 948 208 959 204 972 204 978 206 986 210 994 219 999 230 999 248 993 261 988 266 975 274 962 275 950 272 943 267 937 260 933 254 832 254 761 325Z" />
+      <path d="M539 276 532 282 524 286 514 288 505 288 489 284 482 279 474 272 467 259 465 250 465 240 469 226 475 217 481 210 496 202 512 201 525 204 533 208 544 218 551 233 552 250 547 267 539 276Z" />
+    </svg>
+
+    <div class="relative mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-12 lg:gap-10">
+      <div class="lg:col-span-5" data-founding-year>
+        <p class="text-[5.5rem] font-bold leading-none tracking-tight text-white tabular-nums sm:text-[8rem] lg:text-[9.5rem]">{founding.year}</p>
+        <p class="mt-4 text-xl font-bold text-white">{founding.yearLabel}</p>
+        <p class="mt-2 max-w-[22rem] text-base leading-relaxed text-blue-100/80">{founding.caption}</p>
+      </div>
+      <div class="min-w-0 lg:col-span-7">
+        <h2 id="memorial-founding-heading" class="text-3xl font-bold text-white sm:text-4xl">{founding.heading}</h2>
+        <div class="mt-6 max-w-[40rem] space-y-5 text-lg leading-relaxed text-blue-50/90">
+          {founding.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+        </div>
+      </div>
+
+      {/*
+        Repositórios públicos: segunda linha da faixa, separada por um filete e
+        alinhada às mesmas colunas de cima (título sob o "2004", texto sob os parágrafos).
+      */}
+      <div class="mt-4 grid gap-6 border-t border-white/12 pt-12 lg:col-span-12 lg:grid-cols-12 lg:gap-10 lg:pt-14">
+        <div class="flex items-center gap-4 lg:col-span-5 lg:items-start">
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15" aria-hidden="true">
+            <svg viewBox="0 0 16 16" class="h-6 w-6 text-white" fill="currentColor">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+            </svg>
+          </span>
+          <h3 class="text-2xl font-bold leading-snug text-white lg:pt-2">{founding.github.heading}</h3>
+        </div>
+        <div class="min-w-0 lg:col-span-7">
+          <p class="max-w-[40rem] text-lg leading-relaxed text-blue-50/90">{founding.github.paragraph}</p>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group/github mt-7 inline-flex items-center gap-2 rounded-full py-1 text-lg font-bold text-white underline decoration-white/35 decoration-2 underline-offset-[6px] transition-colors duration-300 hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-inovisao-navy motion-reduce:transition-none"
+          >
+            {founding.github.linkLabel}
+            <svg viewBox="0 0 24 24" class="h-[1.1rem] w-[1.1rem] transition-transform duration-300 group-hover/github:translate-x-1 motion-reduce:transition-none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
+            </svg>
+            <span class="sr-only">{sources.newTabLabel}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Pesquisas e projetos ============ -->
+  {/* sem espaço embaixo: o destaque do Lattes, logo abaixo, fecha esta seção */}
+  <section id="pesquisas" class="scroll-mt-24 bg-white px-5 pt-20 sm:px-8 lg:pt-28" aria-labelledby="memorial-research-heading">
+    <div class="mx-auto max-w-[1180px]">
+      <h2 id="memorial-research-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{research.heading}</h2>
+      <p class="mt-4 max-w-[46rem] text-base leading-relaxed text-[#4a5a7d] sm:text-lg">{research.intro}</p>
+
+      {/* 3 + 2 cartões no desktop: os dois últimos ocupam metade da linha cada */}
+      <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+        {
+          research.items.map((item, index) => (
+            <li
+              class:list={[
+                'flex flex-col rounded-2xl border border-[#202863]/10 bg-[#fbfcfe] p-7 transition-colors duration-300 hover:border-[#2f6be6]/35 motion-reduce:transition-none',
+                index < 3 ? 'lg:col-span-2' : 'lg:col-span-3',
+                index === research.items.length - 1 && 'sm:col-span-2 lg:col-span-3',
+              ]}
+            >
+              <span class="mb-5 block h-1 w-8 rounded-full bg-[#2f6be6]/70" aria-hidden="true"></span>
+              <h3 class="text-xl font-bold leading-snug text-[#101d70]">{item.title}</h3>
+              <p class="mt-3 text-base leading-relaxed text-[#2f426b]">{item.description}</p>
+              <div class="mt-auto pt-6">
+                <MemorialSourceLinks ids={item.sources} labels={sources} />
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ Currículo Lattes (destaque que encerra "Pesquisas e projetos") ============ -->
+  <MemorialHighlight id="lattes" content={lattesHighlight} href={SOURCE_URLS.lattes} newTabLabel={sources.newTabLabel} class="pb-20 pt-12 lg:pb-28 lg:pt-16" />
+
+  <!-- ============ Conquistas e reconhecimentos ============ -->
+  <section id="reconhecimentos" class="scroll-mt-24 border-y border-[#202863]/8 bg-[#f7f9fd] px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-recognition-heading">
+    <div class="mx-auto max-w-[1180px]">
+      <h2 id="memorial-recognition-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{recognition.heading}</h2>
+      <p class="mt-4 max-w-[46rem] text-base leading-relaxed text-[#4a5a7d] sm:text-lg">{recognition.intro}</p>
+
+      <ul class="mt-12 grid gap-5 md:grid-cols-2">
+        {
+          recognition.items.map((item) => (
+            <li class="flex flex-col rounded-2xl border border-[#202863]/10 bg-white p-7">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="text-sm font-bold tabular-nums text-[#2f6be6]">{item.period}</span>
+                <span class="rounded-full bg-[#2f6be6]/8 px-3 py-1 text-xs font-semibold text-[#2f426b]">{item.kind}</span>
+              </div>
+              <h3 class="mt-4 text-xl font-bold leading-snug text-[#101d70]">{item.title}</h3>
+              <p class="mt-3 text-base leading-relaxed text-[#2f426b]">{item.description}</p>
+              <div class="mt-auto pt-6">
+                <MemorialSourceLinks ids={item.sources} labels={sources} />
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="mt-12 rounded-2xl border border-[#202863]/10 bg-white/60 p-7 sm:p-9">
+        <h3 class="text-lg font-bold text-[#101d70]">{recognition.communityHeading}</h3>
+        <dl class="mt-6 divide-y divide-[#202863]/8">
+          {
+            recognition.community.map((entry) => (
+              <div class="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-6">
+                <dt class="text-base font-bold tabular-nums text-[#101d70]">{entry.period}</dt>
+                <dd class="min-w-0">
+                  <p class="text-base leading-relaxed text-[#2f426b]">{entry.description}</p>
+                  <div class="mt-1.5">
+                    <MemorialSourceLinks ids={entry.sources} labels={sources} />
+                  </div>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Canal no YouTube (destaque) ============ -->
+  <MemorialHighlight
+    id="youtube"
+    content={youtubeHighlight}
+    href={YOUTUBE_URL}
+    newTabLabel={sources.newTabLabel}
+    icon="play"
+    mirrored
+    class="pt-20 lg:pt-28"
+  />
+
+  <!-- ============ Colaborações e formação de pesquisadores ============ -->
+  <section id="formacao" class="scroll-mt-24 bg-white px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-mentorship-heading">
+    <div class="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-12 lg:gap-16">
+      <div class="min-w-0 lg:col-span-7">
+        <h2 id="memorial-mentorship-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{mentorship.heading}</h2>
+        <div class="mt-6 max-w-[42rem] space-y-5 text-lg leading-relaxed text-[#2f426b]">
+          {mentorship.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+        </div>
+        <div class="mt-6">
+          <MemorialSourceLinks ids={mentorship.sources} labels={sources} />
+        </div>
+      </div>
+
+      <aside class="self-start rounded-2xl bg-[#f7f9fd] p-7 sm:p-9 lg:col-span-5" aria-labelledby="memorial-themes-heading">
+        <h3 id="memorial-themes-heading" class="text-lg font-bold text-[#101d70]">{mentorship.themesLabel}</h3>
+        <ul class="mt-5 space-y-3.5">
+          {
+            mentorship.themes.map((theme) => (
+              <li class="flex gap-3 text-base leading-snug text-[#2f426b]">
+                <span class="mt-[0.4rem] h-2 w-2 shrink-0 rounded-[2px] bg-[#2f6be6]/70" aria-hidden="true"></span>
+                {theme}
+              </li>
+            ))
+          }
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ Legado ============ -->
+  <section
+    id="legado"
+    class="relative isolate scroll-mt-24 overflow-hidden border-t border-[#202863]/8 px-5 py-24 sm:px-8 lg:py-32"
+    aria-labelledby="memorial-legacy-heading"
+    style="background: radial-gradient(70% 90% at 50% 0%, rgba(47, 107, 230, 0.08), transparent 70%), #ffffff;"
+  >
+    <div class="mx-auto max-w-[46rem] text-center">
+      <span class="logo-icon mx-auto block h-9 w-[76px] text-[#2f6be6]/70" aria-hidden="true"></span>
+      <h2 id="memorial-legacy-heading" class="mt-8 text-3xl font-bold text-[#101d70] sm:text-4xl">{legacy.heading}</h2>
+      <div class="mt-8 space-y-5 text-lg leading-[1.8] text-[#2f426b]">
+        {legacy.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+      </div>
+      <span class="mx-auto mt-12 block h-px w-16 bg-[#2f6be6]/40" aria-hidden="true"></span>
+      <p class="mt-10 text-2xl italic leading-snug text-[#101d70]/85 sm:text-[1.75rem]" style={TRIBUTE_FONT}>{legacy.tribute}</p>
+    </div>
+  </section>
+
+  <!-- ============ Fontes e referências ============ -->
+  <section id="fontes" class="scroll-mt-24 border-t border-[#202863]/10 bg-[#f7f9fd] px-5 py-16 sm:px-8 lg:py-20" aria-labelledby="memorial-sources-heading">
+    <div class="mx-auto max-w-[1180px]">
+      <h2 id="memorial-sources-heading" class="text-2xl font-bold text-[#101d70]">{sources.heading}</h2>
+      <p class="mt-3 max-w-[46rem] text-base leading-relaxed text-[#4a5a7d]">{sources.intro}</p>
+
+      <div class="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-14">
+        {
+          sources.groups.map((group) => (
+            <div class="min-w-0">
+              <h3 class="text-base font-bold text-[#101d70]">{group.heading}</h3>
+              <ul class="mt-4 divide-y divide-[#202863]/8">
+                {group.ids.map((id) => (
+                  <li class="py-3.5">
+                    <a
+                      href={SOURCE_URLS[id]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="group/source inline-flex max-w-full items-start gap-1.5 rounded-sm text-base font-semibold leading-snug text-[#101d70] underline decoration-[#2f6be6]/25 decoration-1 underline-offset-4 transition-colors duration-200 hover:decoration-[#2f6be6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6] motion-reduce:transition-none"
+                    >
+                      <span class="min-w-0 [overflow-wrap:anywhere]">{sources.entries[id].title}</span>
+                      <svg viewBox="0 0 24 24" class="mt-[0.2rem] h-3.5 w-3.5 shrink-0 text-[#2f6be6]/70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 5h5v5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4" />
+                      </svg>
+                      <span class="sr-only">{sources.newTabLabel}</span>
+                    </a>
+                    <p class="mt-1 text-sm leading-relaxed text-[#6f7d98]">
+                      {sources.entries[id].publisher} — {sources.entries[id].note}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+
+      <a
+        href={content.backLink.href}
+        class="group/back mt-14 inline-flex items-center gap-2 rounded-full py-1 text-base font-bold text-[#101d70] underline decoration-[#2f6be6]/35 decoration-2 underline-offset-[6px] transition-colors duration-300 hover:decoration-[#2f6be6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6] focus-visible:ring-offset-4 motion-reduce:transition-none"
+      >
+        <svg viewBox="0 0 24 24" class="h-4 w-4 transition-transform duration-300 group-hover/back:-translate-x-1 motion-reduce:transition-none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H6m0 0 5-5m-5 5 5 5" />
+        </svg>
+        {content.backLink.label}
+      </a>
+    </div>
+  </section>
+</main>
+
+<script>
+  import { animate, inView, stagger } from 'motion';
+
+  /*
+   * Único movimento ao rolar a página: o ano de fundação sobe e aparece quando a
+   * faixa do Inovisão entra na tela. Sem JS ou com "reduzir movimento", ele já
+   * está no lugar.
+   */
+  const revealFoundingYear = () => {
+    const block = document.querySelector<HTMLElement>('[data-founding-year]');
+    if (!block || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const lines = Array.from(block.children) as HTMLElement[];
+    lines.forEach((line) => (line.style.opacity = '0'));
+
+    inView(
+      block,
+      () => {
+        animate(lines, { opacity: [0, 1], y: [24, 0] }, { duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: stagger(0.1) });
+      },
+      { amount: 0.4 },
+    );
+  };
+
+  document.addEventListener('astro:page-load', revealFoundingYear);
+</script>

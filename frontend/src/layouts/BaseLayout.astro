@@ -11,9 +11,12 @@ interface Props {
   pageKey: PageKey;
   // Indica se a página possui a seção hero (controla a navegação dinâmica). Só a Home usa true.
   hasHero?: boolean;
+  // Imagem para compartilhamento em redes sociais. Só as páginas que a informam
+  // ganham as metatags Open Graph; as demais ficam como estão.
+  image?: string;
 }
 
-const { title, description, pageKey, hasHero = false } = Astro.props;
+const { title, description, pageKey, hasHero = false, image } = Astro.props;
 const currentPath = Astro.url.pathname;
 // A URL é a fonte de verdade do idioma: rotas sob "/pt-br" usam português, as demais usam inglês.
 const locale = getLocaleFromPath(currentPath);
@@ -211,6 +214,19 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <link rel="alternate" hreflang="en" href={enPath} />
     <link rel="alternate" hreflang="pt-BR" href={ptBrPath} />
     <link rel="alternate" hreflang="x-default" href={enPath} />
+    {
+      image && (
+        <>
+          <meta property="og:type" content="website" />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:image" content={image} />
+          <meta property="og:locale" content={locale === 'pt-BR' ? 'pt_BR' : 'en_US'} />
+          <meta name="twitter:card" content="summary" />
+        </>
+      )
+    }
+    <slot name="head" />
     <!-- A versão no outro idioma já vem pré-carregada: a troca não espera a rede. -->
     <link rel="prefetch" href={locale === 'en' ? ptBrPath : enPath} />
   </head>
