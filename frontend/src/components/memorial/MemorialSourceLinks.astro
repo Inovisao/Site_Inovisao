@@ -1,0 +1,36 @@
+---
+import { SOURCE_URLS, type MemorialSourceId, type MemorialTranslations } from '../../i18n/memorial';
+
+interface Props {
+  ids: MemorialSourceId[];
+  labels: MemorialTranslations['sources'];
+  // "dark" para uso sobre a faixa navy.
+  tone?: 'light' | 'dark';
+}
+
+const { ids, labels, tone = 'light' } = Astro.props;
+const prefix = ids.length > 1 ? labels.sourcesLabel : labels.sourceLabel;
+const isDark = tone === 'dark';
+---
+
+<!-- Referência curta logo abaixo do fato; a lista completa fica em "Fontes e referências". -->
+<p class:list={['text-[0.8125rem] leading-relaxed', isDark ? 'text-blue-100/70' : 'text-[#6f7d98]']}>
+  {prefix}:{' '}
+  {
+    // Separador e link colados na mesma linha: quebras de linha aqui virariam espaço antes da vírgula.
+    ids.map((id, index) => (
+      <>{index > 0 && ', '}<a
+          href={SOURCE_URLS[id]}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={labels.entries[id].title}
+          class:list={[
+            'rounded-sm underline decoration-1 underline-offset-[3px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 motion-reduce:transition-none',
+            isDark
+              ? 'decoration-white/30 hover:text-white hover:decoration-white focus-visible:ring-white'
+              : 'decoration-[#2f6be6]/30 hover:text-[#101d70] hover:decoration-[#2f6be6] focus-visible:ring-[#2f6be6]',
+          ]}
+        >{labels.entries[id].short}<span class="sr-only"> — {labels.entries[id].title} {labels.newTabLabel}</span></a></>
+    ))
+  }
+</p>

@@ -1,19 +1,36 @@
 ---
 import type { HomeTranslations } from '../../i18n/translations';
+import { getLocaleFromPath } from '../../i18n/utils';
+
+// Retrato do fundador. Fica em public/, como a foto do hero, para poder ser
+// trocado sem mexer no código.
+const MEMORIAL_PORTRAIT = '/imagens/hemerson_pistori.jpg';
 
 interface Props {
   content: HomeTranslations['about'];
 }
 
 const { content } = Astro.props;
+const { memorial } = content;
+
+// Corpo da homenagem a partir de "sm": cada idioma tem um tamanho próprio para
+// os dois parágrafos quebrarem em 4 + 4 linhas (o texto em inglês é mais curto)
+// e ocuparem a mesma altura, deixando a frase em itálico e a foto no lugar.
+const isPortuguese = getLocaleFromPath(Astro.url.pathname) === 'pt-BR';
+const memorialBodySize = isPortuguese ? 'sm:text-[1.09375rem]' : 'sm:text-[1.15625rem]';
+
+// Texto institucional no desktop: 16px, com entrelinha ajustada por idioma para
+// a última linha assentar na mesma altura do link "Quem foi Hemerson Pistori".
+const aboutBodyLeading = isPortuguese ? 'lg:leading-[1.505]' : 'lg:leading-[1.61]';
 ---
 
 <!--
   Primeira seção após o hero (mantém o id "sobre", alvo do indicador de rolagem).
   Repete a lavagem radial azul e a malha de pontos das faixas de Integrantes e
   Projetos, para a Home falar a mesma língua visual das páginas internas.
+  À esquerda, o texto institucional; à direita, a homenagem ao fundador.
 -->
-<section id="sobre" class="relative isolate scroll-mt-24 overflow-hidden border-b border-[#202863]/10 bg-white px-5 py-20 sm:px-8">
+<section id="sobre" class="relative isolate scroll-mt-24 overflow-hidden border-b border-[#202863]/10 bg-white px-5 py-20 sm:px-8 lg:py-28">
   <div
     class="pointer-events-none absolute inset-0"
     aria-hidden="true"
@@ -24,8 +41,12 @@ const { content } = Astro.props;
   >
   </div>
 
+  <!--
+    Ancorada embaixo (e só no desktop), parcialmente fora da seção: a malha de
+    pontos aparece só no respiro abaixo do texto, sem passar por trás dele.
+  -->
   <svg
-    class="pointer-events-none absolute -left-2 top-0 hidden h-full w-[420px] text-[#2f6be6] sm:block"
+    class="pointer-events-none absolute -bottom-[90px] -left-2 hidden h-[320px] w-[420px] text-[#2f6be6] lg:block"
     viewBox="0 0 420 320"
     fill="none"
     preserveAspectRatio="xMinYMid slice"
@@ -38,15 +59,116 @@ const { content } = Astro.props;
     </defs>
     <path d="M-60 -40h300c0 84-46 128-112 166-58 33-86 92-78 194h-110z" fill="#202863" opacity="0.06" />
     <rect x="42" y="150" width="152" height="114" fill="url(#home-about-dot-grid)" opacity="0.2" />
-    <circle cx="228" cy="96" r="10" fill="currentColor" opacity="0.16" />
+    <circle cx="228" cy="196" r="10" fill="currentColor" opacity="0.16" />
   </svg>
 
-  <div class="relative mx-auto max-w-[1432px]">
+  <!--
+    Três colunas no desktop: texto, filete e homenagem. O filete é uma coluna
+    própria (e não uma borda), para o espaço dos dois lados ficar igual e ele
+    poder esmaecer nas pontas, acompanhando a altura da composição.
+  -->
+  <div class="relative mx-auto grid max-w-[1432px] gap-14 lg:grid-cols-[minmax(0,5fr)_1px_minmax(0,7fr)] lg:gap-x-12 xl:gap-x-16">
     <div class="min-w-0">
       <h2 class="text-3xl font-bold text-[#101d70] sm:text-4xl">{content.heading}</h2>
-      <p class="mt-6 max-w-[640px] text-base leading-relaxed text-[#2f426b] sm:text-lg">{content.paragraph}</p>
+      <div class:list={['mt-6 max-w-[620px] space-y-5 text-base leading-relaxed text-[#2f426b] sm:text-lg lg:text-base', aboutBodyLeading]}>
+        {content.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+      </div>
     </div>
 
+    <span class="hidden w-px bg-gradient-to-b from-transparent via-[#202863]/22 to-transparent lg:block" aria-hidden="true"></span>
 
+    <!-- Homenagem ao fundador: separada do texto institucional sem virar mais um cartão. -->
+    <article class="min-w-0" aria-labelledby="memorial-name" data-memorial>
+      <div class="grid gap-8 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-9 xl:grid-cols-[minmax(0,16.5rem)_minmax(0,1fr)] xl:gap-11">
+        {/* no celular, retrato 4:5; a partir de "sm", acompanha a altura do texto ao lado (o rosto fica sempre no enquadramento) */}
+        <figure class="mx-auto w-full max-w-[19rem] sm:mx-0 sm:h-full sm:max-w-none" data-memorial-portrait>
+          <div class="aspect-[4/5] overflow-hidden rounded-2xl bg-[#6d7789] sm:aspect-auto sm:h-full sm:min-h-[19rem]">
+            <img
+              src={MEMORIAL_PORTRAIT}
+              alt={memorial.portraitAlt}
+              width="960"
+              height="903"
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-cover object-[50%_18%]"
+            />
+          </div>
+        </figure>
+
+        <div class="min-w-0">
+          <p class="text-sm font-medium tracking-wide text-[#6f7d98]" data-memorial-line>{memorial.label}</p>
+          <h3 id="memorial-name" class="mt-2 text-2xl font-bold leading-tight text-[#101d70] sm:text-[1.85rem]" data-memorial-line>
+            {memorial.name}
+          </h3>
+          <p class="mt-2 text-base tabular-nums text-[#6f7d98]" data-memorial-line>{memorial.years}</p>
+          <div
+            class:list={[
+              'mt-4 max-w-[34rem] space-y-4 text-base leading-relaxed text-[#2f426b] sm:space-y-[1.0375rem] sm:leading-7',
+              memorialBodySize,
+            ]}
+            data-memorial-line
+          >
+            {memorial.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+          <p class="mt-5 max-w-[34rem] text-base italic leading-relaxed text-[#4a5a7d]" data-memorial-line>{memorial.tribute}</p>
+        </div>
+      </div>
+
+      {/* centralizado sob a composição (foto + texto), fechando a homenagem */}
+      <div class="mt-10 flex justify-center">
+      <a
+        href={memorial.href}
+        class="group/memorial inline-flex items-center gap-2 rounded-full px-1 py-1 text-lg font-bold text-[#101d70] underline decoration-[#2f6be6]/35 decoration-2 underline-offset-[6px] transition-colors duration-300 hover:decoration-[#2f6be6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6] focus-visible:ring-offset-4 motion-reduce:transition-none"
+        data-memorial-line
+      >
+        {memorial.linkLabel}
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[1.1rem] w-[1.1rem] transition-transform duration-300 group-hover/memorial:translate-x-1 motion-reduce:transition-none"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
+        </svg>
+      </a>
+      </div>
+    </article>
   </div>
 </section>
+
+<script>
+  import { animate, inView, stagger } from 'motion';
+
+  /*
+   * Único momento de movimento da seção: quando a homenagem entra na tela, o
+   * retrato aparece devagar e os textos sobem em sequência, uma única vez. Sem
+   * JS ou com "reduzir movimento" ativo, tudo já aparece no lugar.
+   */
+  const revealMemorial = () => {
+    const memorial = document.querySelector<HTMLElement>('[data-memorial]');
+    if (!memorial || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const portrait = memorial.querySelector<HTMLElement>('[data-memorial-portrait]');
+    const lines = Array.from(memorial.querySelectorAll<HTMLElement>('[data-memorial-line]'));
+    if (!portrait) return;
+
+    portrait.style.opacity = '0';
+    lines.forEach((line) => (line.style.opacity = '0'));
+
+    inView(
+      memorial,
+      () => {
+        const ease = [0.22, 1, 0.36, 1] as const;
+        animate(portrait, { opacity: [0, 1], scale: [1.03, 1] }, { duration: 1.1, ease });
+        animate(lines, { opacity: [0, 1], y: [14, 0] }, { duration: 0.7, ease, delay: stagger(0.08, { startDelay: 0.25 }) });
+      },
+      { amount: 0.3 },
+    );
+  };
+
+  // A navegação usa view transitions do Astro: "astro:page-load" dispara no
+  // primeiro carregamento e a cada troca de página (inclusive troca de idioma).
+  document.addEventListener('astro:page-load', revealMemorial);
+</script>

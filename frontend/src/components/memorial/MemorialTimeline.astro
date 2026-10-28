@@ -1,0 +1,60 @@
+---
+import MemorialSourceLinks from './MemorialSourceLinks.astro';
+import type { MemorialTranslations } from '../../i18n/memorial';
+
+interface Props {
+  content: MemorialTranslations['timeline'];
+  sourceLabels: MemorialTranslations['sources'];
+}
+
+const { content, sourceLabels } = Astro.props;
+---
+
+<!--
+  Linha do tempo vertical. No celular, a linha fica à esquerda e o período
+  aparece acima do título; a partir de "sm", o período ganha coluna própria e a
+  linha passa a correr no meio do espaço entre as duas colunas.
+  O ano de fundação do Inovisão recebe o único marcador preenchido.
+-->
+<section id="trajetoria" class="scroll-mt-24 border-y border-[#202863]/8 bg-[#f7f9fd] px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-timeline-heading">
+  <div class="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-12 lg:gap-10">
+    <header class="lg:col-span-4">
+      <div class="lg:sticky lg:top-28">
+        <h2 id="memorial-timeline-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{content.heading}</h2>
+        <p class="mt-4 max-w-[26rem] text-base leading-relaxed text-[#4a5a7d]">{content.intro}</p>
+      </div>
+    </header>
+
+    <ol class="relative lg:col-span-8">
+      {/* a linha passa do último marco e se apaga aos poucos, em vez de terminar num corte seco */}
+      <span
+        class="absolute -bottom-16 left-[6px] top-3 w-px sm:left-[calc(8rem+1.5rem)]"
+        style="background: linear-gradient(to bottom, rgba(32, 40, 99, 0.14) calc(100% - 13rem), rgba(32, 40, 99, 0));"
+        aria-hidden="true"
+      >
+      </span>
+      {
+        content.items.map((item) => (
+          <li class="relative pb-11 pl-9 last:pb-0 sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-12 sm:pl-0">
+            <span
+              class:list={[
+                'absolute left-0 top-[0.4rem] h-[13px] w-[13px] rounded-full border-2 sm:left-[calc(8rem+1.5rem-6px)]',
+                item.highlight ? 'border-[#2f6be6] bg-[#2f6be6] ring-4 ring-[#2f6be6]/15' : 'border-[#2f6be6]/70 bg-[#f7f9fd]',
+              ]}
+              aria-hidden="true"
+            >
+            </span>
+            <p class="text-lg font-bold tabular-nums leading-snug text-[#101d70] sm:text-right">{item.period}</p>
+            <div class="mt-1 min-w-0 sm:mt-0">
+              <h3 class="text-lg font-bold leading-snug text-[#101d70]">{item.title}</h3>
+              <p class="mt-1.5 max-w-[38rem] text-base leading-relaxed text-[#2f426b]">{item.description}</p>
+              <div class="mt-2">
+                <MemorialSourceLinks ids={item.sources} labels={sourceLabels} />
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
