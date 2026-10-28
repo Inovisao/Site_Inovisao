@@ -31,7 +31,8 @@ jobs:
           npm --prefix backend ci
 
       - name: Checagem de tipos do site
-        run: npm --prefix frontend exec astro check
+        working-directory: frontend
+        run: npm exec -- astro check
 
       - name: Build do site
         run: npm --prefix frontend run build

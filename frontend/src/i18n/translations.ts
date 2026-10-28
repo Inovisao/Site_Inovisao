@@ -1,10 +1,6 @@
 import type { Locale } from './config';
-<<<<<<< Updated upstream
 import type { PeopleCategory, ProjectCategory, PublicationKind } from '../types/content';
-=======
-import type { PeopleCategory, ProjectCategory } from '../types/content';
 import { memorialTranslations, type MemorialTranslations } from './memorial';
->>>>>>> Stashed changes
 
 // Filtros da página de Integrantes: as categorias de PeopleCategory mais a
 // opção de ver os membros anteriores no mesmo grid.
