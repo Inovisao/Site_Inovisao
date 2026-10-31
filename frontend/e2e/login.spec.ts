@@ -34,7 +34,7 @@ test('a entrada do portal abre pela direita com os dois caminhos', async ({ page
     'href',
     /\/api\/connect\/google$/,
   );
-  await expect(painel.getByLabel('Usuário', { exact: true })).toBeFocused();
+  await expect(painel.getByLabel('E-mail ou usuário', { exact: true })).toBeFocused();
   await expect(painel.getByRole('button', { name: 'Avançar' })).toBeVisible();
 });
 
@@ -51,7 +51,7 @@ test('a entrada fecha com Esc e devolve a página', async ({ page }) => {
 test('usuário ou senha errados avisam, em vez de falhar calados', async ({ page }) => {
   const painel = await abrir(page);
 
-  await painel.getByLabel('Usuário', { exact: true }).fill('ninguem');
+  await painel.getByLabel('E-mail ou usuário', { exact: true }).fill('ninguem');
   await painel.getByLabel('Senha', { exact: true }).fill('senha-errada');
   await painel.getByRole('button', { name: 'Avançar' }).click();
 
@@ -84,9 +84,22 @@ test('a página de nova senha explica quando o link não traz o código', async 
 test('um código inválido avisa, em vez de travar a página', async ({ page }) => {
   await page.goto('/pt-br/redefinir-senha?code=codigo-que-nao-existe');
 
-  await page.getByLabel('Nova senha').fill('senha-nova-123');
-  await page.getByLabel('Confirme a senha').fill('senha-nova-123');
+  // Senha que cumpre as regras: o que tem de falhar aqui é o código, não a senha.
+  await page.getByLabel('Nova senha').fill('Senha-Nova#123');
+  await page.getByLabel('Confirme a senha').fill('Senha-Nova#123');
   await page.getByRole('button', { name: 'Salvar senha' }).click();
 
   await expect(page.getByRole('alert')).toHaveText('Este link expirou ou já foi usado. Peça um novo.');
+});
+
+test('a nova senha fraca é recusada antes de ir ao servidor', async ({ page }) => {
+  await page.goto('/pt-br/redefinir-senha?code=qualquer');
+
+  await page.getByLabel('Nova senha').fill('senhafraca');
+  await page.getByLabel('Confirme a senha').fill('senhafraca');
+  await page.getByRole('button', { name: 'Salvar senha' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'A senha precisa ter pelo menos 7 caracteres, uma letra maiúscula, um número e um símbolo (por exemplo, ! # $ @).',
+  );
 });
