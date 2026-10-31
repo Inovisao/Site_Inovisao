@@ -49,7 +49,8 @@ test('the automatic e-mails are signed by whoever actually sends them', () => {
     assert.ok(!JSON.stringify(opcoes).includes('strapi.io'));
   }
 
-  // As marcas do Strapi montam o link; sem elas o e-mail chega sem para onde ir.
-  assert.ok(modelos.email_confirmation?.options?.message?.includes('<%= URL %>?confirmation=<%= CODE %>'));
+  // A confirmação leva o código; a troca de senha, o link. Sem as marcas, o e-mail chega vazio.
+  assert.ok(modelos.email_confirmation?.options?.message?.includes('<%= CODE %>'));
+  assert.ok(!modelos.email_confirmation?.options?.message?.includes('<%= URL %>'));
   assert.ok(modelos.reset_password?.options?.message?.includes('<%= URL %>?code=<%= TOKEN %>'));
 });

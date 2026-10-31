@@ -101,7 +101,7 @@ export async function completeGoogleLogin(search: string = window.location.searc
  * Cria a conta (papel Candidato).
  *
  * Com a confirmação de e-mail ligada no servidor, o Strapi responde 200 sem
- * JWT: a conta existe, mas só vale depois do clique no link enviado. Por isso o
+ * JWT: a conta existe, mas só vale depois do código enviado por e-mail. Por isso o
  * retorno diz qual dos dois aconteceu, em vez de tratar a ausência de sessão
  * como erro — que era o que acontecia antes, fazendo a pessoa achar que o
  * cadastro tinha falhado.
@@ -113,7 +113,39 @@ export type RegisterResult =
   // novo responderia "e-mail já usado" e a pessoa ficaria sem entender nada.
   | { session: null; confirmationRequired: true; emailFailed: true };
 
-/** Reenvia o e-mail de confirmação de uma conta que já existe. */
+/*
+ * Quem tenta entrar com a conta ainda sem confirmar vai para a página de
+ * cadastro com ?confirmar=<e-mail> e cai direto no passo do código.
+ */
+export const CONFIRM_EMAIL_PARAM = 'confirmar';
+
+export const isUnconfirmedError = (error: unknown) =>
+  error instanceof StrapiError && /not confirmed/i.test(error.message);
+
+/*
+ * Confirma o e-mail com o código de 6 dígitos que chegou por e-mail e já abre a
+ * sessão (ver backend/src/extensions/users-permissions). Os erros chegam como
+ * "Invalid code", "Code expired" ou "Too many attempts".
+ */
+export async function confirmEmailCode(email: string, code: string): Promise<Session> {
+  const response = await fetch(`${STRAPI_URL}/api/auth/email-confirmation-code`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email, code }),
+  });
+
+  const body = (await response.json().catch(() => null)) as (Session & { error?: { message?: string } }) | null;
+
+  if (!response.ok || !body?.jwt) {
+    throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
+  }
+
+  const session: Session = { jwt: body.jwt, user: body.user };
+  setSession(session);
+  return session;
+}
+
+/** Reenvia o código de confirmação de uma conta que já existe (gera um código novo). */
 export async function resendConfirmation(email: string): Promise<void> {
   const response = await fetch(`${STRAPI_URL}/api/auth/send-email-confirmation`, {
     method: 'POST',

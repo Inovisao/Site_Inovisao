@@ -200,15 +200,156 @@ html.language-transitioning #inovisao-language-transition {
 }
 
 /*
- * Fundo do painel: a mesma lavagem radial azul das páginas públicas, com a
- * malha de pontos por cima. O conteúdo se apoia direto nela.
+ * Fundo da área de integrantes: um único "papel milimetrado", contínuo do
+ * título ao conteúdo, como o de um caderno de laboratório. Grade fina de 24px
+ * com uma linha mais marcada a cada 120px, mais visível no topo e se apagando
+ * conforme a página desce, para não disputar atenção com o painel.
  */
-.dashboard-canvas {
+.dashboard-backdrop {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100svh;
   background-color: #f7f9fd;
   background-image:
-    radial-gradient(60% 40% at 0% 0%, rgba(47, 107, 230, 0.10), transparent 70%),
-    radial-gradient(50% 50% at 100% 20%, rgba(47, 107, 230, 0.07), transparent 65%),
-    radial-gradient(circle, rgba(32, 40, 99, 0.09) 1.1px, transparent 1.6px);
-  background-size: 100% 100%, 100% 100%, 22px 22px;
-  background-position: 0 0, 0 0, 0 0;
+    radial-gradient(70% 520px at 0% 0%, rgba(47, 107, 230, 0.11), transparent 72%),
+    radial-gradient(50% 420px at 100% 0%, rgba(47, 107, 230, 0.05), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.dashboard-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(32, 40, 99, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(32, 40, 99, 0.055) 1px, transparent 1px),
+    linear-gradient(rgba(32, 40, 99, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(32, 40, 99, 0.03) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: -1px -1px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.55) 380px, transparent 860px);
+  mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.55) 380px, transparent 860px);
+}
+
+/* As seções do painel ficam transparentes: o fundo vem de .dashboard-backdrop. */
+.dashboard-canvas {
+  background: transparent;
+}
+
+/*
+ * Efeito de digitação (ver src/scripts/typingEffect.ts). Enquanto o campo está
+ * em foco, ele desenha só o cursor, a seleção e o texto de exemplo; as letras
+ * vêm da camada .typing-overlay, posicionada exatamente sobre ele.
+ */
+.typing-active {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: var(--typing-caret);
+}
+
+.typing-active::placeholder {
+  color: var(--typing-placeholder) !important;
+  -webkit-text-fill-color: var(--typing-placeholder) !important;
+}
+
+.typing-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.typing-overlay-text {
+  position: absolute;
+}
+
+/* Letra nova: sobe um pouco e aparece, com um leve desfoque que se desfaz. */
+.typing-in {
+  position: relative;
+  animation: typing-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes typing-in {
+  from {
+    opacity: 0;
+    top: 0.5em;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    top: 0;
+    filter: blur(0);
+  }
+}
+
+/* Letra apagada: fica no lugar onde estava, desce e se dissolve. */
+.typing-out {
+  position: absolute;
+  white-space: pre;
+  animation: typing-out 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes typing-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(0.45em) scale(0.85);
+    filter: blur(3px);
+  }
+}
+
+/*
+ * Senha sendo mostrada ou escondida (ver components/form/RevealPasswordInput):
+ * cada casa que troca entre bolinha e letra gira de leve e entra em foco.
+ */
+.password-flip {
+  display: inline-block;
+  animation: password-flip 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes password-flip {
+  from {
+    opacity: 0;
+    transform: translateY(-0.3em) scale(0.6);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/*
+ * Metade azul da página de cadastro: a mesma grade de papel milimetrado da área
+ * de integrantes, em branco bem sutil, com uma lavagem azul no canto de cima.
+ */
+.register-brand {
+  background-image: radial-gradient(80% 60% at 15% 0%, rgba(47, 107, 230, 0.55), transparent 65%);
+}
+
+.register-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(120% 90% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 85%);
+  mask-image: radial-gradient(120% 90% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 85%);
 }

@@ -7,7 +7,7 @@
     "doc": "docs"
   },
   "scripts": {
-    "dev": "concurrently \"npm --prefix frontend run dev\" \"npm --prefix backend run develop\"",
+    "dev": "concurrently --names site,api,navegador --prefix-colors cyan,magenta,gray \"npm --prefix frontend run dev\" \"npm --prefix backend run develop\" \"node scripts/abrir-navegador.mjs\"",
     "dev:front": "npm --prefix frontend run dev",
     "dev:back": "npm --prefix backend run develop",
     "build:front": "npm --prefix frontend run build",

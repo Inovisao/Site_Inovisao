@@ -1,0 +1,561 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ComponentProps } from 'react';
+import type { Locale } from '../../i18n/config';
+import { ROUTES } from '../../i18n/routes';
+import { getTranslations } from '../../i18n/utils';
+import RevealPasswordInput from '../form/RevealPasswordInput';
+import { CONFIRM_EMAIL_PARAM, confirmEmailCode, register, resendConfirmation } from '../../lib/auth';
+import { OPEN_LOGIN_EVENT } from '../../lib/loginEvent';
+import { isStrongPassword, MIN_PASSWORD_LENGTH, passwordChecks } from '../../lib/passwordPolicy';
+import { StrapiError } from '../../lib/strapi';
+
+interface RegisterViewProps {
+  locale: Locale;
+}
+
+// Homônimos: "Ana Souza", "Ana Souza 2"… antes de concluir que o e-mail já tem conta.
+const MAX_USERNAME_ATTEMPTS = 4;
+const CODE_LENGTH = 6;
+// Intervalo mínimo entre dois pedidos de código novo.
+const RESEND_COOLDOWN_SECONDS = 30;
+
+const INPUT =
+  'w-full rounded-xl border border-[#202863]/15 bg-white px-3.5 py-3 text-sm text-[#101d70] transition duration-200 placeholder:text-[#8894b4] hover:border-[#202863]/30 focus:border-[#2f6be6] focus:outline-none focus:ring-2 focus:ring-[#2f6be6]/25';
+
+// Rótulos no mesmo estilo do painel de login, para as duas telas falarem a mesma língua.
+const LABEL = 'text-xs font-bold uppercase tracking-wide text-[#5a6a92]';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
+
+/*
+ * O Strapi exige um nome de usuário único. Em vez de pedir um, ele é montado a
+ * partir do nome e do sobrenome ("Ana Souza") — é o que aparece na lista de
+ * usuários e na saudação do painel. Para entrar, a pessoa usa o e-mail.
+ */
+const toUsername = (firstName: string, lastName: string) => `${firstName} ${lastName}`.replace(/\s+/g, ' ').trim();
+
+const isTakenError = (error: unknown) => error instanceof StrapiError && /already taken/i.test(error.message);
+
+/** Uma regra da senha: bolinha que fica verde, com um check, quando cumprida. */
+function Rule({ label, ok, reduceMotion }: { label: string; ok: boolean; reduceMotion: boolean | null }) {
+  return (
+    <li className={`flex items-center gap-1.5 text-[0.72rem] font-medium leading-5 transition-colors duration-300 ${ok ? 'text-[#1f7a4d]' : 'text-[#8894b4]'}`}>
+      <span
+        className={`grid h-3 w-3 shrink-0 place-items-center rounded-full transition-colors duration-300 ${ok ? 'bg-[#1f7a4d] text-white' : 'border border-[#202863]/25'}`}
+        aria-hidden="true"
+      >
+        <AnimatePresence initial={false}>
+          {ok && (
+            <motion.svg
+              key="check"
+              viewBox="0 0 24 24"
+              className="h-2 w-2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="4"
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
+            </motion.svg>
+          )}
+        </AnimatePresence>
+      </span>
+      {label}
+    </li>
+  );
+}
+
+/**
+ * Cadastro de quem ainda não é integrante, em página própria: à esquerda, o
+ * caminho até virar integrante (quatro passos, com o atual marcado); à direita,
+ * o formulário. A conta nasce com o papel Candidato e cai direto na tela de
+ * cadastro do painel — ou, com a confirmação por e-mail ligada, passa antes pelo
+ * código de 6 dígitos enviado por e-mail.
+ */
+export default function RegisterView({ locale }: RegisterViewProps) {
+  const t = getTranslations(locale).register;
+  const formTitleId = useId();
+  const rulesId = useId();
+  const matchId = useId();
+  const codeId = useId();
+  const codeHintId = useId();
+  const ids = { firstName: useId(), lastName: useId(), email: useId(), password: useId(), confirm: useId() };
+  const firstInputRef = useRef<HTMLInputElement | null>(null);
+  const codeInputRef = useRef<HTMLInputElement | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Senhas controladas para as checagens ao vivo.
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  // Servidor com confirmação ligada: a conta existe, mas só vale depois do código.
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+  // Conta criada, e-mail não enviado: dá para pedir outro código sem cadastrar de novo.
+  const [emailFailed, setEmailFailed] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [codeFocused, setCodeFocused] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
+
+  const checks = passwordChecks(password);
+  const matchOk = confirm.length > 0 && password === confirm;
+  const currentStep = verified ? 2 : awaitingConfirmation ? 1 : 0;
+
+  useEffect(() => {
+    const pending = new URLSearchParams(window.location.search).get(CONFIRM_EMAIL_PARAM);
+    if (pending) {
+      setRegisteredEmail(pending);
+      setAwaitingConfirmation(true);
+      return;
+    }
+    firstInputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (awaitingConfirmation) codeInputRef.current?.focus();
+  }, [awaitingConfirmation]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  const openLogin = () => window.dispatchEvent(new CustomEvent(OPEN_LOGIN_EVENT));
+
+  const handleSubmit: NonNullable<ComponentProps<'form'>['onSubmit']> = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    const form = new FormData(event.currentTarget);
+    const firstName = String(form.get('firstName') ?? '');
+    const lastName = String(form.get('lastName') ?? '');
+    const email = String(form.get('email') ?? '').trim();
+    const baseUsername = toUsername(firstName, lastName);
+
+    if (!isStrongPassword(password)) {
+      setError(t.weakPassword);
+      return;
+    }
+    if (password !== confirm) {
+      setError(t.mismatch);
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      let resultado: Awaited<ReturnType<typeof register>> | null = null;
+      for (let attempt = 1; attempt <= MAX_USERNAME_ATTEMPTS && !resultado; attempt += 1) {
+        const username = attempt === 1 ? baseUsername : `${baseUsername} ${attempt}`;
+        try {
+          resultado = await register(username, email, password);
+        } catch (registerError) {
+          if (!isTakenError(registerError) || attempt === MAX_USERNAME_ATTEMPTS) throw registerError;
+        }
+      }
+      if (!resultado) throw new Error('register failed');
+
+      if (!resultado.session) {
+        const failed = 'emailFailed' in resultado;
+        setRegisteredEmail(email);
+        setEmailFailed(failed);
+        setCooldown(failed ? 0 : RESEND_COOLDOWN_SECONDS);
+        setAwaitingConfirmation(true);
+        setSubmitting(false);
+        return;
+      }
+      window.location.assign(ROUTES.dashboard[locale]);
+    } catch {
+      setError(t.error);
+      setSubmitting(false);
+    }
+  };
+
+  const verify = async (value: string) => {
+    if (verifying || value.length !== CODE_LENGTH) return;
+    setVerifying(true);
+    setCodeError(null);
+    try {
+      await confirmEmailCode(registeredEmail, value);
+      // Passo 2 concluído: o passo 3, "Preencha seu cadastro", é o painel.
+      setVerified(true);
+      window.location.assign(ROUTES.dashboard[locale]);
+    } catch (verifyError) {
+      const message = verifyError instanceof StrapiError ? verifyError.message : '';
+      const expired = /expired/i.test(message);
+      const locked = /too many/i.test(message);
+      setCodeError(expired ? t.codeExpired : locked ? t.codeLocked : t.codeInvalid);
+      setCode('');
+      setVerifying(false);
+      // O campo fica desabilitado durante a conferência; o foco volta depois de reabilitado.
+      window.setTimeout(() => codeInputRef.current?.focus(), 0);
+    }
+  };
+
+  const resend = async () => {
+    if (cooldown > 0) return;
+    setCodeError(null);
+    try {
+      await resendConfirmation(registeredEmail);
+      setResent(true);
+      setEmailFailed(false);
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+      setCode('');
+      codeInputRef.current?.focus();
+    } catch {
+      setResent(false);
+      setEmailFailed(true);
+    }
+  };
+
+  const enter = (step: number) => ({
+    initial: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const, delay: step * 0.05 },
+  });
+
+  return (
+    <main className="grid min-h-[100svh] pt-[72px] lg:grid-cols-2">
+      {/* ============ Metade da marca: o caminho até virar integrante ============ */}
+      <section className="register-brand relative isolate overflow-hidden bg-inovisao-navy px-6 py-10 text-white sm:px-12 sm:py-14 lg:flex lg:items-center lg:px-16 lg:py-16 xl:px-24">
+        <div className="relative mx-auto w-full max-w-[32rem] lg:mx-0 lg:ml-auto">
+          <span aria-hidden="true" className="logo-icon hidden h-11 w-16 text-white/90 sm:block" />
+          <h1 className="text-2xl font-bold leading-tight sm:mt-8 sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]">{t.heading}</h1>
+          <p className="mt-4 max-w-[28rem] text-sm leading-relaxed text-blue-100/85 sm:text-base">{t.paragraph}</p>
+
+          <ol className="mt-8 sm:mt-12">
+            {t.steps.map((step, index) => {
+              const isCurrent = index === currentStep;
+              const isDone = index < currentStep;
+              const isLast = index === t.steps.length - 1;
+              return (
+                <motion.li
+                  key={step.title}
+                  className="relative flex gap-4 pb-4 last:pb-0 sm:pb-7"
+                  aria-current={isCurrent ? 'step' : undefined}
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.15 + index * 0.08 }}
+                >
+                  {/* trilha entre os passos */}
+                  {!isLast && (
+                    <span
+                      className={`absolute bottom-0 left-4 top-10 w-px transition-colors duration-500 ${isDone ? 'bg-white/60' : 'bg-white/20'}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span
+                    className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold transition-all duration-500 ${
+                      isCurrent
+                        ? 'bg-white text-[#202863] ring-4 ring-white/15'
+                        : isDone
+                          ? 'bg-white/90 text-[#202863]'
+                          : 'border border-white/35 text-white/85'
+                    }`}
+                  >
+                    {isDone ? (
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
+                      </svg>
+                    ) : (
+                      index + 1
+                    )}
+                  </span>
+                  <div className="min-w-0 pt-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] font-bold">
+                      {step.title}
+                      {isCurrent && (
+                        <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[0.7rem] font-semibold text-blue-50">{t.currentStep}</span>
+                      )}
+                    </p>
+                    <p className="mt-1 hidden max-w-[24rem] text-sm leading-relaxed text-blue-100/70 sm:block">{step.description}</p>
+                  </div>
+                </motion.li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      {/* ============ Metade do formulário ============ */}
+      <section className="flex items-center bg-white px-6 py-12 sm:px-12 sm:py-16 lg:px-16 xl:px-24" aria-labelledby={formTitleId}>
+        <div className="mx-auto w-full max-w-[30rem] lg:mx-0">
+          {awaitingConfirmation ? (
+            /* ============ Passo 2: o código enviado por e-mail ============ */
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void verify(code);
+              }}
+            >
+              <motion.span {...enter(0)} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eaf1ff] text-[#2f6be6]" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 7.5 12 13l9-5.5" />
+                  <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                </svg>
+              </motion.span>
+              <motion.h2 {...enter(1)} id={formTitleId} className="mt-6 text-2xl font-bold text-[#101d70] sm:text-3xl">
+                {t.confirmationHeading}
+              </motion.h2>
+              <motion.div {...enter(2)}>
+                <p className="mt-3 text-sm leading-relaxed text-[#5a6a92] sm:text-base">
+                  {emailFailed ? t.confirmationFailedParagraph : t.confirmationParagraph}
+                </p>
+                {registeredEmail && <p className="mt-2 break-all text-sm font-semibold text-[#101d70]">{registeredEmail}</p>}
+              </motion.div>
+
+              <motion.div {...enter(3)} className="mt-8 flex flex-col gap-2">
+                <label htmlFor={codeId} className={LABEL}>
+                  {t.codeLabel}
+                </label>
+                {/*
+                 * Um campo só, invisível, por cima de seis casas desenhadas: colar,
+                 * o preenchimento automático do celular e o apagar funcionam como em
+                 * qualquer campo, e as casas só mostram o que foi digitado.
+                 */}
+                <div className="relative">
+                  <div className="grid grid-cols-6 gap-2 sm:gap-3" aria-hidden="true">
+                    {Array.from({ length: CODE_LENGTH }, (_, index) => {
+                      const digit = code[index] ?? '';
+                      const active = codeFocused && !verifying && (index === code.length || (code.length === CODE_LENGTH && index === CODE_LENGTH - 1));
+                      return (
+                        <span
+                          key={index}
+                          className={`relative grid h-14 place-items-center rounded-xl border bg-white text-2xl font-bold tabular-nums text-[#101d70] transition duration-200 sm:h-16 ${
+                            codeError
+                              ? 'border-[#d4574c]/60'
+                              : active
+                                ? 'border-[#2f6be6] ring-2 ring-[#2f6be6]/25'
+                                : digit
+                                  ? 'border-[#202863]/30'
+                                  : 'border-[#202863]/15'
+                          }`}
+                        >
+                          {digit && (
+                            <motion.span
+                              key={digit + index}
+                              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.2, ease: 'easeOut' }}
+                            >
+                              {digit}
+                            </motion.span>
+                          )}
+                          {active && !digit && <span className="h-6 w-px animate-pulse bg-[#2f6be6] motion-reduce:animate-none" />}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <input
+                    ref={codeInputRef}
+                    id={codeId}
+                    name="code"
+                    value={code}
+                    onChange={(event) => {
+                      const digits = event.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+                      setCode(digits);
+                      setCodeError(null);
+                      if (digits.length === CODE_LENGTH) void verify(digits);
+                    }}
+                    onFocus={() => setCodeFocused(true)}
+                    onBlur={() => setCodeFocused(false)}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="\d{6}"
+                    maxLength={CODE_LENGTH}
+                    required
+                    disabled={verifying}
+                    aria-describedby={codeHintId}
+                    aria-invalid={codeError ? true : undefined}
+                    data-typing-effect="off"
+                    className="absolute inset-0 h-full w-full cursor-text rounded-xl bg-transparent text-transparent caret-transparent opacity-0 outline-none"
+                  />
+                </div>
+                <p id={codeHintId} className="text-xs text-[#8894b4]">
+                  {t.codeHint}
+                </p>
+              </motion.div>
+
+              {codeError && (
+                <p className="mt-5 rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]" role="alert">
+                  {codeError}
+                </p>
+              )}
+
+              <motion.div {...enter(4)}>
+                <button
+                  type="submit"
+                  disabled={verifying || code.length !== CODE_LENGTH}
+                  className={`mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#202863] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(32,40,99,0.25)] transition duration-300 hover:-translate-y-px hover:bg-[#2f6be6] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none ${FOCUS_RING}`}
+                >
+                  {verifying && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none" aria-hidden="true" />}
+                  {verifying ? t.verifying : t.verify}
+                </button>
+
+                <p className="mt-6 text-center text-sm text-[#5a6a92]" aria-live="polite">
+                  {resent && cooldown > 0 ? (
+                    <span className="font-semibold text-[#1f7a4d]">{t.resendSent}</span>
+                  ) : (
+                    <>{t.resendPrompt} </>
+                  )}{' '}
+                  <button
+                    type="button"
+                    onClick={resend}
+                    disabled={cooldown > 0}
+                    className={`rounded-sm font-bold text-[#2f6be6] hover:underline disabled:cursor-default disabled:font-semibold disabled:text-[#8894b4] disabled:no-underline ${FOCUS_RING}`}
+                  >
+                    {cooldown > 0 ? t.resendWait.replace('{seconds}', String(cooldown)) : t.resend}
+                  </button>
+                </p>
+                <p className="mt-2 text-center text-sm text-[#5a6a92]">
+                  {t.haveAccount}{' '}
+                  <button type="button" onClick={openLogin} className={`rounded-sm font-bold text-[#2f6be6] hover:underline ${FOCUS_RING}`}>
+                    {t.backToLogin}
+                  </button>
+                </p>
+              </motion.div>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit}>
+              <h2 id={formTitleId} className="text-2xl font-bold text-[#101d70] sm:text-3xl">
+                {t.formHeading}
+              </h2>
+              <p className="mt-2 text-sm text-[#5a6a92] sm:text-base">{t.formParagraph}</p>
+
+              <div className="mt-8 grid gap-5">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={ids.firstName} className={LABEL}>
+                      {t.firstNameLabel}
+                    </label>
+                    <input
+                      ref={firstInputRef}
+                      id={ids.firstName}
+                      name="firstName"
+                      required
+                      autoComplete="given-name"
+                      placeholder={t.firstNamePlaceholder}
+                      className={INPUT}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={ids.lastName} className={LABEL}>
+                      {t.lastNameLabel}
+                    </label>
+                    <input
+                      id={ids.lastName}
+                      name="lastName"
+                      required
+                      autoComplete="family-name"
+                      placeholder={t.lastNamePlaceholder}
+                      className={INPUT}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={ids.email} className={LABEL}>
+                    {t.emailLabel}
+                  </label>
+                  <input
+                    id={ids.email}
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder={t.emailPlaceholder}
+                    className={INPUT}
+                  />
+                </div>
+
+                <div className="grid items-start gap-5 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={ids.password} className={LABEL}>
+                      {t.passwordLabel}
+                    </label>
+                    <RevealPasswordInput
+                      id={ids.password}
+                      name="password"
+                      showLabel={t.showPassword}
+                      hideLabel={t.hidePassword}
+                      required
+                      minLength={MIN_PASSWORD_LENGTH}
+                      autoComplete="new-password"
+                      placeholder={t.passwordPlaceholder}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      aria-describedby={rulesId}
+                      className={INPUT}
+                    />
+                    {/* Regras da senha, uma por linha, conferidas enquanto se digita. */}
+                    <ul id={rulesId} className="mt-1 flex flex-col gap-0.5" aria-live="polite">
+                      <Rule label={t.ruleLength} ok={checks.length} reduceMotion={shouldReduceMotion} />
+                      <Rule label={t.ruleUppercase} ok={checks.uppercase} reduceMotion={shouldReduceMotion} />
+                      <Rule label={t.ruleNumber} ok={checks.number} reduceMotion={shouldReduceMotion} />
+                      <Rule label={t.ruleSymbol} ok={checks.symbol} reduceMotion={shouldReduceMotion} />
+                    </ul>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={ids.confirm} className={LABEL}>
+                      {t.confirmLabel}
+                    </label>
+                    <RevealPasswordInput
+                      id={ids.confirm}
+                      name="confirm"
+                      showLabel={t.showPassword}
+                      hideLabel={t.hidePassword}
+                      required
+                      minLength={MIN_PASSWORD_LENGTH}
+                      autoComplete="new-password"
+                      placeholder={t.confirmPlaceholder}
+                      value={confirm}
+                      onChange={(event) => setConfirm(event.target.value)}
+                      aria-describedby={matchId}
+                      className={INPUT}
+                    />
+                    <ul id={matchId} className="mt-1" aria-live="polite">
+                      <Rule label={t.ruleMatch} ok={matchOk} reduceMotion={shouldReduceMotion} />
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {error && (
+                <p className="mt-6 rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className={`mt-8 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#202863] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(32,40,99,0.25)] transition duration-300 hover:-translate-y-px hover:bg-[#2f6be6] disabled:opacity-60 motion-reduce:transition-none ${FOCUS_RING}`}
+              >
+                {submitting && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none" aria-hidden="true" />}
+                {submitting ? t.submitting : t.submit}
+              </button>
+
+              <p className="mt-6 text-center text-sm text-[#5a6a92]">
+                {t.haveAccount}{' '}
+                <button type="button" onClick={openLogin} className={`rounded-sm font-bold text-[#2f6be6] hover:underline ${FOCUS_RING}`}>
+                  {t.backToLogin}
+                </button>
+              </p>
+            </form>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

@@ -81,8 +81,9 @@ export const advancedSettings = (
  * sending confirmation email". O remetente passa a ser o mesmo SMTP_FROM que
  * envia, e o texto, o da casa.
  *
- * As marcas <%= ... %> são do Strapi e montam o link; mexer nelas quebra o
- * e-mail (ver controllers/auth.js do plugin users-permissions).
+ * As marcas <%= ... %> são preenchidas no envio; mexer nelas quebra o e-mail.
+ * A confirmação leva um código de 6 dígitos (CODE) com prazo (MINUTES), ver
+ * src/extensions/users-permissions; a troca de senha leva o link do Strapi.
  */
 export const emailTemplates = (atual: EmailTemplates, remetente: string): EmailTemplates => {
   const from = { name: MAIL_FROM_NAME, email: remetente };
@@ -97,12 +98,12 @@ export const emailTemplates = (atual: EmailTemplates, remetente: string): EmailT
         ...atual.email_confirmation?.options,
         from,
         response_email: remetente,
-        object: 'Confirme seu e-mail — Inovisão',
+        object: 'Seu código de confirmação — Inovisão',
         message: [
           '<p>Olá!</p>',
-          '<p>Falta um passo para sua conta no portal do Inovisão ficar pronta: confirme este endereço de e-mail.</p>',
-          '<p><%= URL %>?confirmation=<%= CODE %></p>',
-          '<p>Se não foi você quem pediu, pode ignorar esta mensagem.</p>',
+          '<p>Falta um passo para sua conta no portal do Inovisão ficar pronta. Digite este código na página de cadastro:</p>',
+          '<p style="font-size:28px;font-weight:700;letter-spacing:6px;"><%= CODE %></p>',
+          '<p>O código vale por <%= MINUTES %> minutos. Se não foi você quem pediu, pode ignorar esta mensagem.</p>',
         ].join('\n\n'),
       },
     },

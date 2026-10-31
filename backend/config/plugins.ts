@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { isStrongPassword } from '../src/utils/passwordPolicy';
 
 /*
  * Envio de e-mail.
@@ -82,9 +83,25 @@ const upload = ({ env }: Core.Config.Shared.ConfigParams) => {
   };
 };
 
+/*
+ * Senha forte no cadastro e na troca de senha (ver src/utils/passwordPolicy.ts).
+ * Contas criadas pelo próprio servidor, como as de desenvolvimento, não passam
+ * por aqui.
+ */
+const usersPermissions = () => ({
+  'users-permissions': {
+    config: {
+      validationRules: {
+        validatePassword: isStrongPassword,
+      },
+    },
+  },
+});
+
 const config = (params: Core.Config.Shared.ConfigParams): Core.Config.Plugin => ({
   ...email(params),
   ...upload(params),
+  ...usersPermissions(),
 });
 
 export default config;
