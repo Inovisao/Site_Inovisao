@@ -19,6 +19,10 @@ export type MemorialSourceId =
   | 'ucdbFundacaoMs'
   | 'ucdbWvc'
   | 'ucdbPartners'
+  | 'ucdbMaisCitado'
+  | 'sbcNota'
+  | 'papoDeCiencia'
+  | 'videoEmpregos'
   | 'siteAcademico'
   | 'portfolio'
   | 'lattes'
@@ -35,6 +39,11 @@ export const SOURCE_URLS: Record<MemorialSourceId, string> = {
     'https://site.ucdb.br/noticia/grupo-inovisao-inicia-parceria-com-fundacao-ms-para-uso-de-inteligencia-artificial-na-agricultura',
   ucdbWvc: 'https://site.ucdb.br/Noticia/grupo-inovisao-ganha-dois-premios-em-evento-nacional',
   ucdbPartners: 'https://site.ucdb.br/Noticia/docente-da-ucdb-e-o-novo-presidente-no-brasil-da-nebraska-partners-of-the-americas',
+  ucdbMaisCitado:
+    'https://site.ucdb.br/noticia/artigo-do-grupo-inovisao-da-ucdb-e-o-mais-citado-no-mundo-na-area-da-inteligencia-artificial-aplicada-a-deteccao-de-plantas-daninhas',
+  sbcNota: 'https://www.sbc.org.br/nota-de-pesar-professor-hemerson-pistori/',
+  papoDeCiencia: 'https://www.youtube.com/watch?v=6RrNnqMJPro',
+  videoEmpregos: 'https://www.youtube.com/watch?v=Jz4INtUTAw8',
   siteAcademico: 'https://pistori.weebly.com/',
   portfolio: 'https://pistori.weebly.com/projects.html',
   lattes: 'http://lattes.cnpq.br/8684549377565696',
@@ -67,7 +76,13 @@ export interface MemorialTranslations {
   hero: {
     label: string;
     name: string;
-    years: string;
+    // Separado em duas partes para a cruz poder ser um elemento próprio: no
+    // texto corrido ela renderiza como marca de nota de rodapé, pequena e
+    // flutuando acima da linha de base (ver a classe "cruz" nos componentes).
+    years: { nascimento: string; falecimento: string };
+    // A cruz (†) é lida como "dagger", ou simplesmente ignorada, por leitor de
+    // tela. "years" fica só no visual e esta frase é o que se ouve.
+    yearsAccessible: string;
     roles: string[];
     rolesLabel: string;
     intro: string;
@@ -96,7 +111,17 @@ export interface MemorialTranslations {
   recognition: {
     heading: string;
     intro: string;
-    items: Array<SourcedEntry & { period: string; kind: string; title: string; description: string }>;
+    items: Array<
+      SourcedEntry & {
+        period: string;
+        kind: string;
+        title: string;
+        description: string;
+        // Fotografia da cerimônia, quando existe. "id" aponta para
+        // components/memorial/photos.ts.
+        photo?: { id: string; alt: string };
+      }
+    >;
     communityHeading: string;
     community: Array<SourcedEntry & { period: string; description: string }>;
   };
@@ -104,13 +129,59 @@ export interface MemorialTranslations {
   lattesHighlight: MemorialHighlight;
   // Destaque para o canal no YouTube, com as aulas e os ensinamentos dele.
   youtubeHighlight: MemorialHighlight;
+  // Cortes do canal, com prévia que começa ao rolar. Os títulos são indexados
+  // pelo "id" de cada corte declarado em components/memorial/clips.ts.
+  clips: {
+    eyebrow: string;
+    heading: string;
+    intro: string;
+    titulos: Record<string, string>;
+    // Só no inglês: avisa que os vídeos são falados em português.
+    avisoIdioma?: string;
+    ativarSom: string;
+    desativarSom: string;
+    pausarPrevias: string;
+    retomarPrevias: string;
+    novaAba: string;
+    participacaoEm: string;
+    emFoco: string;
+  };
+  // "Antes da revolução": o que ele já fazia enquanto o assunto ainda não era
+  // de todo mundo. Cada marco carrega a própria fonte.
+  beforeBoom: {
+    eyebrow: string;
+    heading: string;
+    paragraphs: string[];
+    milestones: Array<SourcedEntry & { year: string; title: string; description: string }>;
+    quote: SourcedEntry & { text: string; attribution: string };
+  };
   mentorship: {
     heading: string;
     paragraphs: string[];
     themesLabel: string;
     themes: string[];
+    // Duas fotografias do dia a dia: o congresso e a visita de estudantes.
+    photos: Array<{ id: string; alt: string; caption: string }>;
   } & SourcedEntry;
-  legacy: { heading: string; paragraphs: string[]; tribute: string };
+  legacy: {
+    heading: string;
+    paragraphs: string[];
+    tribute: string;
+    // Corte em destaque: o trecho em que ele fala sobre aprender por paixão.
+    // Limites em components/memorial/clips.ts (CLIPE_LEGADO).
+    clip: {
+      eyebrow: string;
+      titulo: string;
+      descricao: string;
+      ativarSom: string;
+      desativarSom: string;
+      pausar: string;
+      retomar: string;
+      novaAba: string;
+      participacaoEm: string;
+      emFoco: string;
+    };
+  };
   sources: {
     heading: string;
     intro: string;
@@ -133,6 +204,10 @@ const SOURCE_GROUP_IDS = {
     'ucdbAlevinos',
     'ucdbFundacaoMs',
     'ucdbPartners',
+    'ucdbMaisCitado',
+    'sbcNota',
+    'papoDeCiencia',
+    'videoEmpregos',
   ] as MemorialSourceId[],
   academic: ['siteAcademico', 'portfolio', 'lattes', 'orcid', 'escavador'] as MemorialSourceId[],
 };
@@ -152,7 +227,14 @@ const ptBR: MemorialTranslations = {
   hero: {
     label: 'In Memoriam',
     name: 'Prof. Dr. Hemerson Pistori',
-    years: '1970 – † 2025',
+    // ATENÇÃO: o ano de nascimento não vem de fonte. A data da morte
+    // (17/03/2025) e a idade (54 anos) estão confirmadas em UCDB, SBC e
+    // imprensa, mas nenhuma delas publica o nascimento — 1970 é dedução da
+    // idade, e 1971 caberia igualmente se o aniversário fosse antes de 17/03.
+    // Por isso o JSON-LD em getMemorialStructuredData declara "deathDate" e
+    // omite "birthDate": só se afirma à máquina o que tem fonte.
+    years: { nascimento: '1970', falecimento: '2025' },
+    yearsAccessible: 'Nasceu em 1970 e faleceu em 17 de março de 2025.',
     roles: ['Cientista da Computação', 'Fundador do Inovisão', 'Professor', 'Pesquisador'],
     rolesLabel: 'Atuação',
     intro:
@@ -293,6 +375,10 @@ const ptBR: MemorialTranslations = {
         description:
           'Concedida em reconhecimento à sua contribuição para a educação superior, em especial para a UCDB, em cerimônia na Assembleia Legislativa de Mato Grosso do Sul.',
         sources: ['ucdbMedalha'],
+        photo: {
+          id: 'medalhaDarcyRibeiro',
+          alt: 'Hemerson Pistori, com a medalha ao pescoço e o certificado nas mãos, ao lado de outras duas pessoas na cerimônia.',
+        },
       },
       {
         period: '2023',
@@ -301,6 +387,10 @@ const ptBR: MemorialTranslations = {
         description:
           '2º lugar em Ciências Exatas, na categoria Pesquisador Destaque, conforme a lista oficial de premiados divulgada pela Fundect em dezembro de 2023.',
         sources: ['fundect'],
+        photo: {
+          id: 'premioFundect',
+          alt: 'Hemerson Pistori sorrindo, de camiseta do Inovisão, erguendo o troféu do prêmio sobre a cabeça.',
+        },
       },
       {
         period: '2023',
@@ -353,12 +443,84 @@ const ptBR: MemorialTranslations = {
       'Além da sala de aula, Hemerson Pistori compartilhou seu conhecimento em seu canal no YouTube, com aulas, dicas e ensinamentos. Um acervo que continua aberto a estudantes, pesquisadores e a todos que desejam seguir aprendendo com ele.',
     ctaLabel: 'Assistir no YouTube',
   },
+  clips: {
+    eyebrow: 'Nas palavras dele',
+    heading: 'Cortes e participações',
+    intro:
+      'Trechos em que ele explica, do próprio jeito, as ideias a que dedicou a carreira — do canal dele e de podcasts em que foi convidado. A prévia começa sem som assim que o corte entra na tela; toque no alto-falante para ouvi-lo.',
+    titulos: {
+      papoDeCiencia: 'Inteligência Artificial: O Futuro é Agora — Papo de Ciência #12',
+      empregos: 'Inteligência Artificial e o Futuro dos Empregos (2017)',
+      despertar: 'O despertar das máquinas que enxergam, falam e aprendem',
+      daninhas: 'A primeira IA do mundo para identificar plantas daninhas da soja em imagens de drone',
+      aprendizagem: 'Aprendizagem de máquina e aprendizagem profunda',
+      estagioIa: 'Qual o estágio atual da inteligência artificial',
+      artigos: 'Os 12 artigos mais importantes na história da inteligência artificial',
+      rag: 'RAG — Geração Aumentada por Recuperação',
+      prompt: 'Engenharia de prompt',
+    },
+    ativarSom: 'Ativar o som deste corte',
+    desativarSom: 'Desativar o som deste corte',
+    pausarPrevias: 'Pausar as prévias',
+    retomarPrevias: 'Retomar as prévias',
+    novaAba: 'abre no YouTube, em nova aba',
+    participacaoEm: 'Participação no canal',
+    emFoco: 'Tocando a prévia deste corte, sem som.',
+  },
+  beforeBoom: {
+    eyebrow: 'Antes da revolução',
+    heading: 'Ele já acreditava quando quase ninguém olhava',
+    paragraphs: [
+      'Quando a inteligência artificial virou assunto de todo mundo, no fim de 2022, Hemerson Pistori já trabalhava com ela havia quase duas décadas. O Inovisão nasceu em 2004, dezoito anos antes.',
+      'O que hoje se chama de revolução, ele vinha tratando como trabalho de pesquisa: formar gente, publicar, e testar em lavoura, em tanque de piscicultura e em imagem de drone. Uma aposta de longo prazo, feita no Centro-Oeste, longe dos grandes centros de pesquisa.',
+    ],
+    milestones: [
+      {
+        year: '2004',
+        title: 'Funda o Inovisão',
+        description:
+          'Cria na UCDB o primeiro grupo de pesquisa em visão computacional de Mato Grosso do Sul, quando a área ainda era assunto de poucos no país.',
+        sources: ['ufmsAula'],
+      },
+      {
+        year: 'Abril de 2017',
+        title: 'Já falava do efeito da IA sobre o trabalho',
+        description:
+          'Publica uma aula de 43 minutos sobre inteligência artificial e o futuro dos empregos — cinco anos e meio antes de o ChatGPT tornar a discussão inescapável.',
+        sources: ['videoEmpregos'],
+      },
+      {
+        year: '2017',
+        title: 'A pesquisa que virou referência mundial',
+        description:
+          'Sob sua orientação, o grupo mostra experimentalmente que redes convolucionais identificam plantas daninhas na soja a partir de imagens de drone. O artigo se tornaria o mais citado do mundo no tema: 136 citações em 37 países até 2021, segundo o Scopus.',
+        sources: ['ucdbMaisCitado'],
+      },
+    ],
+    quote: {
+      text: 'Fomos pioneiros na aplicação de inteligência artificial e drones para detecção de plantas daninhas.',
+      attribution: 'Hemerson Pistori, em 2021',
+      sources: ['ucdbMaisCitado'],
+    },
+  },
   mentorship: {
     heading: 'Colaborações e formação de pesquisadores',
     paragraphs: [
       'A contribuição de Hemerson Pistori foi além das próprias pesquisas. Ao longo de mais de três décadas na UCDB, orientou estudantes de graduação e pós-graduação e ajudou a formar novas gerações de pesquisadores.',
       'Em nota oficial, a UCDB destacou sua dedicação à docência e sua contribuição para a formação de milhares de alunos. A UFMS, por sua vez, registrou que o Inovisão já havia formado pesquisadores em nível de iniciação científica, mestrado e doutorado.',
       'Seus projetos aproximaram a computação de áreas como agricultura, pecuária, piscicultura, saúde e meio ambiente, em cooperação com instituições parceiras no Brasil e no exterior.',
+    ],
+    photos: [
+      {
+        id: 'congresso2024',
+        alt: 'Hemerson Pistori e um estudante diante do painel do SBGames, SVR, SIBGRAPI e ICEC de 2024.',
+        caption: 'Com um orientando no SBGames, SVR, SIBGRAPI e ICEC de 2024, realizados juntos na UEA, em Manaus.',
+      },
+      {
+        id: 'visitaEstudantes',
+        alt: 'Hemerson Pistori ao lado de um grupo de estudantes, diante do painel com a sigla UCDB.',
+        caption: 'Recebendo estudantes do ensino médio em visita ao laboratório, na UCDB.',
+      },
     ],
     themesLabel: 'Frentes de contribuição',
     themes: [
@@ -379,6 +541,19 @@ const ptBR: MemorialTranslations = {
       'O Inovisão segue sua trajetória de pesquisa e desenvolvimento, preservando a história de seu fundador e valorizando os princípios de conhecimento, colaboração e inovação que marcaram sua atuação.',
     ],
     tribute: 'Com respeito e gratidão, nossa homenagem ao professor que deu início a esta história.',
+    clip: {
+      eyebrow: 'Nas palavras dele',
+      titulo: 'Sobre aprender, e sobre o que continua sendo nosso',
+      descricao:
+        'Perguntado se a inteligência artificial deixaria as pessoas preguiçosas, ele respondeu falando de escola: que o papel da educação é despertar paixão por aprender, não treinar alguém para um emprego — e que criar segue sendo a parte humana. Trecho de uma hora de conversa, em dezembro de 2023.',
+      ativarSom: 'Ativar o som do trecho',
+      desativarSom: 'Desativar o som do trecho',
+      pausar: 'Pausar a prévia',
+      retomar: 'Retomar a prévia',
+      novaAba: 'abre no YouTube, em nova aba',
+      participacaoEm: 'Participação no canal',
+      emFoco: 'Tocando a prévia deste trecho, sem som.',
+    },
   },
   sources: {
     heading: 'Fontes e referências',
@@ -439,6 +614,30 @@ const ptBR: MemorialTranslations = {
         short: 'UCDB',
         note: 'Cooperação internacional.',
       },
+      ucdbMaisCitado: {
+        title: 'Artigo do grupo Inovisão da UCDB é o mais citado no mundo na área da inteligência artificial aplicada à detecção de plantas daninhas',
+        publisher: 'UCDB, 2021',
+        short: 'UCDB (2021)',
+        note: 'Estudo de 2017; 136 citações em 37 países, segundo o Scopus à época.',
+      },
+      sbcNota: {
+        title: 'Nota de pesar: Professor Hemerson Pistori',
+        publisher: 'Sociedade Brasileira de Computação, 2025',
+        short: 'SBC (2025)',
+        note: 'Inovisão como pioneiro em visão computacional e IA no Centro-Oeste.',
+      },
+      papoDeCiencia: {
+        title: 'Inteligência Artificial: O Futuro é Agora — Papo de Ciência #12',
+        publisher: 'Mídia Ciência, 2023',
+        short: 'Papo de Ciência (2023)',
+        note: 'Episódio de 21 de dezembro de 2023, com cerca de 59 minutos.',
+      },
+      videoEmpregos: {
+        title: 'Inteligência Artificial e o Futuro dos Empregos',
+        publisher: 'Canal de Hemerson Pistori, 2017',
+        short: 'YouTube (2017)',
+        note: 'Publicado em 27 de abril de 2017, com cerca de 43 minutos.',
+      },
       siteAcademico: {
         title: 'Site acadêmico do Prof. Hemerson Pistori',
         publisher: 'pistori.weebly.com',
@@ -489,7 +688,14 @@ const en: MemorialTranslations = {
   hero: {
     label: 'In Memoriam',
     name: 'Prof. Dr. Hemerson Pistori',
-    years: '1970 – † 2025',
+    // ATENÇÃO: o ano de nascimento não vem de fonte. A data da morte
+    // (17/03/2025) e a idade (54 anos) estão confirmadas em UCDB, SBC e
+    // imprensa, mas nenhuma delas publica o nascimento — 1970 é dedução da
+    // idade, e 1971 caberia igualmente se o aniversário fosse antes de 17/03.
+    // Por isso o JSON-LD em getMemorialStructuredData declara "deathDate" e
+    // omite "birthDate": só se afirma à máquina o que tem fonte.
+    years: { nascimento: '1970', falecimento: '2025' },
+    yearsAccessible: 'Born in 1970, died on March 17, 2025.',
     roles: ['Computer Scientist', 'Founder of Inovisão', 'Professor', 'Researcher'],
     rolesLabel: 'Roles',
     intro:
@@ -630,6 +836,10 @@ const en: MemorialTranslations = {
         description:
           'Awarded in recognition of his contribution to higher education, especially at UCDB, in a ceremony at the Legislative Assembly of Mato Grosso do Sul.',
         sources: ['ucdbMedalha'],
+        photo: {
+          id: 'medalhaDarcyRibeiro',
+          alt: 'Hemerson Pistori, wearing the medal and holding the certificate, alongside two other people at the ceremony.',
+        },
       },
       {
         period: '2023',
@@ -638,6 +848,10 @@ const en: MemorialTranslations = {
         description:
           '2nd place in Exact Sciences, in the Outstanding Researcher category, according to the official list of awardees published by Fundect in December 2023.',
         sources: ['fundect'],
+        photo: {
+          id: 'premioFundect',
+          alt: 'Hemerson Pistori smiling, in an Inovisão T-shirt, raising the award trophy above his head.',
+        },
       },
       {
         period: '2023',
@@ -690,12 +904,85 @@ const en: MemorialTranslations = {
       'Beyond the classroom, Hemerson Pistori shared his knowledge on his YouTube channel, with lessons, tips, and teachings. The collection remains open to students, researchers, and anyone who wants to keep learning from him.',
     ctaLabel: 'Watch on YouTube',
   },
+  clips: {
+    eyebrow: 'In his own words',
+    heading: 'Clips and Appearances',
+    intro:
+      'Excerpts where he explains, in his own way, the ideas he devoted his career to \u2014 from his own channel and from podcasts he was invited to. The preview starts muted as soon as a clip reaches the screen; tap the speaker to hear him.',
+    titulos: {
+      papoDeCiencia: 'Artificial Intelligence: The Future Is Now — Papo de Ciência #12',
+      empregos: 'Artificial Intelligence and the Future of Jobs (2017)',
+      despertar: 'The awakening of machines that see, speak, and learn',
+      daninhas: "The world's first AI to identify soybean weeds in drone imagery",
+      aprendizagem: 'Machine learning and deep learning',
+      estagioIa: 'Where artificial intelligence stands today',
+      artigos: 'The 12 most important papers in the history of artificial intelligence',
+      rag: 'RAG — Retrieval-Augmented Generation',
+      prompt: 'Prompt engineering',
+    },
+    avisoIdioma: 'The videos are spoken in Portuguese. YouTube offers automatic captions and translation.',
+    ativarSom: 'Turn on sound for this clip',
+    desativarSom: 'Turn off sound for this clip',
+    pausarPrevias: 'Pause previews',
+    retomarPrevias: 'Resume previews',
+    novaAba: 'opens on YouTube, in a new tab',
+    participacaoEm: 'Guest appearance on',
+    emFoco: 'Playing this clip preview, muted.',
+  },
+  beforeBoom: {
+    eyebrow: 'Before the boom',
+    heading: 'He believed in it when almost no one was looking',
+    paragraphs: [
+      'By the time artificial intelligence became everyone\u2019s subject, in late 2022, Hemerson Pistori had been working with it for nearly two decades. Inovis\u00e3o was founded in 2004, eighteen years earlier.',
+      'What is now called a revolution, he had been treating as research: training people, publishing, and testing in crop fields, in fish tanks, and in drone imagery. A long-term bet, made in Brazil\u2019s Center-West, far from the major research hubs.',
+    ],
+    milestones: [
+      {
+        year: '2004',
+        title: 'Founds Inovis\u00e3o',
+        description:
+          'Creates at UCDB the first computer vision research group in Mato Grosso do Sul, when the field was still the concern of very few in the country.',
+        sources: ['ufmsAula'],
+      },
+      {
+        year: 'April 2017',
+        title: 'Already discussing AI\u2019s effect on work',
+        description:
+          'Publishes a 43-minute lecture on artificial intelligence and the future of jobs \u2014 five and a half years before ChatGPT made the discussion unavoidable.',
+        sources: ['videoEmpregos'],
+      },
+      {
+        year: '2017',
+        title: 'The research that became a world reference',
+        description:
+          'Under his supervision, the group experimentally shows that convolutional networks can identify weeds in soybean crops from drone imagery. The paper would become the most cited in the world on the subject: 136 citations across 37 countries by 2021, per Scopus.',
+        sources: ['ucdbMaisCitado'],
+      },
+    ],
+    quote: {
+      text: 'We were pioneers in applying artificial intelligence and drones to weed detection.',
+      attribution: 'Hemerson Pistori, in 2021',
+      sources: ['ucdbMaisCitado'],
+    },
+  },
   mentorship: {
     heading: 'Collaboration and Training Researchers',
     paragraphs: [
       'Hemerson Pistori’s contribution went beyond his own research. Over more than three decades at UCDB, he supervised undergraduate and graduate students and helped train new generations of researchers.',
       'In its official statement, UCDB highlighted his dedication to teaching and his part in educating thousands of students. UFMS, in turn, noted that Inovisão had already trained researchers at the undergraduate research, master’s, and doctoral levels.',
       'His projects brought computing together with fields such as agriculture, livestock farming, aquaculture, health, and the environment, in cooperation with partner institutions in Brazil and abroad.',
+    ],
+    photos: [
+      {
+        id: 'congresso2024',
+        alt: 'Hemerson Pistori and a student in front of the banner for SBGames, SVR, SIBGRAPI and ICEC 2024.',
+        caption: 'With a graduate student at SBGames, SVR, SIBGRAPI and ICEC 2024, held jointly at UEA in Manaus.',
+      },
+      {
+        id: 'visitaEstudantes',
+        alt: 'Hemerson Pistori beside a group of students, in front of a wall bearing the UCDB logo.',
+        caption: 'Hosting high-school students visiting the laboratory at UCDB.',
+      },
     ],
     themesLabel: 'Areas of contribution',
     themes: [
@@ -716,6 +1003,19 @@ const en: MemorialTranslations = {
       'Inovisão continues its path of research and development, preserving the story of its founder and upholding the values of knowledge, collaboration, and innovation that defined his work.',
     ],
     tribute: 'With respect and gratitude, we honor the professor who started this journey.',
+    clip: {
+      eyebrow: 'In his own words',
+      titulo: 'On learning, and on what stays ours',
+      descricao:
+        'Asked whether artificial intelligence would make people lazy, he answered by talking about school: that education\u2019s job is to awaken a passion for learning, not to train someone for a job \u2014 and that creating remains the human part. An excerpt from an hour-long conversation, in December 2023.',
+      ativarSom: 'Turn on sound for this excerpt',
+      desativarSom: 'Turn off sound for this excerpt',
+      pausar: 'Pause the preview',
+      retomar: 'Resume the preview',
+      novaAba: 'opens on YouTube, in a new tab',
+      participacaoEm: 'Guest appearance on',
+      emFoco: 'Playing this excerpt preview, muted.',
+    },
   },
   sources: {
     heading: 'Sources and References',
@@ -775,6 +1075,30 @@ const en: MemorialTranslations = {
         publisher: 'UCDB, 2023',
         short: 'UCDB',
         note: 'International cooperation.',
+      },
+      ucdbMaisCitado: {
+        title: "UCDB's Inovisão group has the world's most cited paper on artificial intelligence applied to weed detection",
+        publisher: 'UCDB, 2021',
+        short: 'UCDB (2021)',
+        note: '2017 study; 136 citations across 37 countries, per Scopus at the time.',
+      },
+      sbcNota: {
+        title: 'Condolence note: Professor Hemerson Pistori',
+        publisher: 'Brazilian Computer Society, 2025',
+        short: 'SBC (2025)',
+        note: 'Inovisão as a pioneer in computer vision and AI in the Center-West.',
+      },
+      papoDeCiencia: {
+        title: 'Artificial Intelligence: The Future Is Now — Papo de Ciência #12',
+        publisher: 'Mídia Ciência, 2023',
+        short: 'Papo de Ciência (2023)',
+        note: 'Episode from December 21, 2023, running about 59 minutes.',
+      },
+      videoEmpregos: {
+        title: 'Artificial Intelligence and the Future of Jobs',
+        publisher: "Hemerson Pistori's channel, 2017",
+        short: 'YouTube (2017)',
+        note: 'Published on April 27, 2017, running about 43 minutes.',
       },
       siteAcademico: {
         title: 'Prof. Hemerson Pistori’s academic website',
