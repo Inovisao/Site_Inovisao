@@ -14,9 +14,11 @@ interface Props {
   // Imagem para compartilhamento em redes sociais. Só as páginas que a informam
   // ganham as metatags Open Graph; as demais ficam como estão.
   image?: string;
+  // Páginas de tela cheia, sem a barra de navegação (ex.: o cadastro, que tem o próprio "Voltar ao início").
+  hideNavigation?: boolean;
 }
 
-const { title, description, pageKey, hasHero = false, image } = Astro.props;
+const { title, description, pageKey, hasHero = false, image, hideNavigation = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 // A URL é a fonte de verdade do idioma: rotas sob "/pt-br" usam português, as demais usam inglês.
 const locale = getLocaleFromPath(currentPath);
@@ -239,14 +241,18 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <div id="inovisao-language-transition" data-astro-transition-persist="language-transition-overlay" aria-hidden="true">
       <div data-language-transition-grid></div>
     </div>
-    <Navigation
-      client:load
-      transition:persist="navigation"
-      currentPath={currentPath}
-      hasHero={hasHero}
-      locale={locale}
-      portal={pageKey === 'dashboard'}
-    />
+    {
+      !hideNavigation && (
+        <Navigation
+          client:load
+          transition:persist="navigation"
+          currentPath={currentPath}
+          hasHero={hasHero}
+          locale={locale}
+          portal={pageKey === 'dashboard'}
+        />
+      )
+    }
     <slot />
   </body>
 </html>

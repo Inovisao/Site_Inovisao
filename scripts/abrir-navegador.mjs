@@ -20,12 +20,13 @@ const INTERVAL_MS = 1000;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const isUp = async (url) => {
+// Status HTTP da resposta, ou null enquanto o servidor ainda não sobe.
+const statusOf = async (url) => {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
-    return response.status < 500;
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    return response.status;
   } catch {
-    return false;
+    return null;
   }
 };
 
@@ -48,9 +49,18 @@ const main = async () => {
 
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const [siteUp, apiUp] = await Promise.all([isUp(SITE_URL), isUp(API_HEALTH_URL)]);
-    if (siteUp && apiUp) {
-      console.log(`[navegador] Site e API prontos — abrindo ${SITE_URL}`);
+    const [site, api] = await Promise.all([statusOf(SITE_URL), statusOf(API_HEALTH_URL)]);
+    if (site !== null && api !== null && api < 500) {
+      /*
+       * Site no ar mas respondendo erro (500): abre mesmo assim. A página de
+       * erro do Astro mostra o arquivo e a linha do problema — esperar em
+       * silêncio só deixava a pessoa sem saber por que nada abria.
+       */
+      if (site >= 500) {
+        console.log(`[navegador] O site subiu com erro (${site}). Abrindo ${SITE_URL} para mostrar o arquivo e a linha do problema.`);
+      } else {
+        console.log(`[navegador] Site e API prontos — abrindo ${SITE_URL}`);
+      }
       openInBrowser(SITE_URL);
       return;
     }
