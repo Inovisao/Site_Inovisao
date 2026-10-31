@@ -457,33 +457,67 @@ export interface Translations {
     submit: string;
     submitting: string;
     mismatch: string;
+    weak: string;
     success: string;
     error: string;
     missingCode: string;
     backToSite: string;
   };
   // Criação de conta (quem ainda não é integrante pede o cadastro por aqui).
+  // Página de cadastro (/register, /pt-br/cadastro).
   register: {
+    meta: { title: string; description: string };
     heading: string;
     paragraph: string;
     steps: Array<{ title: string; description: string }>;
-    usernameLabel: string;
+    // Rótulo acessível do passo em que a pessoa está (o primeiro).
+    currentStep: string;
+    formHeading: string;
+    formParagraph: string;
+    // Nome e sobrenome formam o nome de usuário da conta (ver RegisterForm).
+    firstNameLabel: string;
+    firstNamePlaceholder: string;
+    lastNameLabel: string;
+    lastNamePlaceholder: string;
     emailLabel: string;
+    emailPlaceholder: string;
     passwordLabel: string;
+    passwordPlaceholder: string;
     confirmLabel: string;
+    confirmPlaceholder: string;
+    // Rótulo acessível do olho dentro de cada campo de senha.
+    showPassword: string;
+    hidePassword: string;
+    // Regras da senha, uma por linha abaixo do campo (ver lib/passwordPolicy.ts).
+    ruleLength: string;
+    ruleUppercase: string;
+    ruleNumber: string;
+    ruleSymbol: string;
+    // Abaixo do campo de confirmação.
+    ruleMatch: string;
+    weakPassword: string;
     submit: string;
     submitting: string;
     mismatch: string;
     error: string;
     haveAccount: string;
     backToLogin: string;
-    close: string;
-    // Servidor com confirmação de e-mail ligada: a conta nasce esperando o clique.
+    // Servidor com confirmação de e-mail ligada: a conta espera o código de 6 dígitos.
     confirmationHeading: string;
     confirmationParagraph: string;
     confirmationFailedParagraph: string;
+    codeLabel: string;
+    codeHint: string;
+    verify: string;
+    verifying: string;
+    codeInvalid: string;
+    codeExpired: string;
+    codeLocked: string;
+    resendPrompt: string;
     resend: string;
     resendSent: string;
+    // "{seconds}" vira a contagem até poder pedir outro código.
+    resendWait: string;
   };
   dashboard: DashboardTranslations;
 }
@@ -700,8 +734,8 @@ export const translations: Record<Locale, Translations> = {
       },
       form: {
         heading: 'Members portal',
-        usernameLabel: 'Username',
-        usernamePlaceholder: 'Enter your username',
+        usernameLabel: 'E-mail or username',
+        usernamePlaceholder: 'Enter your e-mail or username',
         passwordLabel: 'Password',
         passwordPlaceholder: 'Enter your password',
         forgotPassword: 'Forgot password?',
@@ -741,35 +775,66 @@ export const translations: Record<Locale, Translations> = {
       submit: 'Save password',
       submitting: 'Saving…',
       mismatch: 'The two passwords are different.',
+      weak: 'The password needs at least 7 characters, one uppercase letter, one number and one symbol (e.g. ! # $ @).',
       success: 'Password changed. Taking you to the portal…',
       error: 'This link has expired or was already used. Ask for a new one.',
       missingCode: 'Open this page from the link we e-mailed you.',
       backToSite: 'Back to the site',
     },
     register: {
+      meta: {
+        title: 'Inovisão — Create account',
+        description: 'Create your account on the Inovisão members portal.',
+      },
       heading: 'Join the Inovisão portal',
       paragraph: 'Create your account, fill in your profile and the laboratory reviews it before publishing.',
       steps: [
-        { title: 'Create your account', description: 'Username, e-mail and password.' },
+        { title: 'Create your account', description: 'First name, last name, e-mail and password.' },
+        { title: 'Confirm your e-mail', description: 'Enter the 6-digit code sent to your e-mail.' },
         { title: 'Fill in your profile', description: 'Photo, role, research area, bio and links — what appears on the People page.' },
         { title: 'Wait for the review', description: 'A coordinator or the Host approves it. Then the whole portal opens up.' },
       ],
-      usernameLabel: 'Username',
+      currentStep: 'You are here',
+      formHeading: 'Create account',
+      formParagraph: 'Your sign-in details for the Inovisão portal.',
+      firstNameLabel: 'First name',
+      firstNamePlaceholder: 'Your first name',
+      lastNameLabel: 'Last name',
+      lastNamePlaceholder: 'Your last name',
       emailLabel: 'E-mail',
+      emailPlaceholder: 'you@email.com',
       passwordLabel: 'Password',
+      passwordPlaceholder: 'Create a password',
       confirmLabel: 'Confirm password',
+      confirmPlaceholder: 'Repeat the password',
+      showPassword: 'Show password',
+      hidePassword: 'Hide password',
+      ruleLength: 'At least 7 characters',
+      ruleUppercase: 'At least one uppercase letter',
+      ruleNumber: 'At least one number',
+      ruleSymbol: 'At least one symbol (! # $ @…)',
+      ruleMatch: 'Passwords match',
+      weakPassword: 'The password does not meet all the rules listed yet.',
       submit: 'Create account',
       submitting: 'Creating…',
       mismatch: 'The passwords do not match.',
-      error: 'Could not create the account. The username or e-mail may already be in use.',
-      confirmationHeading: 'Check your e-mail',
-      confirmationParagraph: 'We sent a confirmation link to the address you used. Open it and your account is ready.',
-      confirmationFailedParagraph: 'Your account was created, but the e-mail did not go out. Try sending it again in a moment — no need to register twice.',
-      resend: 'Send it again',
-      resendSent: 'On its way.',
+      error: 'Could not create the account. This e-mail may already be registered.',
+      confirmationHeading: 'Confirm your e-mail',
+      confirmationParagraph: 'We sent a 6-digit code to the address below. Enter it to continue.',
+      confirmationFailedParagraph: 'Your account was created, but we could not send the code. Ask for a new one in a moment — no need to register twice.',
+      codeLabel: 'Confirmation code',
+      codeHint: 'The code is valid for 15 minutes. Check your spam folder too.',
+      verify: 'Confirm e-mail',
+      verifying: 'Confirming…',
+      codeInvalid: 'Incorrect code. Check it and try again.',
+      codeExpired: 'This code has expired. Ask for a new one below.',
+      codeLocked: 'Too many incorrect attempts. Ask for a new code below.',
+      resendPrompt: 'Did not get the code?',
+      resend: 'Send a new code',
+      resendSent: 'New code sent.',
+      resendWait: 'Send again in {seconds} s',
       haveAccount: 'Already have an account?',
       backToLogin: 'Sign in',
-      close: 'Close',
     },
     dashboard: {
       meta: {
@@ -1325,8 +1390,8 @@ export const translations: Record<Locale, Translations> = {
       },
       form: {
         heading: 'Portal de integrantes',
-        usernameLabel: 'Usuário',
-        usernamePlaceholder: 'Digite seu usuário',
+        usernameLabel: 'E-mail ou usuário',
+        usernamePlaceholder: 'Digite seu e-mail ou usuário',
         passwordLabel: 'Senha',
         passwordPlaceholder: 'Digite sua senha',
         forgotPassword: 'Esqueceu a senha?',
@@ -1366,35 +1431,66 @@ export const translations: Record<Locale, Translations> = {
       submit: 'Salvar senha',
       submitting: 'Salvando…',
       mismatch: 'As duas senhas estão diferentes.',
+      weak: 'A senha precisa ter pelo menos 7 caracteres, uma letra maiúscula, um número e um símbolo (por exemplo, ! # $ @).',
       success: 'Senha trocada. Levando você ao portal…',
       error: 'Este link expirou ou já foi usado. Peça um novo.',
       missingCode: 'Abra esta página pelo link que enviamos por e-mail.',
       backToSite: 'Voltar ao site',
     },
     register: {
+      meta: {
+        title: 'Inovisão — Criar conta',
+        description: 'Crie sua conta no portal de integrantes do Inovisão.',
+      },
       heading: 'Entre para o portal do Inovisão',
       paragraph: 'Crie sua conta, preencha seu cadastro e o laboratório analisa antes de publicar.',
       steps: [
-        { title: 'Crie sua conta', description: 'Usuário, e-mail e senha.' },
+        { title: 'Crie sua conta', description: 'Nome, sobrenome, e-mail e senha.' },
+        { title: 'Confirme seu e-mail', description: 'Digite o código de 6 dígitos enviado ao seu e-mail.' },
         { title: 'Preencha seu cadastro', description: 'Foto, função, área de pesquisa, bio e links — o que aparece na página de Integrantes.' },
         { title: 'Aguarde a análise', description: 'Um coordenador ou o Host aprova. Aí o portal inteiro se abre.' },
       ],
-      usernameLabel: 'Usuário',
+      currentStep: 'Você está aqui',
+      formHeading: 'Criar conta',
+      formParagraph: 'Seus dados de acesso ao portal do Inovisão.',
+      firstNameLabel: 'Nome',
+      firstNamePlaceholder: 'Seu nome',
+      lastNameLabel: 'Sobrenome',
+      lastNamePlaceholder: 'Seu sobrenome',
       emailLabel: 'E-mail',
+      emailPlaceholder: 'seu@email.com',
       passwordLabel: 'Senha',
+      passwordPlaceholder: 'Crie uma senha',
       confirmLabel: 'Confirmar senha',
+      confirmPlaceholder: 'Repita a senha',
+      showPassword: 'Mostrar senha',
+      hidePassword: 'Ocultar senha',
+      ruleLength: 'Pelo menos 7 caracteres',
+      ruleUppercase: 'Pelo menos uma letra maiúscula',
+      ruleNumber: 'Pelo menos um número',
+      ruleSymbol: 'Pelo menos um símbolo (! # $ @…)',
+      ruleMatch: 'As senhas coincidem',
+      weakPassword: 'A senha ainda não cumpre todas as regras indicadas.',
       submit: 'Criar conta',
       submitting: 'Criando…',
       mismatch: 'As senhas não conferem.',
-      error: 'Não foi possível criar a conta. O usuário ou o e-mail podem já estar em uso.',
-      confirmationHeading: 'Confira seu e-mail',
-      confirmationParagraph: 'Mandamos um link de confirmação para o endereço que você usou. É só abrir e a conta está pronta.',
-      confirmationFailedParagraph: 'Sua conta foi criada, mas o e-mail não saiu. Tente enviar de novo daqui a pouco — não precisa se cadastrar outra vez.',
-      resend: 'Enviar de novo',
-      resendSent: 'A caminho.',
+      error: 'Não foi possível criar a conta. Este e-mail pode já estar cadastrado.',
+      confirmationHeading: 'Confirme seu e-mail',
+      confirmationParagraph: 'Enviamos um código de 6 dígitos para o endereço abaixo. Digite-o para continuar.',
+      confirmationFailedParagraph: 'Sua conta foi criada, mas não conseguimos enviar o código. Peça um novo daqui a pouco — não é preciso se cadastrar outra vez.',
+      codeLabel: 'Código de confirmação',
+      codeHint: 'O código vale por 15 minutos. Confira também a caixa de spam.',
+      verify: 'Confirmar e-mail',
+      verifying: 'Confirmando…',
+      codeInvalid: 'Código incorreto. Confira e tente novamente.',
+      codeExpired: 'Este código expirou. Peça um novo abaixo.',
+      codeLocked: 'Muitas tentativas incorretas. Peça um novo código abaixo.',
+      resendPrompt: 'Não recebeu o código?',
+      resend: 'Enviar novo código',
+      resendSent: 'Novo código enviado.',
+      resendWait: 'Reenviar em {seconds} s',
       haveAccount: 'Já tem uma conta?',
       backToLogin: 'Entrar',
-      close: 'Fechar',
     },
     dashboard: {
       meta: {

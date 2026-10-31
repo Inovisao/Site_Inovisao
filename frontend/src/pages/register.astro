@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RegisterView from '../components/register/RegisterView';
+import { getTranslations } from '../i18n/utils';
+
+const t = getTranslations('en');
+---
+
+<BaseLayout title={t.register.meta.title} description={t.register.meta.description} pageKey="register">
+  <RegisterView client:load locale={'en'} />
+</BaseLayout>

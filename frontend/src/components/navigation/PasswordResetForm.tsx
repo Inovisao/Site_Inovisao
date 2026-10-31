@@ -5,6 +5,7 @@ import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
 import type { Translations } from '../../i18n/translations';
 import { resetPassword } from '../../lib/auth';
+import { isStrongPassword, MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy';
 
 /**
  * Página aberta pelo link que chega por e-mail em "esqueci a senha". O código
@@ -49,6 +50,12 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
 
     if (password !== confirm) {
       setError(content.mismatch);
+      return;
+    }
+
+    // As mesmas regras do cadastro; o servidor recusaria uma senha fraca.
+    if (!isStrongPassword(password)) {
+      setError(content.weak);
       return;
     }
 
@@ -98,7 +105,7 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
                   name="password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={MIN_PASSWORD_LENGTH}
                   autoComplete="new-password"
                   className={`${INPUT} mt-1.5`}
                 />
@@ -112,7 +119,7 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
                   name="confirm"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={MIN_PASSWORD_LENGTH}
                   autoComplete="new-password"
                   className={`${INPUT} mt-1.5`}
                 />

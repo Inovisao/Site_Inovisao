@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import SmoothInput from '../form/SmoothInput';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
-import { googleLoginUrl, login, requestPasswordReset } from '../../lib/auth';
+import { CONFIRM_EMAIL_PARAM, googleLoginUrl, isUnconfirmedError, login, requestPasswordReset } from '../../lib/auth';
 import { StrapiError } from '../../lib/strapi';
 import { getTranslations } from '../../i18n/utils';
 
@@ -74,7 +74,12 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
     try {
       await login(identifier, passwordValue);
       window.location.assign(ROUTES.dashboard[locale]);
-    } catch {
+    } catch (erro) {
+      // Senha certa, e-mail ainda sem confirmar: leva ao passo do código no cadastro.
+      if (isUnconfirmedError(erro) && identifier.includes('@')) {
+        window.location.assign(`${ROUTES.register[locale]}?${CONFIRM_EMAIL_PARAM}=${encodeURIComponent(identifier)}`);
+        return;
+      }
       setLoginError(t.error);
       setSubmitting(false);
     }

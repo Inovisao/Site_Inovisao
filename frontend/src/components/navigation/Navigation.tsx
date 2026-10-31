@@ -3,10 +3,10 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } 
 import { getNavItems, isActiveRoute, type NavItem } from '../../config/navigation';
 import { getMoreMenuItems } from '../../config/moreMenu';
 import type { Locale } from '../../i18n/config';
-import { getEquivalentPath } from '../../i18n/routes';
+import { navigate } from 'astro:transitions/client';
+import { getEquivalentPath, ROUTES } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
 import LoginPanel from './LoginPanel';
-import RegisterModal from './RegisterModal';
 import { OPEN_LOGIN_EVENT, OPEN_REGISTER_EVENT } from '../../lib/loginEvent';
 
 interface NavigationProps {
@@ -247,7 +247,11 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
   const headerOffset = useMotionValue(0);
   const headerY = useSpring(headerOffset, { stiffness: 260, damping: 32, mass: 0.6 });
   const [loginOpen, setLoginOpen] = useState(false);
-  const [registerOpen, setRegisterOpen] = useState(false);
+  // O cadastro é uma página própria: todo pedido de "criar conta" (login,
+  // área de integrantes, links antigos com ?register=1) leva para ela.
+  const goToRegister = () => {
+    void navigate(ROUTES.register[locale]);
+  };
   const headerRef = useRef<HTMLElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const t = getTranslations(locale);
@@ -321,17 +325,21 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
   }, [headerOffset, menuOpen, portal, shouldReduceMotion]);
 
   // A área de integrantes pede a entrada por aqui quando não há sessão salva:
-  // o modal de login é da navegação, então ela escuta o pedido.
+  // o modal de login é da navegação, então ela escuta o pedido. Depende do
+  // idioma porque a navegação persiste entre páginas (inclusive na troca de
+  // idioma) e o cadastro precisa abrir na versão certa.
   useEffect(() => {
     const openLogin = () => setLoginOpen(true);
-    const openRegister = () => setRegisterOpen(true);
+    const openRegister = () => {
+      void navigate(ROUTES.register[locale]);
+    };
     window.addEventListener(OPEN_LOGIN_EVENT, openLogin);
     window.addEventListener(OPEN_REGISTER_EVENT, openRegister);
     return () => {
       window.removeEventListener(OPEN_LOGIN_EVENT, openLogin);
       window.removeEventListener(OPEN_REGISTER_EVENT, openRegister);
     };
-  }, []);
+  }, [locale]);
 
   // fecha o menu ao trocar de rota (evita painel "preso" aberto após navegar).
   useEffect(() => {
@@ -436,17 +444,7 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
           onClose={() => setLoginOpen(false)}
           onRegister={() => {
             setLoginOpen(false);
-            setRegisterOpen(true);
-          }}
-        />
-      )}
-      {registerOpen && (
-        <RegisterModal
-          locale={locale}
-          onClose={() => setRegisterOpen(false)}
-          onBackToLogin={() => {
-            setRegisterOpen(false);
-            setLoginOpen(true);
+            goToRegister();
           }}
         />
       )}
