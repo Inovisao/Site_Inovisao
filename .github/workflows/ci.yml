@@ -25,6 +25,10 @@ jobs:
             frontend/package-lock.json
             backend/package-lock.json
 
+      # Primeiro e com mensagem clara: marcas de conflito esquecidas já quebraram a main duas vezes.
+      - name: Marcas de conflito de merge
+        run: node scripts/verificar-conflitos.mjs
+
       - name: Instalar dependências
         run: |
           npm --prefix frontend ci

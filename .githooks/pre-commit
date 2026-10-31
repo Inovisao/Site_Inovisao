@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bloqueia o commit quando algum arquivo staged tem marcas de conflito de merge
+# (ver scripts/verificar-conflitos.mjs). Vale também para o GitHub Desktop.
+exec node scripts/verificar-conflitos.mjs --staged

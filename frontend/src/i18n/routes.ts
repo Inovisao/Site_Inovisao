@@ -2,11 +2,7 @@ import type { Locale } from './config';
 
 // Identificador estável de cada página, independente do idioma. Adicionar uma
 // página nova é o único lugar necessário para registrar suas rotas localizadas.
-<<<<<<< Updated upstream
-export type PageKey = 'home' | 'people' | 'projects' | 'publications' | 'dashboard' | 'passwordReset' | 'memorial';
-=======
 export type PageKey = 'home' | 'people' | 'projects' | 'publications' | 'dashboard' | 'passwordReset' | 'memorial' | 'register';
->>>>>>> Stashed changes
 
 // Mapa central de rotas: cada página possui uma URL equivalente por idioma.
 // O inglês preserva as rotas atuais; o português usa o prefixo /pt-br com slugs traduzidos.
@@ -22,11 +18,8 @@ export const ROUTES: Record<PageKey, Record<Locale, string>> = {
   passwordReset: { en: '/reset-password', 'pt-BR': '/pt-br/redefinir-senha' },
   // Homenagem ao fundador: acessível pelo link da seção "Sobre o Inovisão", fora do menu principal.
   memorial: { en: '/hemerson-pistori', 'pt-BR': '/pt-br/hemerson-pistori' },
-<<<<<<< Updated upstream
-=======
   // Cadastro de quem ainda não é integrante: página própria, aberta pela área de integrantes e pelo login.
   register: { en: '/register', 'pt-BR': '/pt-br/cadastro' },
->>>>>>> Stashed changes
 };
 
 // Remove a barra final (exceto na raiz), para que "/projects" e "/projects/" sejam equivalentes.
