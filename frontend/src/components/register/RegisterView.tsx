@@ -6,7 +6,9 @@ import { ROUTES } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
 import RevealPasswordInput from '../form/RevealPasswordInput';
 import { CONFIRM_EMAIL_PARAM, confirmEmailCode, register, resendConfirmation } from '../../lib/auth';
-import { OPEN_LOGIN_EVENT } from '../../lib/loginEvent';
+import LoginPanel from '../navigation/LoginPanel';
+import DottedWave from './DottedWave';
+import MembersOnlyNotice from './MembersOnlyNotice';
 import { isStrongPassword, MIN_PASSWORD_LENGTH, passwordChecks } from '../../lib/passwordPolicy';
 import { StrapiError } from '../../lib/strapi';
 
@@ -17,6 +19,8 @@ interface RegisterViewProps {
 // Homônimos: "Ana Souza", "Ana Souza 2"… antes de concluir que o e-mail já tem conta.
 const MAX_USERNAME_ATTEMPTS = 4;
 const CODE_LENGTH = 6;
+// O aviso de "área só para integrantes" espera a página assentar antes de entrar.
+const NOTICE_DELAY_MS = 1500;
 // Intervalo mínimo entre dois pedidos de código novo.
 const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -24,7 +28,7 @@ const INPUT =
   'w-full rounded-xl border border-[#202863]/15 bg-white px-3.5 py-3 text-sm text-[#101d70] transition duration-200 placeholder:text-[#8894b4] hover:border-[#202863]/30 focus:border-[#2f6be6] focus:outline-none focus:ring-2 focus:ring-[#2f6be6]/25';
 
 // Rótulos no mesmo estilo do painel de login, para as duas telas falarem a mesma língua.
-const LABEL = 'text-xs font-bold uppercase tracking-wide text-[#5a6a92]';
+const LABEL = 'text-xs font-bold uppercase tracking-wide text-[#1a2560]';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
@@ -104,6 +108,10 @@ export default function RegisterView({ locale }: RegisterViewProps) {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  // Aviso "área só para integrantes": abre sempre que se chega à página.
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  // A página não tem a barra de navegação, então o painel de login abre daqui.
+  const [loginOpen, setLoginOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   const checks = passwordChecks(password);
@@ -114,11 +122,18 @@ export default function RegisterView({ locale }: RegisterViewProps) {
     const pending = new URLSearchParams(window.location.search).get(CONFIRM_EMAIL_PARAM);
     if (pending) {
       setRegisteredEmail(pending);
+      // Quem volta do login para digitar o código já é integrante: sem aviso.
       setAwaitingConfirmation(true);
       return;
     }
-    firstInputRef.current?.focus();
+    const timer = window.setTimeout(() => setNoticeOpen(true), NOTICE_DELAY_MS);
+    return () => window.clearTimeout(timer);
   }, []);
+
+  const closeNotice = () => {
+    setNoticeOpen(false);
+    window.setTimeout(() => firstInputRef.current?.focus(), 0);
+  };
 
   useEffect(() => {
     if (awaitingConfirmation) codeInputRef.current?.focus();
@@ -130,7 +145,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  const openLogin = () => window.dispatchEvent(new CustomEvent(OPEN_LOGIN_EVENT));
+  const openLogin = () => setLoginOpen(true);
 
   const handleSubmit: NonNullable<ComponentProps<'form'>['onSubmit']> = async (event) => {
     event.preventDefault();
@@ -226,15 +241,28 @@ export default function RegisterView({ locale }: RegisterViewProps) {
   });
 
   return (
-    <main className="grid min-h-[100svh] pt-[72px] lg:grid-cols-2">
-      {/* ============ Metade da marca: o caminho até virar integrante ============ */}
-      <section className="register-brand relative isolate overflow-hidden bg-inovisao-navy px-6 py-10 text-white sm:px-12 sm:py-14 lg:flex lg:items-center lg:px-16 lg:py-16 xl:px-24">
-        <div className="relative mx-auto w-full max-w-[32rem] lg:mx-0 lg:ml-auto">
-          <span aria-hidden="true" className="logo-icon hidden h-11 w-16 text-white/90 sm:block" />
-          <h1 className="text-2xl font-bold leading-tight sm:mt-8 sm:text-3xl lg:text-[2.5rem] lg:leading-[1.1]">{t.heading}</h1>
-          <p className="mt-4 max-w-[28rem] text-sm leading-relaxed text-blue-100/85 sm:text-base">{t.paragraph}</p>
+    <main className="register-page">
+      {/* ============ Coluna da marca: o caminho até virar integrante ============ */}
+      <section className="register-brand register-page__brand">
+        {/* Ondas pontilhadas: no canto superior direito e embaixo. */}
+        <DottedWave className="register-page__wave register-page__wave--top" color="#a9c1ff" shape="crest" />
+        <DottedWave className="register-page__wave register-page__wave--bottom" color="#FEB13F" shape="valley" />
+        {/* Sem a barra de navegação nesta página: a saída fica aqui. */}
+        <a
+          href={ROUTES.home[locale]}
+          className="group register-page__back"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
+          {t.backHome}
+        </a>
+        <div className="register-page__brand-content">
+          <span aria-hidden="true" className="logo-icon register-page__symbol" />
+          <h1 className="register-page__title">{t.heading}</h1>
+          <p className="register-page__lead">{t.paragraph}</p>
 
-          <ol className="mt-8 sm:mt-12">
+          <ol className="register-page__steps">
             {t.steps.map((step, index) => {
               const isCurrent = index === currentStep;
               const isDone = index < currentStep;
@@ -242,7 +270,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
               return (
                 <motion.li
                   key={step.title}
-                  className="relative flex gap-4 pb-4 last:pb-0 sm:pb-7"
+                  className="register-page__step"
                   aria-current={isCurrent ? 'step' : undefined}
                   initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -251,18 +279,12 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                   {/* trilha entre os passos */}
                   {!isLast && (
                     <span
-                      className={`absolute bottom-0 left-4 top-10 w-px transition-colors duration-500 ${isDone ? 'bg-white/60' : 'bg-white/20'}`}
+                      className={`register-page__step-line${isDone ? ' is-done' : ''}`}
                       aria-hidden="true"
                     />
                   )}
                   <span
-                    className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold transition-all duration-500 ${
-                      isCurrent
-                        ? 'bg-white text-[#202863] ring-4 ring-white/15'
-                        : isDone
-                          ? 'bg-white/90 text-[#202863]'
-                          : 'border border-white/35 text-white/85'
-                    }`}
+                    className={`register-page__step-dot${isCurrent ? ' is-current' : isDone ? ' is-done' : ''}`}
                   >
                     {isDone ? (
                       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
@@ -272,14 +294,12 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                       index + 1
                     )}
                   </span>
-                  <div className="min-w-0 pt-1">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] font-bold">
+                  <div className="register-page__step-text">
+                    <p className="register-page__step-title">
                       {step.title}
-                      {isCurrent && (
-                        <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[0.7rem] font-semibold text-blue-50">{t.currentStep}</span>
-                      )}
+                      {isCurrent && <span className="register-page__badge">{t.currentStep}</span>}
                     </p>
-                    <p className="mt-1 hidden max-w-[24rem] text-sm leading-relaxed text-blue-100/70 sm:block">{step.description}</p>
+                    <p className="register-page__step-description">{step.description}</p>
                   </div>
                 </motion.li>
               );
@@ -289,8 +309,8 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       </section>
 
       {/* ============ Metade do formulário ============ */}
-      <section className="flex items-center bg-white px-6 py-12 sm:px-12 sm:py-16 lg:px-16 xl:px-24" aria-labelledby={formTitleId}>
-        <div className="mx-auto w-full max-w-[30rem] lg:mx-0">
+      <section className="register-page__form" aria-labelledby={formTitleId}>
+        <div className="register-page__form-content">
           {awaitingConfirmation ? (
             /* ============ Passo 2: o código enviado por e-mail ============ */
             <form
@@ -428,10 +448,10 @@ export default function RegisterView({ locale }: RegisterViewProps) {
             </form>
           ) : (
             <form onSubmit={handleSubmit}>
-              <h2 id={formTitleId} className="text-2xl font-bold text-[#101d70] sm:text-3xl">
+              <h2 id={formTitleId} className="register-page__form-title">
                 {t.formHeading}
               </h2>
-              <p className="mt-2 text-sm text-[#5a6a92] sm:text-base">{t.formParagraph}</p>
+              <p className="register-page__form-lead">{t.formParagraph}</p>
 
               <div className="mt-8 grid gap-5">
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -556,6 +576,15 @@ export default function RegisterView({ locale }: RegisterViewProps) {
           )}
         </div>
       </section>
+
+      <AnimatePresence>
+        {noticeOpen && (
+          <MembersOnlyNotice content={t.notice} joinHref={`${ROUTES.dashboard[locale]}?candidate=1`} onClose={closeNotice} />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {loginOpen && <LoginPanel locale={locale} onClose={() => setLoginOpen(false)} onRegister={() => setLoginOpen(false)} />}
+      </AnimatePresence>
     </main>
   );
 }

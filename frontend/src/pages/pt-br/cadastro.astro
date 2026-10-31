@@ -6,6 +6,6 @@ import { getTranslations } from '../../i18n/utils';
 const t = getTranslations('pt-BR');
 ---
 
-<BaseLayout title={t.register.meta.title} description={t.register.meta.description} pageKey="register">
+<BaseLayout title={t.register.meta.title} description={t.register.meta.description} pageKey="register" hideNavigation>
   <RegisterView client:load locale={'pt-BR'} />
 </BaseLayout>

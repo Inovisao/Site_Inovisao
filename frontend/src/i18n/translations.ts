@@ -518,6 +518,20 @@ export interface Translations {
     resendSent: string;
     // "{seconds}" vira a contagem até poder pedir outro código.
     resendWait: string;
+    // A página não tem a barra de navegação: este link leva de volta à Home.
+    backHome: string;
+    // Aviso que abre ao entrar na página: o cadastro é só para integrantes.
+    notice: {
+      heading: string;
+      paragraph: string;
+      continue: string;
+      // Separador entre as duas respostas.
+      or: string;
+      interest: string;
+      join: string;
+      // Rótulo acessível do X do cabeçalho.
+      close: string;
+    };
   };
   dashboard: DashboardTranslations;
 }
@@ -787,11 +801,11 @@ export const translations: Record<Locale, Translations> = {
         description: 'Create your account on the Inovisão members portal.',
       },
       heading: 'Join the Inovisão portal',
-      paragraph: 'Create your account, fill in your profile and the laboratory reviews it before publishing.',
+      paragraph: 'Create your account, confirm your e-mail, fill in your profile and wait for the laboratory review.',
       steps: [
         { title: 'Create your account', description: 'First name, last name, e-mail and password.' },
         { title: 'Confirm your e-mail', description: 'Enter the 6-digit code sent to your e-mail.' },
-        { title: 'Fill in your profile', description: 'Photo, role, research area, bio and links — what appears on the People page.' },
+        { title: 'Fill in your profile', description: 'Photo, role, research area, bio and links.' },
         { title: 'Wait for the review', description: 'A coordinator or the Host approves it. Then the whole portal opens up.' },
       ],
       currentStep: 'You are here',
@@ -833,6 +847,17 @@ export const translations: Record<Locale, Translations> = {
       resend: 'Send a new code',
       resendSent: 'New code sent.',
       resendWait: 'Send again in {seconds} s',
+      backHome: 'Back to home',
+      notice: {
+        heading: 'This area is for Inovisão members only',
+        paragraph:
+          'Accounts on the portal are intended exclusively for people who are or have been part of the laboratory, such as students, researchers and faculty of Inovisão. Every request is reviewed before it is approved.',
+        continue: 'I am a member',
+        or: 'or',
+        interest: 'Not part of Inovisão yet? Click below to show your interest. You can leave your e-mail and we will let you know when new positions open.',
+        join: 'I want to join Inovisão',
+        close: 'Close notice',
+      },
       haveAccount: 'Already have an account?',
       backToLogin: 'Sign in',
     },
@@ -1443,11 +1468,11 @@ export const translations: Record<Locale, Translations> = {
         description: 'Crie sua conta no portal de integrantes do Inovisão.',
       },
       heading: 'Entre para o portal do Inovisão',
-      paragraph: 'Crie sua conta, preencha seu cadastro e o laboratório analisa antes de publicar.',
+      paragraph: 'Crie sua conta, confirme seu e-mail, preencha seu cadastro e aguarde a análise do laboratório.',
       steps: [
         { title: 'Crie sua conta', description: 'Nome, sobrenome, e-mail e senha.' },
         { title: 'Confirme seu e-mail', description: 'Digite o código de 6 dígitos enviado ao seu e-mail.' },
-        { title: 'Preencha seu cadastro', description: 'Foto, função, área de pesquisa, bio e links — o que aparece na página de Integrantes.' },
+        { title: 'Preencha seu cadastro', description: 'Foto, função, área de pesquisa, bio e links.' },
         { title: 'Aguarde a análise', description: 'Um coordenador ou o Host aprova. Aí o portal inteiro se abre.' },
       ],
       currentStep: 'Você está aqui',
@@ -1489,6 +1514,17 @@ export const translations: Record<Locale, Translations> = {
       resend: 'Enviar novo código',
       resendSent: 'Novo código enviado.',
       resendWait: 'Reenviar em {seconds} s',
+      backHome: 'Voltar ao início',
+      notice: {
+        heading: 'Área exclusiva para integrantes do Inovisão',
+        paragraph:
+          'O cadastro no portal é destinado exclusivamente a quem já fez ou faz parte do laboratório, como alunos, pesquisadores e professores do Inovisão. Cada solicitação passa por uma análise antes de ser aprovada.',
+        continue: 'Sou integrante',
+        or: 'ou',
+        interest: 'Ainda não faz parte do Inovisão? Clique abaixo para demonstrar interesse. Você poderá deixar seu e-mail e avisaremos quando novas vagas forem abertas.',
+        join: 'Quero fazer parte do Inovisão',
+        close: 'Fechar aviso',
+      },
       haveAccount: 'Já tem uma conta?',
       backToLogin: 'Entrar',
     },
