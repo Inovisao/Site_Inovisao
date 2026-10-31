@@ -85,13 +85,13 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
           <p class="hero-rise mt-4 text-xl tabular-nums text-[#6f7d98]" style="animation-delay: 180ms">{hero.years}</p>
 
           <ul
-            class="hero-rise mt-7 flex flex-wrap gap-2"
+            class="hero-rise mt-7 flex flex-wrap gap-1.5"
             aria-label={hero.rolesLabel}
             style="animation-delay: 240ms"
           >
             {
               hero.roles.map((role) => (
-                <li class="rounded-full border border-[#2f6be6]/20 bg-white/70 px-3.5 py-1.5 text-sm font-medium text-[#2f426b]">{role}</li>
+                <li class="rounded-full border border-[#2f6be6]/20 bg-white/70 px-3 py-1.5 text-sm font-medium text-[#2f426b]">{role}</li>
               ))
             }
           </ul>

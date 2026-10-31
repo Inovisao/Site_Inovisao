@@ -153,7 +153,7 @@ const ptBR: MemorialTranslations = {
     label: 'In Memoriam',
     name: 'Prof. Dr. Hemerson Pistori',
     years: '1970 – † 2025',
-    roles: ['Cientista da Computação', 'Fundador do Inovisão', 'Professor', 'Pesquisador'],
+    roles: ['Cientista da Computação', 'Fundador do Inovisão', 'Professor', 'Pesquisador', 'Youtuber'],
     rolesLabel: 'Atuação',
     intro:
       'Pioneiro da visão computacional em Mato Grosso do Sul, Hemerson Pistori dedicou sua trajetória à ciência, à educação e ao desenvolvimento de tecnologias capazes de transformar conhecimento em soluções para a sociedade. Fundador do Inovisão em 2004, deixou um legado de pesquisa, inovação e formação de novas gerações de cientistas.',
@@ -490,7 +490,7 @@ const en: MemorialTranslations = {
     label: 'In Memoriam',
     name: 'Prof. Dr. Hemerson Pistori',
     years: '1970 – † 2025',
-    roles: ['Computer Scientist', 'Founder of Inovisão', 'Professor', 'Researcher'],
+    roles: ['Computer Scientist', 'Founder of Inovisão', 'Professor', 'Researcher', 'YouTuber'],
     rolesLabel: 'Roles',
     intro:
       'A pioneer of computer vision in Mato Grosso do Sul, Hemerson Pistori devoted his career to science, education, and technologies that turn knowledge into solutions for society. As the founder of Inovisão in 2004, he left a legacy of research, innovation, and new generations of scientists.',
