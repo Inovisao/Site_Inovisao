@@ -25,23 +25,25 @@ const { content, sourceLabels } = Astro.props;
       </div>
     </header>
 
-    <ol class="relative lg:col-span-8">
+    <ol class="relative lg:col-span-8" data-marcos>
       {/* a linha passa do último marco e se apaga aos poucos, em vez de terminar num corte seco */}
       <span
-        class="absolute -bottom-16 left-[6px] top-3 w-px sm:left-[calc(8rem+1.5rem)]"
+        data-linha-tempo
+        class="absolute -bottom-16 left-[6px] top-3 w-px origin-top sm:left-[calc(8rem+1.5rem)]"
         style="background: linear-gradient(to bottom, rgba(32, 40, 99, 0.14) calc(100% - 13rem), rgba(32, 40, 99, 0));"
         aria-hidden="true"
       >
       </span>
       {
         content.items.map((item) => (
-          <li class="relative pb-11 pl-9 last:pb-0 sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-12 sm:pl-0">
+          <li class="relative pb-11 pl-9 last:pb-0 sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-12 sm:pl-0" data-marco>
             <span
               class:list={[
                 'absolute left-0 top-[0.4rem] h-[13px] w-[13px] rounded-full border-2 sm:left-[calc(8rem+1.5rem-6px)]',
                 item.highlight ? 'border-[#2f6be6] bg-[#2f6be6] ring-4 ring-[#2f6be6]/15' : 'border-[#2f6be6]/70 bg-[#f7f9fd]',
               ]}
               aria-hidden="true"
+              data-marco-ponto
             >
             </span>
             <p class="text-lg font-bold tabular-nums leading-snug text-[#101d70] sm:text-right">{item.period}</p>

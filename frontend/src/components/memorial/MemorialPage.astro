@@ -1,7 +1,11 @@
 ---
+import MemorialClips from './MemorialClips';
+import MemorialFeaturedClip from './MemorialFeaturedClip';
 import MemorialHighlight from './MemorialHighlight.astro';
 import MemorialSourceLinks from './MemorialSourceLinks.astro';
 import MemorialTimeline from './MemorialTimeline.astro';
+import { CLIPE_LEGADO, MEMORIAL_CLIPS } from './clips';
+import { MEMORIAL_PHOTOS, type MemorialPhotoId } from './photos';
 import { GITHUB_URL, SOURCE_URLS, YOUTUBE_URL, type MemorialTranslations } from '../../i18n/memorial';
 import { ROUTES } from '../../i18n/routes';
 import type { Locale } from '../../i18n/config';
@@ -15,7 +19,7 @@ interface Props {
 }
 
 const { content, locale } = Astro.props;
-const { hero, biography, founding, research, recognition, lattesHighlight, youtubeHighlight, mentorship, legacy, sources } = content;
+const { hero, biography, founding, research, recognition, lattesHighlight, youtubeHighlight, beforeBoom, clips, mentorship, legacy, sources } = content;
 const homeHref = ROUTES.home[locale];
 
 // Tipografia serifada só na frase final da homenagem, para diferenciá-la do restante.
@@ -23,6 +27,17 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
 ---
 
 <main>
+  <!-- Progresso de leitura. A página é longa (passa de 16 mil pixels no
+       celular) e não tem menu interno; a barra é a única pista de quanto
+       falta. Sem JS fica em scaleX(0), ou seja, invisível. -->
+  <div class="pointer-events-none fixed inset-x-0 top-0 z-40 h-[3px]" aria-hidden="true">
+    <!-- O estado inicial vai no "transform" inline, e não na classe
+         "scale-x-0": no Tailwind v4 essa classe usa a propriedade "scale",
+         que multiplica com o "transform" que o motion escreve — o resultado
+         seria sempre zero e a barra nunca apareceria. -->
+    <div data-progresso class="h-full origin-left bg-[#2f6be6]" style="transform: scaleX(0)"></div>
+  </div>
+
   <!-- ============ Abertura ============ -->
   <section class="relative isolate overflow-hidden border-b border-[#202863]/10 bg-white px-5 pt-[72px] sm:px-8" aria-labelledby="memorial-name">
     <div
@@ -82,7 +97,13 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
           >
             {hero.name}
           </h1>
-          <p class="hero-rise mt-4 text-xl tabular-nums text-[#6f7d98]" style="animation-delay: 180ms">{hero.years}</p>
+          <!-- A cruz é ornamento tipográfico: leitor de tela anunciaria
+               "dagger", ou nada. Fica escondida da leitura e a frase ao lado,
+               invisível na tela, é o que se ouve. -->
+          <p class="hero-rise mt-4 text-xl tabular-nums text-[#6f7d98]" style="animation-delay: 180ms">
+            <span aria-hidden="true">{hero.years.nascimento} – <span class="cruz">†</span> {hero.years.falecimento}</span>
+            <span class="sr-only">{hero.yearsAccessible}</span>
+          </p>
 
           <ul
             class="hero-rise mt-7 flex flex-wrap gap-2"
@@ -121,7 +142,7 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
   </section>
 
   <!-- ============ Quem foi ============ -->
-  <section id="quem-foi" class="scroll-mt-24 bg-white px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-biography-heading">
+  <section id="quem-foi" class="scroll-mt-24 bg-white px-5 py-14 sm:px-8 sm:py-20 lg:py-28" aria-labelledby="memorial-biography-heading">
     <div class="mx-auto grid max-w-[1180px] gap-8 lg:grid-cols-12 lg:gap-10">
       <h2 id="memorial-biography-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl lg:col-span-4">{biography.heading}</h2>
       <div class="max-w-[44rem] space-y-6 text-lg leading-[1.8] text-[#2f426b] lg:col-span-8">
@@ -133,7 +154,7 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
   <MemorialTimeline content={content.timeline} sourceLabels={sources} />
 
   <!-- ============ A criação do Inovisão (faixa de destaque) ============ -->
-  <section id="inovisao" class="relative isolate scroll-mt-24 overflow-hidden bg-inovisao-navy px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-founding-heading">
+  <section id="inovisao" class="relative isolate scroll-mt-24 overflow-hidden bg-inovisao-navy px-5 py-14 sm:px-8 sm:py-20 lg:py-28" aria-labelledby="memorial-founding-heading">
     <div
       class="pointer-events-none absolute inset-0"
       aria-hidden="true"
@@ -205,18 +226,18 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
 
   <!-- ============ Pesquisas e projetos ============ -->
   {/* sem espaço embaixo: o destaque do Lattes, logo abaixo, fecha esta seção */}
-  <section id="pesquisas" class="scroll-mt-24 bg-white px-5 pt-20 sm:px-8 lg:pt-28" aria-labelledby="memorial-research-heading">
+  <section id="pesquisas" class="scroll-mt-24 bg-white px-5 pt-14 sm:px-8 sm:pt-20 lg:pt-28" aria-labelledby="memorial-research-heading">
     <div class="mx-auto max-w-[1180px]">
       <h2 id="memorial-research-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{research.heading}</h2>
       <p class="mt-4 max-w-[46rem] text-base leading-relaxed text-[#4a5a7d] sm:text-lg">{research.intro}</p>
 
       {/* 3 + 2 cartões no desktop: os dois últimos ocupam metade da linha cada */}
-      <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+      <ul class="-mx-5 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
         {
           research.items.map((item, index) => (
             <li
               class:list={[
-                'flex flex-col rounded-2xl border border-[#202863]/10 bg-[#fbfcfe] p-7 transition-colors duration-300 hover:border-[#2f6be6]/35 motion-reduce:transition-none',
+                'flex w-[82vw] shrink-0 snap-center flex-col rounded-2xl border border-[#202863]/10 bg-[#fbfcfe] p-7 transition-colors duration-300 hover:border-[#2f6be6]/35 sm:w-auto motion-reduce:transition-none',
                 index < 3 ? 'lg:col-span-2' : 'lg:col-span-3',
                 index === research.items.length - 1 && 'sm:col-span-2 lg:col-span-3',
               ]}
@@ -235,10 +256,10 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
   </section>
 
   <!-- ============ Currículo Lattes (destaque que encerra "Pesquisas e projetos") ============ -->
-  <MemorialHighlight id="lattes" content={lattesHighlight} href={SOURCE_URLS.lattes} newTabLabel={sources.newTabLabel} class="pb-20 pt-12 lg:pb-28 lg:pt-16" />
+  <MemorialHighlight id="lattes" content={lattesHighlight} href={SOURCE_URLS.lattes} newTabLabel={sources.newTabLabel} class="pb-14 pt-10 sm:pb-20 sm:pt-12 lg:pb-28 lg:pt-16" />
 
   <!-- ============ Conquistas e reconhecimentos ============ -->
-  <section id="reconhecimentos" class="scroll-mt-24 border-y border-[#202863]/8 bg-[#f7f9fd] px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-recognition-heading">
+  <section id="reconhecimentos" class="scroll-mt-24 border-y border-[#202863]/8 bg-[#f7f9fd] px-5 py-14 sm:px-8 sm:py-20 lg:py-28" aria-labelledby="memorial-recognition-heading">
     <div class="mx-auto max-w-[1180px]">
       <h2 id="memorial-recognition-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{recognition.heading}</h2>
       <p class="mt-4 max-w-[46rem] text-base leading-relaxed text-[#4a5a7d] sm:text-lg">{recognition.intro}</p>
@@ -246,23 +267,47 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
       <ul class="mt-12 grid gap-5 md:grid-cols-2">
         {
           recognition.items.map((item) => (
-            <li class="flex flex-col rounded-2xl border border-[#202863]/10 bg-white p-7">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <span class="text-sm font-bold tabular-nums text-[#2f6be6]">{item.period}</span>
-                <span class="rounded-full bg-[#2f6be6]/8 px-3 py-1 text-xs font-semibold text-[#2f426b]">{item.kind}</span>
-              </div>
-              <h3 class="mt-4 text-xl font-bold leading-snug text-[#101d70]">{item.title}</h3>
-              <p class="mt-3 text-base leading-relaxed text-[#2f426b]">{item.description}</p>
-              <div class="mt-auto pt-6">
-                <MemorialSourceLinks ids={item.sources} labels={sources} />
+            <li class="flex flex-col overflow-hidden rounded-2xl border border-[#202863]/10 bg-white">
+              {/* A foto da cerimônia, quando existe, abre o cartão. */}
+              {
+                item.photo && (
+                  <img
+                    src={MEMORIAL_PHOTOS[item.photo.id as MemorialPhotoId].src}
+                    alt={item.photo.alt}
+                    width={MEMORIAL_PHOTOS[item.photo.id as MemorialPhotoId].width}
+                    height={MEMORIAL_PHOTOS[item.photo.id as MemorialPhotoId].height}
+                    loading="lazy"
+                    decoding="async"
+                    class="aspect-[16/10] w-full object-cover"
+                  />
+                )
+              }
+              <div class="flex flex-1 flex-col p-7">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <span class="text-sm font-bold tabular-nums text-[#2f6be6]">{item.period}</span>
+                  <span class="rounded-full bg-[#2f6be6]/8 px-3 py-1 text-xs font-semibold text-[#2f426b]">{item.kind}</span>
+                </div>
+                <h3 class="mt-4 text-xl font-bold leading-snug text-[#101d70]">{item.title}</h3>
+                <p class="mt-3 text-base leading-relaxed text-[#2f426b]">{item.description}</p>
+                <div class="mt-auto pt-6">
+                  <MemorialSourceLinks ids={item.sources} labels={sources} />
+                </div>
               </div>
             </li>
           ))
         }
       </ul>
 
-      <div class="mt-12 rounded-2xl border border-[#202863]/10 bg-white/60 p-7 sm:p-9">
-        <h3 class="text-lg font-bold text-[#101d70]">{recognition.communityHeading}</h3>
+      <details class="group/det mt-10 rounded-2xl border border-[#202863]/10 bg-white/60 p-6 sm:mt-12 sm:p-9" data-colapsavel open>
+        <!-- Resumo só existe no celular: no desktop a lista fica aberta e o
+             <summary> some, por isso o título repete fora dele. -->
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold text-[#101d70] [&::-webkit-details-marker]:hidden sm:hidden">
+          {recognition.communityHeading}
+          <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-[#2f6be6] transition-transform duration-300 group-open/det:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <h3 class="hidden text-lg font-bold text-[#101d70] sm:block">{recognition.communityHeading}</h3>
         <dl class="mt-6 divide-y divide-[#202863]/8">
           {
             recognition.community.map((entry) => (
@@ -278,7 +323,7 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
             ))
           }
         </dl>
-      </div>
+      </details>
     </div>
   </section>
 
@@ -290,11 +335,63 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
     newTabLabel={sources.newTabLabel}
     icon="play"
     mirrored
-    class="pt-20 lg:pt-28"
+    class="pt-14 sm:pt-20 lg:pt-28"
   />
 
+  <!-- ============ Antes da revolução ============
+       Precede os cortes de propósito: primeiro o argumento de que ele já
+       estava nisso, depois os vídeos em que dá para ouvi-lo dizendo. -->
+  <section
+    id="antes"
+    class="scroll-mt-24 bg-inovisao-navy px-5 py-14 sm:px-8 sm:py-20 lg:py-28"
+    aria-labelledby="memorial-before-heading"
+  >
+    <div class="mx-auto max-w-[1180px]">
+      <p class="text-sm font-medium tracking-wide text-[#8fb0f0]">{beforeBoom.eyebrow}</p>
+      <h2 id="memorial-before-heading" class="mt-2 max-w-[22ch] text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-[2.75rem]">
+        {beforeBoom.heading}
+      </h2>
+      <div class="mt-6 max-w-[46rem] space-y-4 text-base leading-relaxed text-[#c7d6f5] sm:text-lg">
+        {beforeBoom.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+      </div>
+
+      <ol class="mt-12 grid gap-px overflow-hidden rounded-2xl bg-white/12 sm:mt-14 md:grid-cols-3" data-antes-marcos>
+        {
+          beforeBoom.milestones.map((milestone) => (
+            <li class="flex flex-col bg-inovisao-navy p-6 sm:p-8">
+              <p class="text-sm font-bold tabular-nums tracking-wide text-[#8fb0f0]">{milestone.year}</p>
+              <h3 class="mt-3 text-xl font-bold leading-snug text-white">{milestone.title}</h3>
+              <p class="mt-3 text-base leading-relaxed text-[#c7d6f5]">{milestone.description}</p>
+              <div class="mt-auto pt-6">
+                <MemorialSourceLinks ids={milestone.sources} labels={sources} tone="dark" />
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+
+      <figure class="mt-12 max-w-[52rem] border-l-2 border-[#2f6be6] pl-6 sm:mt-14 sm:pl-8">
+        <blockquote>
+          <p class="text-xl leading-relaxed text-white sm:text-2xl" style={TRIBUTE_FONT}>“{beforeBoom.quote.text}”</p>
+        </blockquote>
+        <figcaption class="mt-4 text-sm text-[#8fb0f0]">
+          {beforeBoom.quote.attribution}
+          <span class="mt-2 block">
+            <MemorialSourceLinks ids={beforeBoom.quote.sources} labels={sources} tone="dark" />
+          </span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ Cortes do canal ============
+       Ilha React: precisa de estado para saber qual corte está em foco e
+       montar um único player por vez. "client:visible" adia o JS até a seção
+       chegar perto da tela — quem não rolar até aqui não baixa nada. -->
+  <MemorialClips client:visible clips={MEMORIAL_CLIPS} textos={clips} />
+
   <!-- ============ Colaborações e formação de pesquisadores ============ -->
-  <section id="formacao" class="scroll-mt-24 bg-white px-5 py-20 sm:px-8 lg:py-28" aria-labelledby="memorial-mentorship-heading">
+  <section id="formacao" class="scroll-mt-24 bg-white px-5 py-14 sm:px-8 sm:py-20 lg:py-28" aria-labelledby="memorial-mentorship-heading">
     <div class="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-12 lg:gap-16">
       <div class="min-w-0 lg:col-span-7">
         <h2 id="memorial-mentorship-heading" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{mentorship.heading}</h2>
@@ -319,6 +416,30 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
           }
         </ul>
       </aside>
+
+      {/* As duas fotos fecham a seção: o congresso com um orientando e a
+          visita de estudantes — a formação de gente, que é do que o texto
+          acima trata. Ocupam a largura toda, abaixo das duas colunas. */}
+      <ul class="grid gap-6 sm:grid-cols-2 lg:col-span-12 lg:gap-8" data-formacao-fotos>
+        {
+          mentorship.photos.map((photo) => (
+            <li>
+              <figure class="h-full">
+                <img
+                  src={MEMORIAL_PHOTOS[photo.id as MemorialPhotoId].src}
+                  alt={photo.alt}
+                  width={MEMORIAL_PHOTOS[photo.id as MemorialPhotoId].width}
+                  height={MEMORIAL_PHOTOS[photo.id as MemorialPhotoId].height}
+                  loading="lazy"
+                  decoding="async"
+                  class="aspect-[16/10] w-full rounded-2xl object-cover"
+                />
+                <figcaption class="mt-3 text-sm leading-relaxed text-[#6f7d98]">{photo.caption}</figcaption>
+              </figure>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </section>
 
@@ -335,22 +456,32 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
       <div class="mt-8 space-y-5 text-lg leading-[1.8] text-[#2f426b]">
         {legacy.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
       </div>
+
+      <!-- Antes da frase final: ouvir a voz dele fecha o legado melhor do que
+           qualquer texto nosso sobre ele. -->
+      <MemorialFeaturedClip client:visible clip={CLIPE_LEGADO} textos={legacy.clip} />
       <span class="mx-auto mt-12 block h-px w-16 bg-[#2f6be6]/40" aria-hidden="true"></span>
       <p class="mt-10 text-2xl italic leading-snug text-[#101d70]/85 sm:text-[1.75rem]" style={TRIBUTE_FONT}>{legacy.tribute}</p>
     </div>
   </section>
 
   <!-- ============ Fontes e referências ============ -->
-  <section id="fontes" class="scroll-mt-24 border-t border-[#202863]/10 bg-[#f7f9fd] px-5 py-16 sm:px-8 lg:py-20" aria-labelledby="memorial-sources-heading">
+  <section id="fontes" class="scroll-mt-24 border-t border-[#202863]/10 bg-[#f7f9fd] px-5 py-14 sm:px-8 sm:py-16 lg:py-20" aria-labelledby="memorial-sources-heading">
     <div class="mx-auto max-w-[1180px]">
       <h2 id="memorial-sources-heading" class="text-2xl font-bold text-[#101d70]">{sources.heading}</h2>
       <p class="mt-3 max-w-[46rem] text-base leading-relaxed text-[#4a5a7d]">{sources.intro}</p>
 
-      <div class="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-14">
+      <div class="mt-8 grid gap-3 sm:mt-10 sm:gap-10 lg:grid-cols-2 lg:gap-14">
         {
           sources.groups.map((group) => (
-            <div class="min-w-0">
-              <h3 class="text-base font-bold text-[#101d70]">{group.heading}</h3>
+            <details class="group/det min-w-0 rounded-xl border border-[#202863]/10 p-4 sm:rounded-none sm:border-0 sm:p-0" data-colapsavel open>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold text-[#101d70] [&::-webkit-details-marker]:hidden sm:hidden">
+                {group.heading}
+                <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0 text-[#2f6be6] transition-transform duration-300 group-open/det:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <h3 class="hidden text-base font-bold text-[#101d70] sm:block">{group.heading}</h3>
               <ul class="mt-4 divide-y divide-[#202863]/8">
                 {group.ids.map((id) => (
                   <li class="py-3.5">
@@ -372,7 +503,7 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
           ))
         }
       </div>
@@ -391,28 +522,241 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
 </main>
 
 <script>
-  import { animate, inView, stagger } from 'motion';
+  import { animate, inView, scroll, stagger } from 'motion';
+  import { motionTokens } from '../../lib/motion';
+
+  const SUAVE = motionTokens.easing.suave;
+
+  const menosMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ehCelular = () => !window.matchMedia('(min-width: 768px)').matches;
+
+  // No celular a entrada concorre com a rolagem por toque: mesmo gesto, mais
+  // curto e com menos percurso, para não parecer que a página travou.
+  const percurso = () => (ehCelular() ? motionTokens.distancia.sm : motionTokens.distancia.lg);
+  const tempo = () => (ehCelular() ? motionTokens.duration.normal : motionTokens.duration.lenta);
 
   /*
-   * Único movimento ao rolar a página: o ano de fundação sobe e aparece quando a
-   * faixa do Inovisão entra na tela. Sem JS ou com "reduzir movimento", ele já
-   * está no lugar.
+   * Progresso de leitura.
+   *
+   * Continua ativa com "reduzir movimento": a barra não se move sozinha, ela
+   * só reflete onde a pessoa já está. É informação de posição, não enfeite.
    */
-  const revealFoundingYear = () => {
-    const block = document.querySelector<HTMLElement>('[data-founding-year]');
-    if (!block || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const progressoDeLeitura = () => {
+    const barra = document.querySelector<HTMLElement>('[data-progresso]');
+    if (!barra) return;
+    scroll(animate(barra, { scaleX: [0, 1] }, { ease: 'linear' }));
+  };
 
-    const lines = Array.from(block.children) as HTMLElement[];
-    lines.forEach((line) => (line.style.opacity = '0'));
+  /*
+   * A linha da trajetória se desenha conforme a seção passa pela tela, e cada
+   * marco acende o próprio ponto ao chegar. O traço acompanhando a leitura é o
+   * que dá a sensação de percorrer uma vida em ordem.
+   */
+  const desenharTrajetoria = () => {
+    const lista = document.querySelector<HTMLElement>('[data-marcos]');
+    const linha = document.querySelector<HTMLElement>('[data-linha-tempo]');
+    if (!lista) return;
+
+    if (linha && !menosMovimento()) {
+      scroll(animate(linha, { scaleY: [0, 1] }, { ease: 'linear' }), {
+        target: lista,
+        offset: ['start 80%', 'end 65%'],
+      });
+    }
+
+    if (menosMovimento()) return;
+
+    const marcos = Array.from(lista.querySelectorAll<HTMLElement>('[data-marco]'));
+    for (const marco of marcos) {
+      const ponto = marco.querySelector<HTMLElement>('[data-marco-ponto]');
+      marco.style.opacity = '0';
+      if (ponto) ponto.style.transform = 'scale(0)';
+
+      inView(
+        marco,
+        () => {
+          animate(marco, { opacity: [0, 1], y: [percurso(), 0] }, { duration: tempo(), ease: SUAVE });
+          if (ponto) {
+            animate(ponto, { scale: [0, 1] }, { duration: motionTokens.duration.normal, ease: SUAVE, delay: 0.1 });
+          }
+        },
+        { amount: 0.3 },
+      );
+    }
+  };
+
+  /*
+   * Grades que entram em sequência: o grupo inteiro é observado de uma vez e
+   * os cartões aparecem um atrás do outro. Antes cada cartão tinha o próprio
+   * gatilho e todos os visíveis acendiam juntos, o que não lia como ordem.
+   */
+  const GRUPOS_EM_SEQUENCIA = ['#pesquisas ul', '#reconhecimentos ul', '#antes ol', '[data-formacao-fotos]'];
+
+  /*
+   * Blocos de texto corrido: entram inteiros, sem sequência interna.
+   *
+   * As ilhas React ficam de fora ("not(astro-island)"): elas animam a si
+   * mesmas com whileInView. Com os dois sistemas no mesmo elemento, um zera a
+   * opacidade e o outro nunca a devolve — foi o que escondeu o corte do
+   * legado inteiro.
+   */
+  const BLOCOS = [
+    '#quem-foi > div > *',
+    '#antes figure',
+    '#formacao > div > div',
+    '#formacao aside',
+    '#legado > div > *:not(astro-island)',
+  ];
+
+  const revelarAoRolar = () => {
+    if (menosMovimento()) return;
+
+    for (const seletor of GRUPOS_EM_SEQUENCIA) {
+      const grupo = document.querySelector<HTMLElement>(seletor);
+      if (!grupo) continue;
+      const filhos = Array.from(grupo.children) as HTMLElement[];
+      if (filhos.length === 0) continue;
+
+      filhos.forEach((filho) => (filho.style.opacity = '0'));
+      inView(
+        grupo,
+        () => {
+          animate(
+            filhos,
+            { opacity: [0, 1], y: [percurso(), 0] },
+            { duration: tempo(), ease: SUAVE, delay: stagger(motionTokens.stagger) },
+          );
+        },
+        { amount: 0.15 },
+      );
+    }
+
+    for (const seletor of BLOCOS) {
+      const alvos = Array.from(document.querySelectorAll<HTMLElement>(seletor));
+      if (alvos.length === 0) continue;
+
+      alvos.forEach((alvo) => (alvo.style.opacity = '0'));
+      inView(
+        alvos,
+        (alvo) => {
+          animate(alvo, { opacity: [0, 1], y: [percurso(), 0] }, { duration: tempo(), ease: SUAVE });
+        },
+        { amount: 0.2 },
+      );
+    }
+  };
+
+  /*
+   * O ano de fundação sobe quando a faixa do Inovisão entra na tela. Sem JS ou
+   * com "reduzir movimento", ele já está no lugar.
+   */
+  const revelarAnoDeFundacao = () => {
+    const bloco = document.querySelector<HTMLElement>('[data-founding-year]');
+    if (!bloco || menosMovimento()) return;
+
+    const linhas = Array.from(bloco.children) as HTMLElement[];
+    linhas.forEach((linha) => (linha.style.opacity = '0'));
 
     inView(
-      block,
+      bloco,
       () => {
-        animate(lines, { opacity: [0, 1], y: [24, 0] }, { duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: stagger(0.1) });
+        animate(
+          linhas,
+          { opacity: [0, 1], y: [motionTokens.distancia.lg, 0] },
+          { duration: motionTokens.duration.narrativa, ease: SUAVE, delay: stagger(0.1) },
+        );
       },
       { amount: 0.4 },
     );
   };
 
-  document.addEventListener('astro:page-load', revealFoundingYear);
+  /*
+   * Listas longas chegam abertas no HTML, para quem está sem JS e para o
+   * desktop, onde o <summary> fica escondido. No celular elas começam
+   * fechadas: são elas que faziam a página passar de 17 mil pixels.
+   */
+  const colapsarNoCelular = () => {
+    const celular = window.matchMedia('(max-width: 639px)');
+    const blocos = document.querySelectorAll<HTMLDetailsElement>('[data-colapsavel]');
+
+    const aplicar = () => {
+      blocos.forEach((bloco) => {
+        if (bloco.dataset.tocado === 'sim') return;
+        bloco.open = !celular.matches;
+      });
+    };
+
+    blocos.forEach((bloco) => {
+      bloco.addEventListener('toggle', () => {
+        bloco.dataset.tocado = 'sim';
+      });
+    });
+
+    aplicar();
+    celular.addEventListener('change', aplicar);
+  };
+
+  /*
+   * Rede de segurança.
+   *
+   * O IntersectionObserver não garante disparo para elementos ultrapassados
+   * entre dois quadros: numa rolagem rápida dá para passar por um cartão sem
+   * que o observador perceba, e ele ficaria invisível para sempre. Aqui,
+   * sempre que a rolagem para, tudo que já passou da borda inferior e ainda
+   * está em opacidade zero é revelado na marra.
+   *
+   * Nenhuma animação depende disto; é só o que impede conteúdo sumido.
+   */
+  const redeDeSeguranca = () => {
+    const todos = [...GRUPOS_EM_SEQUENCIA.map((s) => `${s} > *`), ...BLOCOS, '[data-marco]'].join(',');
+
+    const varrer = () => {
+      for (const alvo of document.querySelectorAll<HTMLElement>(todos)) {
+        if (alvo.style.opacity !== '0') continue;
+        if (alvo.getBoundingClientRect().top > window.innerHeight) continue;
+        animate(alvo, { opacity: 1, y: 0 }, { duration: motionTokens.duration.rapida, ease: SUAVE });
+      }
+    };
+
+    let agendado: number | undefined;
+    const aoRolar = () => {
+      window.clearTimeout(agendado);
+      agendado = window.setTimeout(varrer, 400);
+    };
+
+    window.addEventListener('scroll', aoRolar, { passive: true });
+    window.setTimeout(varrer, 3000);
+  };
+
+  const iniciar = () => {
+    progressoDeLeitura();
+    revelarAnoDeFundacao();
+    desenharTrajetoria();
+    colapsarNoCelular();
+    revelarAoRolar();
+    redeDeSeguranca();
+  };
+
+  document.addEventListener('astro:page-load', iniciar);
 </script>
+
+<style>
+  /*
+   * A cruz das datas.
+   *
+   * O glifo † (U+2020) foi desenhado como marca de nota de rodapé: sua tinta
+   * mede 10,4px contra 14,7px dos dígitos e termina 5,2px ACIMA da linha de
+   * base, então aparece pequena e flutuando, como um asterisco.
+   *
+   * Aqui ela é ampliada até a altura dos dígitos e descida até assentar na
+   * mesma base. A cruz latina (✝) resolveria o desenho, mas cai na fonte de
+   * emoji e sai colorida — por isso o dagger continua sendo o caractere.
+   *
+   * "line-height: 0" impede que o corpo maior estique a linha.
+   */
+  .cruz {
+    font-size: 1.4em;
+    line-height: 0;
+    vertical-align: -0.26em;
+  }
+</style>

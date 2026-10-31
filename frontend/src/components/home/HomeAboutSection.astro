@@ -1,5 +1,6 @@
 ---
 import type { HomeTranslations } from '../../i18n/translations';
+import { memorialTranslations } from '../../i18n/memorial';
 import { getLocaleFromPath } from '../../i18n/utils';
 
 // Retrato do fundador. Fica em public/, como a foto do hero, para poder ser
@@ -16,7 +17,13 @@ const { memorial } = content;
 // Corpo da homenagem a partir de "sm": cada idioma tem um tamanho próprio para
 // os dois parágrafos quebrarem em 4 + 4 linhas (o texto em inglês é mais curto)
 // e ocuparem a mesma altura, deixando a frase em itálico e a foto no lugar.
-const isPortuguese = getLocaleFromPath(Astro.url.pathname) === 'pt-BR';
+const locale = getLocaleFromPath(Astro.url.pathname);
+const isPortuguese = locale === 'pt-BR';
+
+// As datas e a frase que as substitui na leitura por voz vêm da página de
+// homenagem, para não existirem escritas em dois lugares e acabarem
+// divergindo. Por isso o "years" de translations.ts não é usado aqui.
+const { years, yearsAccessible } = memorialTranslations[locale].hero;
 const memorialBodySize = isPortuguese ? 'sm:text-[1.09375rem]' : 'sm:text-[1.15625rem]';
 
 // Texto institucional no desktop: 16px, com entrelinha ajustada por idioma para
@@ -100,7 +107,10 @@ const aboutBodyLeading = isPortuguese ? 'lg:leading-[1.505]' : 'lg:leading-[1.61
           <h3 id="memorial-name" class="mt-2 text-2xl font-bold leading-tight text-[#101d70] sm:text-[1.85rem]" data-memorial-line>
             {memorial.name}
           </h3>
-          <p class="mt-2 text-base tabular-nums text-[#6f7d98]" data-memorial-line>{memorial.years}</p>
+          <p class="mt-2 text-base tabular-nums text-[#6f7d98]" data-memorial-line>
+            <span aria-hidden="true">{years.nascimento} – <span class="cruz">†</span> {years.falecimento}</span>
+            <span class="sr-only">{yearsAccessible}</span>
+          </p>
           <div
             class:list={[
               'mt-4 max-w-[34rem] space-y-4 text-base leading-relaxed text-[#2f426b] sm:space-y-[1.0375rem] sm:leading-7',
@@ -172,3 +182,24 @@ const aboutBodyLeading = isPortuguese ? 'lg:leading-[1.505]' : 'lg:leading-[1.61
   // primeiro carregamento e a cada troca de página (inclusive troca de idioma).
   document.addEventListener('astro:page-load', revealMemorial);
 </script>
+
+<style>
+  /*
+   * A cruz das datas.
+   *
+   * O glifo † (U+2020) foi desenhado como marca de nota de rodapé: sua tinta
+   * mede 10,4px contra 14,7px dos dígitos e termina 5,2px ACIMA da linha de
+   * base, então aparece pequena e flutuando, como um asterisco.
+   *
+   * Aqui ela é ampliada até a altura dos dígitos e descida até assentar na
+   * mesma base. A cruz latina (✝) resolveria o desenho, mas cai na fonte de
+   * emoji e sai colorida — por isso o dagger continua sendo o caractere.
+   *
+   * "line-height: 0" impede que o corpo maior estique a linha.
+   */
+  .cruz {
+    font-size: 1.4em;
+    line-height: 0;
+    vertical-align: -0.26em;
+  }
+</style>
