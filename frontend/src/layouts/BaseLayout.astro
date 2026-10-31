@@ -38,6 +38,10 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <meta name="astro-view-transitions-enabled" content="true" />
     <meta name="astro-view-transitions-fallback" content="swap" />
     <script>
+      // Efeito de digitação em todos os campos de texto do site.
+      import '../scripts/typingEffect';
+    </script>
+    <script>
       import { navigate } from 'astro:transitions/client';
 
       declare global {
