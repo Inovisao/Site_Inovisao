@@ -1081,7 +1081,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
   if (!session) {
     return (
-      <section className="dashboard-canvas px-5 py-24 sm:px-8">
+      <section className="dashboard-canvas px-5 pb-24 pt-6 sm:px-8 sm:pt-8">
         <motion.div
           className={`${SURFACE} mx-auto max-w-lg p-8 text-center`}
           initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
