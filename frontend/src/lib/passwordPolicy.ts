@@ -4,7 +4,7 @@
  * mude a outra.
  */
 
-export const MIN_PASSWORD_LENGTH = 7;
+export const MIN_PASSWORD_LENGTH = 8;
 
 export const passwordChecks = (password: string) => ({
   length: password.length >= MIN_PASSWORD_LENGTH,
