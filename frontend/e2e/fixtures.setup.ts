@@ -77,6 +77,7 @@ setup('conteúdo de apoio para os testes', async () => {
   // Sessões gravadas no formato que o Playwright carrega e o site lê (localStorage).
   mkdirSync('e2e/.auth', { recursive: true });
   for (const [persona, usuario] of [
+    ['candidata', 'demo.candidata'],
     ['integrante', 'demo.integrante'],
     ['coordenador', 'demo.coordenador'],
     ['host', HOST],

@@ -2,8 +2,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
+import { registerFlowTranslations } from '../../i18n/registerFlow';
+import { ROUTES } from '../../i18n/routes';
 import { clearSession, completeGoogleLogin, getSession, GOOGLE_TOKEN_PARAM, type Session } from '../../lib/auth';
 import { fetchSessionInfo, listEntries, updateEntry, type SessionInfo } from '../../lib/adminApi';
+import { DEMO_PARAM, demoRegisterUrl, LOCAL_DEV_ADMIN_USERNAME } from '../../lib/demoFlow';
 import { mapEvent, mapMember, mapProject, mapTrailStep, StrapiError } from '../../lib/strapi';
 import type {
   StrapiEventEntity,
@@ -20,6 +23,7 @@ import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } fr
 import DashboardTrail from './DashboardTrail';
 import { ProjectCover } from '../projects/ProjectsDirectory';
 import DemoDock, { type DemoPersona, type DevMemberStage } from './DemoDock';
+import DemoStageNav from './DemoStageNav';
 import DashboardUsers from './DashboardUsers';
 import MemberProfileTab from './MemberProfileTab';
 import { DashboardGlyph, EntityGlyph, type DashboardEntityKind, type DashboardIcon } from './dashboardIcons';
@@ -76,7 +80,6 @@ interface DerivedActivity {
   time: string;
 }
 
-const LOCAL_DEV_ADMIN_USERNAME = 'AdministradorProgramador';
 const DEFAULT_VIEW_BY_PERSONA: Record<DemoPersona, string> = {
   member: 'dashboard-manage',
   coordinator: 'dashboard-review',
@@ -274,7 +277,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   // Tela aberta no painel (uma por vez) — atividades e agenda moram na visão geral.
   const [activeView, setActiveView] = useState('dashboard-overview');
   const [devPersona, setDevPersona] = useState<DemoPersona>('host');
-  const [devMemberStage, setDevMemberStage] = useState<DevMemberStage>('pending');
+  const [devMemberStage, setDevMemberStage] = useState<DevMemberStage>('trail');
   const [unlockingSections, setUnlockingSections] = useState(false);
   const previousMemberNeedsTrail = useRef(false);
   const [publicCandidateView, setPublicCandidateView] = useState(false);
@@ -311,6 +314,17 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     setSession(stored);
     setPublicCandidateView(params.get('candidate') === '1');
     setSessionChecked(true);
+
+    // Card Demo: o cadastro em visualização devolve para cá numa fase do integrante.
+    const demoStage = params.get(DEMO_PARAM);
+    if (import.meta.env.DEV && (demoStage === 'trail' || demoStage === 'complete')) {
+      setDevPersona('member');
+      setDevMemberStage(demoStage);
+      setActiveView(demoStage === 'trail' ? 'dashboard-trail' : 'dashboard-profile');
+      params.delete(DEMO_PARAM);
+      const busca = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${busca ? `?${busca}` : ''}`);
+    }
 
     // Mantém compatibilidade com links antigos; os CTAs públicos usam a área de Candidato.
     if (!stored && params.get('register') === '1') {
@@ -402,8 +416,6 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   // Coordenador audita só a própria equipe; o Host audita tudo.
   const isCoordinator = effectivePersona ? effectivePersona === 'coordinator' : (sessionInfo?.isCoordinator ?? false);
   const canReview = isHost || isCoordinator;
-  const realRoleType = sessionInfo?.roleType ?? 'candidate';
-  const profileStatus = sessionInfo?.profileStatus ?? 'none';
   /*
    * O painel completo abre na primeira aprovação e continua aberto: editar o
    * próprio cadastro devolve o registro para a fila (e tira do site público),
@@ -424,18 +436,24 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
         : hasApprovedProfile
           ? 'authenticated'
           : 'candidate';
-  // Situação mostrada na tela de espera (quem chega aqui ainda não foi aprovado).
-  const waitingStatus = profileStatus === 'approved' ? 'pending' : profileStatus;
 
   const selectDevPersona = useCallback((persona: DemoPersona) => {
     setDevPersona(persona);
     setActiveView(DEFAULT_VIEW_BY_PERSONA[persona]);
   }, []);
-  const selectDevMemberStage = useCallback((stage: DevMemberStage) => {
-    setDevPersona('member');
-    setDevMemberStage(stage);
-    setActiveView(stage === 'pending' ? 'dashboard-manage' : stage === 'trail' ? 'dashboard-trail' : 'dashboard-profile');
-  }, []);
+  const selectDevMemberStage = useCallback(
+    (stage: DevMemberStage) => {
+      // Pré-Cadastro: as etapas 1 a 4 moram na página de cadastro (em visualização).
+      if (stage === 'pending') {
+        window.location.assign(demoRegisterUrl(locale, 1));
+        return;
+      }
+      setDevPersona('member');
+      setDevMemberStage(stage);
+      setActiveView(stage === 'trail' ? 'dashboard-trail' : 'dashboard-profile');
+    },
+    [locale],
+  );
 
   /*
    * Escopo dos cadastros. O servidor já recusa editar o que é de outra pessoa
@@ -503,11 +521,12 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     ? devMemberStage === 'complete'
     : mappedTrailSteps.length > 0 && mappedTrailSteps.every((step) => ownTrailProgress.includes(step.id));
   /*
-   * Quem tem cadastro aprovado é integrante, mesmo que a conta ainda esteja
-   * marcada como candidata (contas aprovadas antes da promoção automática).
+   * Sem cadastro aprovado, o lugar da pessoa é a página de cadastro: lá ficam o
+   * questionário (etapa 3) e a espera pela análise (etapa 4). Quem tem cadastro
+   * aprovado é integrante, mesmo que a conta ainda esteja marcada como
+   * candidata (contas aprovadas antes da promoção automática).
    */
-  const isCandidateView = !effectivePersona && realRoleType === 'candidate' && !hasApprovedProfile;
-  const isPendingMember = !isCandidateView && !hasApprovedProfile;
+  const needsRegistration = !effectivePersona && status === 'ready' && !hasApprovedProfile;
   const memberNeedsTrail = !isHost && !isCoordinator && hasApprovedProfile && !trailComplete;
 
   useEffect(() => {
@@ -527,8 +546,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [content.sections],
   );
   const sections = useMemo<DashboardSection[]>(() => {
-    if (isCandidateView) return [];
-    if (isPendingMember) return [sectionById('dashboard-manage', { label: content.profile.singleSectionLabel })];
+    if (needsRegistration) return [];
     if (isHost)
       return [
         sectionById('dashboard-overview'),
@@ -556,11 +574,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       sectionById('dashboard-projects', { locked: memberNeedsTrail }),
       sectionById('dashboard-trail'),
     ];
-  }, [content.profile.singleSectionLabel, isCandidateView, isCoordinator, isHost, isPendingMember, memberNeedsTrail, sectionById]);
+  }, [isCoordinator, isHost, memberNeedsTrail, needsRegistration, sectionById]);
 
   useEffect(() => {
-    if (isCandidateView) {
-      if (activeView !== 'dashboard-candidate') setActiveView('dashboard-candidate');
+    if (needsRegistration) {
+      window.location.replace(ROUTES.register[locale]);
       return;
     }
     if (memberNeedsTrail && activeView !== 'dashboard-trail') {
@@ -570,7 +588,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     if (sections.length > 0 && !sections.some((section) => section.id === activeView && !section.locked)) {
       setActiveView(sections.find((section) => !section.locked)?.id ?? sections[0].id);
     }
-  }, [activeView, isCandidateView, memberNeedsTrail, sections]);
+  }, [activeView, locale, memberNeedsTrail, needsRegistration, sections]);
 
   const toggleTrailStep = useCallback(
     async (stepId: string, done: boolean) => {
@@ -1049,11 +1067,6 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [content.manage.publicationKinds, memberOptions],
   );
 
-  const memberRegistrationLabels = {
-    ...content.manage.members,
-    heading: content.profile.heading,
-    newLabel: content.profile.startLabel,
-  };
   const displayProjects = canReview ? mappedProjects : mappedVisibleProjects;
   // Placeholder local: a integração com a lista real de notificações entra em uma etapa futura.
   const submitCandidateEmail = () => {
@@ -1166,74 +1179,9 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
           {status !== 'ready' ? (
             <DataState status={status} labels={content.states} onRetry={() => void load()} />
-          ) : isCandidateView ? (
-            candidateArea
-          ) : isPendingMember ? (
-            /*
-             * Tela de espera: quem acabou de se cadastrar preenche o próprio
-             * perfil e acompanha a situação. O resto do painel só abre quando a
-             * auditoria aprova (a regra também vale no servidor).
-             */
-            <section id="dashboard-manage" className="mt-10 scroll-mt-28" aria-labelledby="dashboard-profile-heading">
-              <div className={`${SURFACE} p-6`}>
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 id="dashboard-profile-heading" className="text-lg font-bold text-[#101d70]">
-                    {content.profile.statusHeadings[waitingStatus]}
-                  </h2>
-                  {waitingStatus !== 'none' && (
-                    <StatusBadge status={waitingStatus} label={content.review.statusLabels[waitingStatus]} />
-                  )}
-                </div>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#40527a]">
-                  {content.profile.statusParagraphs[waitingStatus]}
-                </p>
-
-                {ownMember?.reviewNote && (
-                  <div className="mt-4 rounded-lg bg-[#f4f6fb] px-4 py-3">
-                    <p className="text-xs font-bold uppercase tracking-wide text-[#8894b4]">
-                      {content.profile.reviewNoteLabel}
-                    </p>
-                    <p className="mt-1 text-sm text-[#40527a]">{ownMember.reviewNote}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-4">
-                <ManagePanel
-                  collection="members"
-                  locale={locale}
-                  labels={content.manage}
-                  formLabels={memberRegistrationLabels}
-                  stateLabels={content.states}
-                  fields={memberFields}
-                  canCreate={!ownMember}
-                  submitLabel={content.profile.submitLabel}
-                  rows={
-                    ownMember
-                      ? [
-                          {
-                            documentId: ownMember.documentId,
-                            label: ownMember.name,
-                            badge: (
-                              <StatusBadge
-                                status={ownMember.submissionStatus ?? 'pending'}
-                                label={content.review.statusLabels[ownMember.submissionStatus ?? 'pending']}
-                              />
-                            ),
-                          },
-                        ]
-                      : []
-                  }
-                  entityById={
-                    new Map(
-                      ownMember ? [[ownMember.documentId, ownMember as unknown as Record<string, unknown>]] : [],
-                    )
-                  }
-                  jwt={session.jwt}
-                  onChanged={() => void load()}
-                />
-              </div>
-            </section>
+          ) : needsRegistration ? (
+            // A caminho da página de cadastro (etapa 3 ou 4).
+            <DataState status="loading" labels={content.states} onRetry={() => void load()} />
           ) : (
             /*
              * Uma tela por vez: a trilha lateral escolhe a vista e a troca é um
@@ -1806,6 +1754,20 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
           activeMemberStage={devMemberStage}
           onSelectPersona={selectDevPersona}
           onSelectMemberStage={selectDevMemberStage}
+          stageNav={
+            devPersona === 'member' ? (
+              <DemoStageNav
+                current={content.demo.memberStages[devMemberStage]}
+                previousLabel={registerFlowTranslations[locale].demo.previous}
+                nextLabel={registerFlowTranslations[locale].demo.next}
+                // Antes do Pós-Cadastro, a etapa 4 do cadastro; depois do Completo, nada.
+                onPrevious={() =>
+                  devMemberStage === 'complete' ? selectDevMemberStage('trail') : window.location.assign(demoRegisterUrl(locale, 4))
+                }
+                onNext={devMemberStage === 'trail' ? () => selectDevMemberStage('complete') : undefined}
+              />
+            ) : undefined
+          }
         />
       ) : (
         <DemoDock content={content.demo} currentUsername={session.user.username} />

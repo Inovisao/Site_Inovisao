@@ -1,0 +1,238 @@
+/*
+ * Etapas 3 e 4 da página de cadastro e o controle do card Demo
+ * (components/register/RegistrationSteps.tsx e RegisterView.tsx).
+ */
+
+/*
+ * Etapa 3: o questionário é longo e a página rola. A coluna azul fica parada na
+ * tela (no desktop), com as etapas sempre à vista.
+ */
+@media (min-width: 1024px) {
+  .register-page--long .register-page__brand {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    align-self: start;
+  }
+
+  .register-page--long .register-page__form {
+    align-items: flex-start;
+    padding-top: 4rem;
+    padding-bottom: 6rem;
+  }
+}
+
+.register-page--long .register-page__form-content {
+  max-width: 44rem;
+}
+
+/* Carregando a situação do cadastro. */
+.register-flow-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  color: #4c5b82;
+}
+
+.register-flow-loading::before {
+  content: "";
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid rgba(32, 40, 99, 0.18);
+  border-top-color: #2f6be6;
+  border-radius: 999px;
+  animation: register-flow-spin 0.8s linear infinite;
+}
+
+@keyframes register-flow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Etapa 4: aguardando a análise. */
+.register-review__icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+}
+
+.register-review__icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.register-review__icon--pending {
+  background: #fff4e0;
+  color: #c97a00;
+}
+
+.register-review__icon--rejected {
+  background: #fdeeed;
+  color: #a63b32;
+}
+
+.register-review__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  margin-top: 1.5rem;
+}
+
+.register-review__badge {
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.register-review__badge--pending {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.register-review__badge--rejected {
+  background: #fdeeed;
+  color: #a63b32;
+}
+
+.register-review__text {
+  margin-top: 0.85rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #4c5b82;
+}
+
+.register-review__note {
+  margin-top: 1.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  background: #f4f6fb;
+}
+
+.register-review__note-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8894b4;
+}
+
+.register-review__note-text {
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  color: #40527a;
+}
+
+.register-review__email {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(47, 107, 230, 0.18);
+  border-radius: 0.75rem;
+  background: #f5f8ff;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #1e3f8f;
+}
+
+.register-review__email svg {
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.1rem;
+}
+
+.register-review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.register-review__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition:
+    background-color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.register-review__button--primary {
+  background: #202863;
+  color: #ffffff;
+}
+
+.register-review__button--primary:hover {
+  background: #2f6be6;
+  transform: translateY(-1px);
+}
+
+.register-review__button--secondary {
+  border: 1px solid rgba(32, 40, 99, 0.18);
+  color: #202863;
+}
+
+.register-review__button--secondary:hover {
+  background: #f4f6fb;
+}
+
+/* Card Demo no cadastro: mesmo visual do dock do painel. */
+.register-demo {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 18px 40px rgba(11, 18, 54, 0.18);
+  backdrop-filter: blur(12px);
+}
+
+.register-demo__label {
+  padding: 0 0.6rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8894b4;
+}
+
+.register-demo-banner {
+  margin-bottom: 1.5rem;
+  padding: 0.7rem 1rem;
+  border: 1px dashed rgba(254, 177, 63, 0.9);
+  border-radius: 0.75rem;
+  background: #fff8ec;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #8a5300;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-flow-loading::before {
+    animation: none;
+  }
+
+  .register-review__button {
+    transition: none;
+  }
+}
