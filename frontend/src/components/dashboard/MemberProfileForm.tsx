@@ -32,7 +32,10 @@ type Props = {
   savingLabel: string;
   submitLabel?: string;
   onSaved: () => void;
-  onCancel: () => void;
+  // Sem onCancel, o botão Cancelar não aparece (etapa 3 do cadastro, primeiro envio).
+  onCancel?: () => void;
+  // Modo de visualização (card Demo): valida tudo normalmente, mas não envia nada.
+  preview?: boolean;
 };
 
 function AreaExamples({ locale }: { locale: Locale }) {
@@ -95,6 +98,7 @@ export default function MemberProfileForm({
   submitLabel,
   onSaved,
   onCancel,
+  preview = false,
 }: Props) {
   const t = memberFormTranslations[locale];
   const id = useId();
@@ -256,6 +260,10 @@ export default function MemberProfileForm({
           block: 'center',
         });
       });
+      return;
+    }
+    if (preview) {
+      onSaved();
       return;
     }
     setBusy(true);
@@ -637,9 +645,11 @@ export default function MemberProfileForm({
         <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
           {busy ? savingLabel : (submitLabel ?? labels.saveLabel)}
         </button>
-        <button type="button" disabled={busy} onClick={onCancel} className={BUTTON_SECONDARY}>
-          {labels.cancelLabel}
-        </button>
+        {onCancel && (
+          <button type="button" disabled={busy} onClick={onCancel} className={BUTTON_SECONDARY}>
+            {labels.cancelLabel}
+          </button>
+        )}
       </div>
     </form>
   );

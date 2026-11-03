@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { DashboardTranslations } from '../../i18n/translations';
 import { login } from '../../lib/auth';
 import { FOCUS_RING } from './dashboardUi';
@@ -76,6 +76,8 @@ interface DemoDockProps {
   activeMemberStage?: DevMemberStage;
   onSelectPersona?: (persona: DemoPersona) => void;
   onSelectMemberStage?: (stage: DevMemberStage) => void;
+  // Setas para passar pelas fases do integrante (ver DemoStageNav), ao lado das personas.
+  stageNav?: ReactNode;
 }
 
 const MEMBER_STAGES: DevMemberStage[] = ['pending', 'trail', 'complete'];
@@ -87,6 +89,7 @@ export default function DemoDock({
   activeMemberStage,
   onSelectPersona,
   onSelectMemberStage,
+  stageNav,
 }: DemoDockProps) {
   const [switching, setSwitching] = useState<DemoPersona | null>(null);
   const [memberMenuOpen, setMemberMenuOpen] = useState(false);
@@ -215,6 +218,7 @@ export default function DemoDock({
             </div>
           );
         })}
+        {stageNav && <div className="ml-1 self-center border-l border-[#202863]/10 pl-1">{stageNav}</div>}
       </div>
 
       <AnimatePresence>

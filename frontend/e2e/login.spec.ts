@@ -100,6 +100,6 @@ test('a nova senha fraca é recusada antes de ir ao servidor', async ({ page }) 
   await page.getByRole('button', { name: 'Salvar senha' }).click();
 
   await expect(page.getByRole('alert')).toHaveText(
-    'A senha precisa ter pelo menos 7 caracteres, uma letra maiúscula, um número e um símbolo (por exemplo, ! # $ @).',
+    'A senha precisa ter pelo menos 8 caracteres, uma letra maiúscula, um número e um símbolo (por exemplo, ! # $ @).',
   );
 });

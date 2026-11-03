@@ -1,14 +1,19 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
 import RevealPasswordInput from '../form/RevealPasswordInput';
-import { CONFIRM_EMAIL_PARAM, confirmEmailCode, register, resendConfirmation } from '../../lib/auth';
+import { registerFlowTranslations } from '../../i18n/registerFlow';
+import { fetchSessionInfo, listEntries } from '../../lib/adminApi';
+import { clearSession, CONFIRM_EMAIL_PARAM, confirmEmailCode, getSession, register, resendConfirmation } from '../../lib/auth';
+import { DEMO_PARAM, DEMO_STEP_PARAM, demoDashboardUrl, isLocalDevAdminSession } from '../../lib/demoFlow';
+import DemoStageNav from '../dashboard/DemoStageNav';
 import LoginPanel from '../navigation/LoginPanel';
 import DottedWave from './DottedWave';
 import MembersOnlyNotice from './MembersOnlyNotice';
+import { RegistrationFormStep, RegistrationReviewStep } from './RegistrationSteps';
 import { isStrongPassword, MIN_PASSWORD_LENGTH, passwordChecks } from '../../lib/passwordPolicy';
 import { StrapiError } from '../../lib/strapi';
 
@@ -41,6 +46,17 @@ const FOCUS_RING =
 const toUsername = (firstName: string, lastName: string) => `${firstName} ${lastName}`.replace(/\s+/g, ' ').trim();
 
 const isTakenError = (error: unknown) => error instanceof StrapiError && /already taken/i.test(error.message);
+
+/*
+ * Situação de quem já tem conta (sessão aberta):
+ *  - checking: consultando o servidor;
+ *  - registration: etapa 3, o questionário (primeiro envio ou edição);
+ *  - review: etapa 4, aguardando a análise (ou recusado, com o parecer);
+ *  - loadError: o servidor não respondeu.
+ * Quem já foi aprovado (ou é Host/Coordenador) vai direto para o painel.
+ */
+type AccountPhase = 'checking' | 'registration' | 'review' | 'loadError';
+const LAST_STEP = 4;
 
 /** Uma regra da senha: bolinha que fica verde, com um check, quando cumprida. */
 function Rule({ label, ok, reduceMotion }: { label: string; ok: boolean; reduceMotion: boolean | null }) {
@@ -77,9 +93,12 @@ function Rule({ label, ok, reduceMotion }: { label: string; ok: boolean; reduceM
 /**
  * Cadastro de quem ainda não é integrante, em página própria: à esquerda, o
  * caminho até virar integrante (quatro passos, com o atual marcado); à direita,
- * o formulário. A conta nasce com o papel Candidato e cai direto na tela de
- * cadastro do painel — ou, com a confirmação por e-mail ligada, passa antes pelo
- * código de 6 dígitos enviado por e-mail.
+ * a etapa atual. 1: a conta (papel Candidato); 2: o código de 6 dígitos enviado
+ * por e-mail (quando a confirmação está ligada); 3: o questionário de
+ * integrante; 4: a espera pela análise. Aprovado, o painel abre.
+ *
+ * Com ?demo=1&etapa=N, a conta local AdministradorProgramador vê as etapas em
+ * modo de visualização (nada é salvo), com setas para passar de uma à outra.
  */
 export default function RegisterView({ locale }: RegisterViewProps) {
   const t = getTranslations(locale).register;
@@ -112,23 +131,122 @@ export default function RegisterView({ locale }: RegisterViewProps) {
   const [noticeOpen, setNoticeOpen] = useState(false);
   // A página não tem a barra de navegação, então o painel de login abre daqui.
   const [loginOpen, setLoginOpen] = useState(false);
+  const [accountPhase, setAccountPhase] = useState<AccountPhase | null>(null);
+  const [ownEntity, setOwnEntity] = useState<Record<string, unknown> | null>(null);
+  const [reviewStatus, setReviewStatus] = useState<'pending' | 'rejected'>('pending');
+  // Modo de visualização do card Demo: a etapa mostrada (1 a 4).
+  const [previewStep, setPreviewStep] = useState<number | null>(null);
+  const noticeTimer = useRef<number | undefined>(undefined);
+  const flow = registerFlowTranslations[locale];
+  const preview = previewStep !== null;
   const shouldReduceMotion = useReducedMotion();
 
   const checks = passwordChecks(password);
   const matchOk = confirm.length > 0 && password === confirm;
-  const currentStep = verified ? 2 : awaitingConfirmation ? 1 : 0;
+  const currentStep =
+    previewStep !== null
+      ? previewStep - 1
+      : accountPhase === 'review'
+        ? 3
+        : accountPhase !== null || verified
+          ? 2
+          : awaitingConfirmation
+            ? 1
+            : 0;
+
+  const scheduleNotice = useCallback(() => {
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNoticeOpen(true), NOTICE_DELAY_MS);
+  }, []);
+
+  /*
+   * Etapas 3 e 4: a situação vem do servidor (/session/me), nunca do navegador.
+   * O cadastro em si só é lido para preencher a edição.
+   */
+  const loadAccount = useCallback(async () => {
+    const session = getSession();
+    if (!session) {
+      setAccountPhase(null);
+      return;
+    }
+    setAccountPhase('checking');
+    try {
+      const info = await fetchSessionInfo(session.jwt);
+      if (info.isHost || info.isCoordinator || info.accessGranted) {
+        window.location.replace(ROUTES.dashboard[locale]);
+        return;
+      }
+      const entity = info.profileId
+        ? ((await listEntries<Record<string, unknown>>('members', session.jwt)).find(
+            (member) => member.documentId === info.profileId,
+          ) ?? null)
+        : null;
+      setOwnEntity(entity);
+      setReviewStatus(info.profileStatus === 'rejected' ? 'rejected' : 'pending');
+      setAccountPhase(entity && info.profileStatus !== 'none' ? 'review' : 'registration');
+    } catch (loadError) {
+      // Sessão vencida: volta para a etapa 1.
+      if (loadError instanceof StrapiError && (loadError.status === 401 || loadError.status === 403)) {
+        clearSession();
+        setAccountPhase(null);
+        scheduleNotice();
+        return;
+      }
+      setAccountPhase('loadError');
+    }
+  }, [locale, scheduleNotice]);
+
+  // Modo de visualização: monta a etapa pedida sem falar com o servidor.
+  const goToPreviewStep = useCallback(
+    (step: number) => {
+      const params = new URLSearchParams(window.location.search);
+      params.set(DEMO_PARAM, '1');
+      params.set(DEMO_STEP_PARAM, String(step));
+      window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+      setPreviewStep(step);
+      setNoticeOpen(false);
+      setError(null);
+      setCodeError(null);
+      setCode('');
+      setAwaitingConfirmation(step === 2);
+      setRegisteredEmail(step === 2 ? flow.demo.previewEmail : '');
+      setEmailFailed(false);
+      setOwnEntity(null);
+      setReviewStatus('pending');
+      setAccountPhase(step === 3 ? 'registration' : step === 4 ? 'review' : null);
+      if (step === 1) scheduleNotice();
+      window.scrollTo({ top: 0 });
+    },
+    [flow.demo.previewEmail, scheduleNotice],
+  );
 
   useEffect(() => {
-    const pending = new URLSearchParams(window.location.search).get(CONFIRM_EMAIL_PARAM);
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get(DEMO_PARAM) === '1' && isLocalDevAdminSession()) {
+      const step = Math.min(LAST_STEP, Math.max(1, Number(params.get(DEMO_STEP_PARAM)) || 1));
+      // O Host é confirmado pelo servidor; sem isso, a página segue o caminho normal.
+      fetchSessionInfo(getSession()!.jwt)
+        .then((info) => (info.isHost ? goToPreviewStep(step) : void loadAccount()))
+        .catch(() => void loadAccount());
+      return () => window.clearTimeout(noticeTimer.current);
+    }
+
+    const pending = params.get(CONFIRM_EMAIL_PARAM);
     if (pending) {
       setRegisteredEmail(pending);
       // Quem volta do login para digitar o código já é integrante: sem aviso.
       setAwaitingConfirmation(true);
       return;
     }
-    const timer = window.setTimeout(() => setNoticeOpen(true), NOTICE_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
+    // Conta já criada: segue de onde parou (etapa 3 ou 4), sem o aviso.
+    if (getSession()) {
+      void loadAccount();
+      return;
+    }
+    scheduleNotice();
+    return () => window.clearTimeout(noticeTimer.current);
+  }, [goToPreviewStep, loadAccount, scheduleNotice]);
 
   const closeNotice = () => {
     setNoticeOpen(false);
@@ -165,6 +283,11 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       setError(t.mismatch);
       return;
     }
+    // Visualização: nenhuma conta é criada.
+    if (preview) {
+      goToPreviewStep(2);
+      return;
+    }
 
     setSubmitting(true);
     setError(null);
@@ -190,7 +313,9 @@ export default function RegisterView({ locale }: RegisterViewProps) {
         setSubmitting(false);
         return;
       }
-      window.location.assign(ROUTES.dashboard[locale]);
+      // Conta pronta (sem confirmação por e-mail): direto para a etapa 3.
+      setSubmitting(false);
+      await loadAccount();
     } catch {
       setError(t.error);
       setSubmitting(false);
@@ -199,13 +324,19 @@ export default function RegisterView({ locale }: RegisterViewProps) {
 
   const verify = async (value: string) => {
     if (verifying || value.length !== CODE_LENGTH) return;
+    if (preview) {
+      goToPreviewStep(3);
+      return;
+    }
     setVerifying(true);
     setCodeError(null);
     try {
       await confirmEmailCode(registeredEmail, value);
-      // Passo 2 concluído: o passo 3, "Preencha seu cadastro", é o painel.
+      // Etapa 2 concluída: segue para a 3, o questionário.
       setVerified(true);
-      window.location.assign(ROUTES.dashboard[locale]);
+      setVerifying(false);
+      setAwaitingConfirmation(false);
+      await loadAccount();
     } catch (verifyError) {
       const message = verifyError instanceof StrapiError ? verifyError.message : '';
       const expired = /expired/i.test(message);
@@ -219,7 +350,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
   };
 
   const resend = async () => {
-    if (cooldown > 0) return;
+    if (cooldown > 0 || preview) return;
     setCodeError(null);
     try {
       await resendConfirmation(registeredEmail);
@@ -241,7 +372,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
   });
 
   return (
-    <main className="register-page">
+    <main className={`register-page${accountPhase === 'registration' ? ' register-page--long' : ''}`}>
       {/* ============ Coluna da marca: o caminho até virar integrante ============ */}
       <section className="register-brand register-page__brand">
         {/* Ondas pontilhadas: no canto superior direito e embaixo. */}
@@ -311,7 +442,51 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       {/* ============ Metade do formulário ============ */}
       <section className="register-page__form" aria-labelledby={formTitleId}>
         <div className="register-page__form-content">
-          {awaitingConfirmation ? (
+          {preview && <p className="register-demo-banner">{flow.demo.previewBanner}</p>}
+          {accountPhase === 'checking' ? (
+            <p className="register-flow-loading" role="status">
+              {flow.loading}
+            </p>
+          ) : accountPhase === 'loadError' ? (
+            <div role="alert">
+              <p className="rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]">{flow.loadError}</p>
+              <button
+                type="button"
+                onClick={() => void loadAccount()}
+                className={`mt-4 inline-flex min-h-11 items-center rounded-full bg-[#202863] px-6 text-sm font-bold text-white transition hover:bg-[#2f6be6] ${FOCUS_RING}`}
+              >
+                {flow.retry}
+              </button>
+            </div>
+          ) : accountPhase === 'registration' ? (
+            /* ============ Etapa 3: o questionário de integrante ============ */
+            <RegistrationFormStep
+              locale={locale}
+              titleId={formTitleId}
+              jwt={getSession()?.jwt ?? ''}
+              entity={ownEntity ?? undefined}
+              preview={preview}
+              onSubmitted={() => (preview ? goToPreviewStep(4) : void loadAccount())}
+              onCancel={ownEntity && !preview ? () => setAccountPhase('review') : undefined}
+            />
+          ) : accountPhase === 'review' ? (
+            /* ============ Etapa 4: aguardando a análise ============ */
+            <RegistrationReviewStep
+              locale={locale}
+              titleId={formTitleId}
+              status={reviewStatus}
+              reviewNote={typeof ownEntity?.reviewNote === 'string' ? ownEntity.reviewNote : null}
+              onEdit={() => (preview ? goToPreviewStep(3) : setAccountPhase('registration'))}
+              onSignOut={
+                preview
+                  ? undefined
+                  : () => {
+                      clearSession();
+                      window.location.assign(ROUTES.home[locale]);
+                    }
+              }
+            />
+          ) : awaitingConfirmation ? (
             /* ============ Passo 2: o código enviado por e-mail ============ */
             <form
               onSubmit={(event) => {
@@ -582,6 +757,23 @@ export default function RegisterView({ locale }: RegisterViewProps) {
           <MembersOnlyNotice content={t.notice} joinHref={`${ROUTES.dashboard[locale]}?candidate=1`} onClose={closeNotice} />
         )}
       </AnimatePresence>
+      {previewStep !== null && (
+        <div className="register-demo" role="toolbar" aria-label={flow.demo.label}>
+          <span className="register-demo__label">{flow.demo.label}</span>
+          <DemoStageNav
+            current={flow.demo.stepOf.replace('{step}', String(previewStep))}
+            previousLabel={flow.demo.previous}
+            nextLabel={flow.demo.next}
+            // Antes da etapa 1, o painel; depois da 4, o Integrante Pós-Cadastro.
+            onPrevious={() =>
+              previewStep > 1 ? goToPreviewStep(previewStep - 1) : window.location.assign(ROUTES.dashboard[locale])
+            }
+            onNext={() =>
+              previewStep < LAST_STEP ? goToPreviewStep(previewStep + 1) : window.location.assign(demoDashboardUrl(locale, 'trail'))
+            }
+          />
+        </div>
+      )}
       <AnimatePresence>
         {loginOpen && <LoginPanel locale={locale} onClose={() => setLoginOpen(false)} onRegister={() => setLoginOpen(false)} />}
       </AnimatePresence>

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SESSOES } from './sessoes';
 
 /*
  * Página de cadastro: tela cheia, sem a barra de navegação, com o aviso de que
@@ -37,4 +38,23 @@ test('a senha só é aceita quando cumpre todas as regras', async ({ page }) => 
   await page.getByRole('button', { name: 'Criar conta' }).click();
 
   await expect(page.getByRole('alert')).toHaveText('A senha ainda não cumpre todas as regras indicadas.');
+});
+
+test.describe('candidata com cadastro enviado', () => {
+  test.use({ storageState: SESSOES.candidata });
+
+  test('o painel leva de volta ao cadastro, na etapa 4, enquanto a análise não sai', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+
+    await expect(page).toHaveURL(/\/pt-br\/cadastro$/);
+    await expect(page.getByRole('heading', { name: 'Cadastro em análise', level: 2 })).toBeVisible();
+    // A etapa atual da trilha à esquerda é a 4, e o aviso de "só integrantes" não aparece.
+    await expect(page.locator('[aria-current=step]')).toContainText('Aguarde a análise');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Editar abre o questionário (etapa 3) já preenchido.
+    await page.getByRole('button', { name: 'Editar cadastro' }).click();
+    await expect(page.getByRole('heading', { name: 'Edite seu cadastro', level: 2 })).toBeVisible();
+    await expect(page.locator('[data-member-field=name] input')).not.toHaveValue('');
+  });
 });

@@ -313,7 +313,7 @@ html.language-transitioning #inovisao-language-transition {
  */
 .password-flip {
   display: inline-block;
-  animation: password-flip 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: password-flip 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes password-flip {

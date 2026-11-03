@@ -35,9 +35,10 @@ test('an expired code, or none at all, asks for a new one', () => {
   assert.deepEqual(checkCode('a3f9c2e1b0d4', '042317', NOW), { result: 'expired' });
 });
 
-test('passwords need 7 characters, an uppercase letter, a number and a symbol', () => {
-  assert.equal(isStrongPassword('Senha1!'), true);
-  assert.equal(isStrongPassword('Sen1!'), false, 'curta demais');
+test('passwords need 8 characters, an uppercase letter, a number and a symbol', () => {
+  assert.equal(isStrongPassword('Senha12!'), true);
+  // 7 caracteres já não bastam.
+  assert.equal(isStrongPassword('Senha1!'), false, 'curta demais');
   assert.equal(isStrongPassword('senha12!'), false, 'sem maiúscula');
   assert.equal(isStrongPassword('Senhaaa!'), false, 'sem número');
   assert.equal(isStrongPassword('Senha123'), false, 'sem símbolo');

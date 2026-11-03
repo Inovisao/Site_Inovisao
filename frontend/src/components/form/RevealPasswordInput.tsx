@@ -15,9 +15,9 @@ import type { ComponentPropsWithoutRef } from 'react';
 // Mesmo caractere que o navegador usa nas senhas (ver scripts/typingEffect.ts).
 const MASK = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent) ? '●' : '•';
 // Tempo por letra: devagar o bastante para ver a troca, sem fazer esperar.
-const MIN_STEP_MS = 45;
-const MAX_STEP_MS = 80;
-const TOTAL_MS = 650;
+const MIN_STEP_MS = 35;
+const MAX_STEP_MS = 65;
+const TOTAL_MS = 500;
 
 interface RevealPasswordInputProps extends Omit<ComponentPropsWithoutRef<'input'>, 'type' | 'value'> {
   value: string;
