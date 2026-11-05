@@ -180,3 +180,15 @@ export async function updatePortalUser(
 export async function fetchSessionInfo(jwt: string): Promise<SessionInfo> {
   return request<SessionInfo>('/api/session/me', jwt);
 }
+
+/*
+ * Cadastro recusado (desfecho final): a pessoa recebe o aviso por e-mail e a
+ * conta, o cadastro e o que ela enviou são excluídos. Só para candidatos que
+ * nunca foram aprovados — a regra vale no servidor.
+ */
+export async function refuseRegistration(documentId: string, reviewNote: string, jwt: string): Promise<void> {
+  await request<{ refused: boolean }>(`/api/session/registrations/${encodeURIComponent(documentId)}/refuse`, jwt, {
+    method: 'POST',
+    body: JSON.stringify({ reviewNote }),
+  });
+}

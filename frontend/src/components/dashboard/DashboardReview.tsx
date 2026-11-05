@@ -4,7 +4,7 @@ import type { DashboardTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import type { Member, SubmissionStatus } from '../../types/content';
 import type { Collection } from '../../lib/adminApi';
-import { updateEntry } from '../../lib/adminApi';
+import { refuseRegistration, updateEntry } from '../../lib/adminApi';
 import { EntityGlyph } from './dashboardIcons';
 import { changedFieldLabels } from './MemberProfileTab';
 import MemberProfileView, { profileHighlights } from './MemberProfileView';
@@ -192,7 +192,17 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
   const [busyId, setBusyId] = useState<string | null>(null);
   const [openDossier, setOpenDossier] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Cadastro aguardando a confirmação de "Recusar" (exclui a conta: pede um segundo clique).
+  const [confirmingRefusal, setConfirmingRefusal] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
+
+  /*
+   * Cadastro de pessoa (sem ser a edição de um perfil já publicado): o
+   * "rejected" quer dizer ajustes solicitados, e existe o "Recusar" de vez.
+   */
+  const isRegistration = (item: ReviewItem) => item.kind === 'member' && !item.revision;
+  const statusLabel = (item: ReviewItem) =>
+    isRegistration(item) && item.status === 'rejected' ? review.member.changesRequestedStatus : review.statusLabels[item.status];
 
   // Histórico: o que já foi decidido, do mais recente para o mais antigo.
   const history = useMemo(
@@ -223,6 +233,21 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
       onChanged();
     } catch (decisionError) {
       setError(decisionError instanceof Error ? decisionError.message : String(decisionError));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const refuse = async (item: ReviewItem) => {
+    const key = `${item.collection}-${item.documentId}`;
+    setBusyId(key);
+    setError(null);
+    try {
+      await refuseRegistration(item.documentId, notes[key] ?? item.reviewNote, jwt);
+      setConfirmingRefusal(null);
+      onChanged();
+    } catch (refusalError) {
+      setError(refusalError instanceof Error ? refusalError.message : String(refusalError));
     } finally {
       setBusyId(null);
     }
@@ -309,7 +334,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-bold text-[#101d70]">{item.title}</p>
-                          <StatusBadge status={item.status} label={review.statusLabels[item.status]} />
+                          <StatusBadge status={item.status} label={statusLabel(item)} />
                         </div>
                         <p className="mt-1 text-xs font-medium text-[#8894b4]">
                           {item.revision
@@ -431,7 +456,22 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                             onClick={() => void decide(item, 'rejected')}
                             className={`rounded-full bg-[#fdeeed] px-4 py-2 text-xs font-bold text-[#a63b32] transition hover:bg-[#fbdedb] disabled:opacity-60 ${FOCUS_RING}`}
                           >
-                            {item.revision ? review.revision.rejectLabel : review.rejectLabel}
+                            {item.revision
+                              ? review.revision.rejectLabel
+                              : isRegistration(item)
+                                ? review.member.requestChangesLabel
+                                : review.rejectLabel}
+                          </button>
+                        )}
+                        {isRegistration(item) && item.status !== 'approved' && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            aria-expanded={confirmingRefusal === key}
+                            onClick={() => setConfirmingRefusal((current) => (current === key ? null : key))}
+                            className={`rounded-full border border-[#a63b32]/30 bg-white px-4 py-2 text-xs font-bold text-[#a63b32] transition hover:bg-[#fdeeed] disabled:opacity-60 ${FOCUS_RING}`}
+                          >
+                            {review.member.refuseLabel}
                           </button>
                         )}
                         {item.status !== 'pending' && !item.revision && (
@@ -446,6 +486,43 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                         )}
                       </div>
                     </div>
+
+                    {/* Recusar exclui a conta: confirmação explícita antes. */}
+                    <AnimatePresence initial={false}>
+                      {confirmingRefusal === key && (
+                        <motion.div
+                          role="alertdialog"
+                          aria-label={review.member.refuseLabel}
+                          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                          animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                          transition={{ duration: shouldReduceMotion ? 0.12 : 0.22, ease: 'easeOut' }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#a63b32]/25 bg-[#fdeeed] px-4 py-3">
+                            <p className="min-w-0 flex-1 text-sm text-[#7d2a23]">{review.member.refuseConfirm}</p>
+                            <div className="flex shrink-0 gap-2">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void refuse(item)}
+                                className={`rounded-full bg-[#a63b32] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#8e3029] disabled:opacity-60 ${FOCUS_RING}`}
+                              >
+                                {review.member.refuseConfirmLabel}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setConfirmingRefusal(null)}
+                                className={`rounded-full bg-white px-4 py-2 text-xs font-bold text-[#202863] transition hover:bg-[#f4f6fb] disabled:opacity-60 ${FOCUS_RING}`}
+                              >
+                                {review.member.refuseCancelLabel}
+                              </button>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </motion.li>
                 );
               })}
@@ -502,7 +579,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                     {item.reviewNote ? ` — “${item.reviewNote}”` : ''}
                   </p>
                 </div>
-                <StatusBadge status={item.status} label={review.statusLabels[item.status]} />
+                <StatusBadge status={item.status} label={statusLabel(item)} />
               </Reveal>
             ))}
           </ol>

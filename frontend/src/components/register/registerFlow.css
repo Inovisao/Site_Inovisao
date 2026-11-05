@@ -71,9 +71,10 @@
   color: #c97a00;
 }
 
+/* Ajustes solicitados ("rejected" no cadastro de pessoa): um aviso, não uma derrota. */
 .register-review__icon--rejected {
-  background: #fdeeed;
-  color: #a63b32;
+  background: #fff1e6;
+  color: #c2410c;
 }
 
 .register-review__heading {
@@ -97,8 +98,8 @@
 }
 
 .register-review__badge--rejected {
-  background: #fdeeed;
-  color: #a63b32;
+  background: #fff1e6;
+  color: #9a3412;
 }
 
 .register-review__text {

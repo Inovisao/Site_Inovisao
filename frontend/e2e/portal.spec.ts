@@ -92,4 +92,22 @@ test.describe('host', () => {
     await expect(page.getByRole('heading', { name: 'Contas do portal' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Papel' }).first()).toBeVisible();
   });
+
+  test('o cadastro de pessoa tem três desfechos, e recusar pede confirmação', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Auditoria/ }).click();
+
+    // Cadastro pendente da candidata de demonstração.
+    const cadastro = page.locator('li', { has: page.getByText('Ana Clara Ribeiro', { exact: true }) }).first();
+    await expect(cadastro.getByRole('button', { name: 'Aprovar' })).toBeVisible();
+    await expect(cadastro.getByRole('button', { name: 'Solicitar ajustes' })).toBeVisible();
+
+    // Recusar exclui a conta: só depois de confirmar. Aqui o teste cancela, sem apagar nada.
+    await cadastro.getByRole('button', { name: 'Recusar', exact: true }).click();
+    const confirmacao = cadastro.getByRole('alertdialog');
+    await expect(confirmacao).toContainText('Não dá para desfazer');
+    await confirmacao.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(confirmacao).toBeHidden();
+    await expect(page.getByText('Ana Clara Ribeiro', { exact: true })).toBeVisible();
+  });
 });

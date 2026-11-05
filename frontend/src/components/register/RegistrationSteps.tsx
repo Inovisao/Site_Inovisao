@@ -73,7 +73,6 @@ interface RegistrationReviewStepProps {
 
 export function RegistrationReviewStep({ locale, titleId, status, reviewNote, onEdit, onSignOut }: RegistrationReviewStepProps) {
   const flow = registerFlowTranslations[locale];
-  const statusLabel = getTranslations(locale).dashboard.review.statusLabels[status];
   const shouldReduceMotion = useReducedMotion();
   const copy = flow.review[status];
 
@@ -102,7 +101,7 @@ export function RegistrationReviewStep({ locale, titleId, status, reviewNote, on
         <h2 id={titleId} className="register-page__form-title">
           {copy.heading}
         </h2>
-        <span className={`register-review__badge register-review__badge--${status}`}>{statusLabel}</span>
+        <span className={`register-review__badge register-review__badge--${status}`}>{copy.badge}</span>
       </div>
       <p className="register-review__text">{copy.paragraph}</p>
 

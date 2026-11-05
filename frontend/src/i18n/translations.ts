@@ -214,6 +214,19 @@ export interface DashboardTranslations {
     // Aviso exibido ao coordenador, que decide só sobre a própria equipe.
     teamScopeHint: string;
     statusLabels: { pending: string; approved: string; rejected: string };
+    /*
+     * Cadastro de pessoa: três desfechos. "rejected" no cadastro de pessoa quer
+     * dizer ajustes solicitados (a pessoa corrige e reenvia); recusar de vez
+     * exclui a conta.
+     */
+    member: {
+      changesRequestedStatus: string;
+      requestChangesLabel: string;
+      refuseLabel: string;
+      refuseConfirm: string;
+      refuseConfirmLabel: string;
+      refuseCancelLabel: string;
+    };
     kinds: { member: string; project: string; publication: string };
     // Dossiê: tudo o que o auditor precisa ver antes de decidir sobre alguém.
     dossier: {
@@ -992,7 +1005,7 @@ export const translations: Record<Locale, Translations> = {
         filters: [
           { id: 'pending', label: 'Pending' },
           { id: 'approved', label: 'Approved' },
-          { id: 'rejected', label: 'Rejected' },
+          { id: 'rejected', label: 'Returned' },
           { id: 'all', label: 'All' },
         ],
         emptyState: 'No submission with this status.',
@@ -1004,6 +1017,15 @@ export const translations: Record<Locale, Translations> = {
         submittedByLabel: 'Submitted by {name}',
         teamScopeHint: 'You decide on the people you advise and the projects you are responsible for.',
         statusLabels: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
+        member: {
+          changesRequestedStatus: 'Changes requested',
+          requestChangesLabel: 'Request changes',
+          refuseLabel: 'Refuse',
+          refuseConfirm:
+            'Refusing deletes this account, the registration and everything the person sent. They get an e-mail saying so. This cannot be undone.',
+          refuseConfirmLabel: 'Refuse and delete',
+          refuseCancelLabel: 'Cancel',
+        },
         kinds: { member: 'Person', project: 'Project', publication: 'Publication' },
         dossier: {
           openLabel: 'View dossier',
@@ -1659,7 +1681,7 @@ export const translations: Record<Locale, Translations> = {
         filters: [
           { id: 'pending', label: 'Pendentes' },
           { id: 'approved', label: 'Aprovadas' },
-          { id: 'rejected', label: 'Recusadas' },
+          { id: 'rejected', label: 'Devolvidas' },
           { id: 'all', label: 'Todas' },
         ],
         emptyState: 'Nenhuma submissão nesta situação.',
@@ -1671,6 +1693,15 @@ export const translations: Record<Locale, Translations> = {
         submittedByLabel: 'Enviado por {name}',
         teamScopeHint: 'Você decide sobre as pessoas que orienta e os projetos de que é responsável.',
         statusLabels: { pending: 'Pendente', approved: 'Aprovado', rejected: 'Recusado' },
+        member: {
+          changesRequestedStatus: 'Ajustes solicitados',
+          requestChangesLabel: 'Solicitar ajustes',
+          refuseLabel: 'Recusar',
+          refuseConfirm:
+            'Recusar exclui esta conta, o cadastro e tudo o que a pessoa enviou. Ela recebe um e-mail avisando. Não dá para desfazer.',
+          refuseConfirmLabel: 'Recusar e excluir',
+          refuseCancelLabel: 'Cancelar',
+        },
         kinds: { member: 'Pessoa', project: 'Projeto', publication: 'Publicação' },
         dossier: {
           openLabel: 'Ver dossiê',

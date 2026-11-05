@@ -15,8 +15,9 @@ export interface RegisterFlowTranslations {
   };
   // Etapa 4: aguardando a análise.
   review: {
-    pending: { heading: string; paragraph: string };
-    rejected: { heading: string; paragraph: string };
+    pending: { heading: string; paragraph: string; badge: string };
+    // "rejected" no cadastro de pessoa: ajustes solicitados (corrigir e reenviar).
+    rejected: { heading: string; paragraph: string; badge: string };
     emailNote: string;
     reviewNoteLabel: string;
     edit: string;
@@ -50,10 +51,12 @@ export const registerFlowTranslations: Record<Locale, RegisterFlowTranslations> 
       pending: {
         heading: 'Registration under review',
         paragraph: 'Your data was submitted and is waiting for review by a coordinator or the Host. You can keep editing it in the meantime.',
+        badge: 'Pending',
       },
       rejected: {
-        heading: 'Registration declined',
-        paragraph: 'Your registration was declined. Adjust the data and it goes back to the queue.',
+        heading: 'Your registration needs changes',
+        paragraph: 'The review team asked for some changes. Read the note below, edit your registration and send it again for review.',
+        badge: 'Changes requested',
       },
       emailNote: 'You will get an e-mail as soon as your registration is approved. Then the portal opens up.',
       reviewNoteLabel: 'Reviewer note',
@@ -85,10 +88,12 @@ export const registerFlowTranslations: Record<Locale, RegisterFlowTranslations> 
       pending: {
         heading: 'Cadastro em análise',
         paragraph: 'Seus dados foram enviados e aguardam a análise de um coordenador ou do Host. Você pode continuar editando enquanto isso.',
+        badge: 'Pendente',
       },
       rejected: {
-        heading: 'Cadastro recusado',
-        paragraph: 'Seu cadastro foi recusado. Ajuste os dados e ele volta para a fila.',
+        heading: 'Seu cadastro precisa de ajustes',
+        paragraph: 'A equipe de análise pediu algumas alterações. Veja o parecer abaixo, edite o cadastro e envie de novo para análise.',
+        badge: 'Ajustes solicitados',
       },
       emailNote: 'Você receberá um e-mail assim que o cadastro for aprovado. Aí o portal inteiro se abre.',
       reviewNoteLabel: 'Parecer da auditoria',
