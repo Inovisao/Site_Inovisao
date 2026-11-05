@@ -38,6 +38,8 @@ const AUTHENTICATED_PLUGIN_ACTIONS = [
 
 // Administração de contas dentro do portal: exclusiva do Host.
 const HOST_ONLY_ACTIONS = ['api::session.session.users', 'api::session.session.updateUser'];
+// Recusar um cadastro (exclui a conta): de quem audita. A alçada é conferida na rota.
+const REVIEWER_ACTIONS = ['api::session.session.refuseRegistration'];
 const DEV_ADMIN_ENABLED_ENV = 'INOVISAO_DEV_ADMIN_ENABLED';
 const DEV_ADMIN_PASSWORD_ENV = 'INOVISAO_DEV_ADMIN_PASSWORD';
 const DEV_ADMIN_USERNAME = 'AdministradorProgramador';
@@ -183,10 +185,10 @@ export default {
     await ensurePermissions(strapi, CANDIDATE_ROLE_TYPE, authenticatedActions);
 
     await ensureCoordinatorRole(strapi);
-    await ensurePermissions(strapi, COORDINATOR_ROLE_TYPE, authenticatedActions);
+    await ensurePermissions(strapi, COORDINATOR_ROLE_TYPE, [...authenticatedActions, ...REVIEWER_ACTIONS]);
 
     const hostRole = await ensureHostRole(strapi);
-    await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS]);
+    await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS, ...REVIEWER_ACTIONS]);
     await applyAuthSettings(strapi);
     await ensureLocalDevAdmin(strapi, hostRole);
     await seedDevData(strapi, process.env[DEV_ADMIN_PASSWORD_ENV]);

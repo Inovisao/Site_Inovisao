@@ -18,7 +18,7 @@ import {
   diffMemberFields,
   readMemberRevision,
 } from '../../../utils/memberRevision';
-import { isFirstApproval, notifyMemberApproved } from '../../../utils/memberNotifications';
+import { notifyMemberDecision } from '../../../utils/memberNotifications';
 import { hideRevision, revisionVisibility } from '../../../utils/revision';
 import {
   applyWriteRules,
@@ -76,9 +76,9 @@ export default factories.createCoreController('api::member.member', ({ strapi })
       decision || touchesProfile || authorEdit
         ? await strapi.documents('api::member.member').findOne({ documentId: ctx.params.id, populate: ['photo'] as never })
         : null;
-    // Situação antes da decisão: a primeira aprovação avisa a pessoa por e-mail.
+    // Situação antes da decisão: aprovação e pedido de ajustes avisam a pessoa por e-mail.
     const statusBefore =
-      data.submissionStatus === 'approved'
+      data.submissionStatus === 'approved' || data.submissionStatus === 'rejected'
         ? (previous ?? (await strapi.documents('api::member.member').findOne({ documentId: ctx.params.id })))?.submissionStatus
         : undefined;
 
@@ -141,7 +141,7 @@ export default factories.createCoreController('api::member.member', ({ strapi })
     const response = await super.update(ctx);
     // Aprovou o cadastro: a conta deixa de ser candidata e vira integrante.
     await promoteApprovedMember(strapi, ctx.params.id);
-    if (isFirstApproval(statusBefore, data.submissionStatus)) await notifyMemberApproved(strapi, ctx.params.id);
+    await notifyMemberDecision(strapi, ctx.params.id, statusBefore, data.submissionStatus);
     return response;
   },
 

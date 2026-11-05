@@ -3,13 +3,17 @@
  *
  * /session/me    — quem está logado, se é Host e em que pé está o cadastro dele.
  * /session/users — lista de contas (só Host), para o auditor liberar acesso.
+ * /session/registrations/:id/refuse — cadastro recusado: exclui a conta (ver
+ *   utils/registrationRefusal.ts). Host ou o coordenador da pessoa.
  *
  * A administração de usuários passa por aqui, e não pela API de usuários do
  * Strapi, para expor só o necessário: nome, e-mail, papel e bloqueio.
  */
 
+import { canRefuseRegistration, refuseRegistration } from '../../../utils/registrationRefusal';
 import {
   CANDIDATE_ROLE_TYPE,
+  canReview,
   COORDINATOR_ROLE_TYPE,
   findOwnMember,
   HOST_ROLE_TYPE,
@@ -110,5 +114,46 @@ export default {
       .findOne({ where: { id: userId }, populate: ['role'] });
 
     ctx.body = serializeUser(updated);
+  },
+
+  async refuseRegistration(ctx) {
+    const requester = ctx.state.user;
+    const documentId = String(ctx.params.id ?? '');
+    // Mesma alçada da auditoria: o Host, ou o coordenador que orienta a pessoa.
+    if (!documentId || !(await canReview(strapi, requester, 'api::member.member', documentId))) return ctx.forbidden();
+
+    const member = (await strapi
+      .documents('api::member.member')
+      .findOne({ documentId, populate: ['submittedBy', 'photo'] as never })) as {
+      documentId: string;
+      name?: string | null;
+      submissionStatus?: string | null;
+      accessGranted?: boolean | null;
+      photo?: { id?: number } | null;
+      submittedBy?: { id?: number } | null;
+    } | null;
+    if (!member) return ctx.notFound();
+
+    const ownerId = member.submittedBy?.id ?? null;
+    const owner = ownerId
+      ? await strapi.query('plugin::users-permissions.user').findOne({ where: { id: ownerId }, populate: ['role'] })
+      : null;
+
+    const check = canRefuseRegistration({
+      submissionStatus: member.submissionStatus,
+      accessGranted: member.accessGranted,
+      ownerId: owner?.id ?? null,
+      ownerRoleType: owner?.role?.type ?? null,
+      requesterId: requester?.id ?? null,
+    });
+    if (!check.ok || !owner) {
+      return ctx.badRequest('This registration cannot be refused', { reason: 'reason' in check ? check.reason : 'no-account' });
+    }
+
+    const { reviewNote } = (ctx.request.body ?? {}) as { reviewNote?: unknown };
+    const note = typeof reviewNote === 'string' ? reviewNote.trim().slice(0, 1000) : '';
+
+    await refuseRegistration(strapi, member, { id: owner.id, email: owner.email }, note);
+    ctx.body = { refused: true };
   },
 };
