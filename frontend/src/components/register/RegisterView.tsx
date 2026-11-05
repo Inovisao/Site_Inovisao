@@ -613,12 +613,6 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                     {cooldown > 0 ? t.resendWait.replace('{seconds}', String(cooldown)) : t.resend}
                   </button>
                 </p>
-                <p className="mt-2 text-center text-sm text-[#5a6a92]">
-                  {t.haveAccount}{' '}
-                  <button type="button" onClick={openLogin} className={`rounded-sm font-bold text-[#2f6be6] hover:underline ${FOCUS_RING}`}>
-                    {t.backToLogin}
-                  </button>
-                </p>
               </motion.div>
             </form>
           ) : (
