@@ -414,21 +414,37 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                       aria-hidden="true"
                     />
                   )}
+                  {/*
+                   * Número e check ficam os dois no círculo: ao concluir a etapa, o
+                   * número some e o check é desenhado (ver global.css).
+                   */}
                   <span
                     className={`register-page__step-dot${isCurrent ? ' is-current' : isDone ? ' is-done' : ''}`}
                   >
-                    {isDone ? (
-                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
-                      </svg>
-                    ) : (
-                      index + 1
-                    )}
+                    <span className="register-page__step-number" aria-hidden={isDone || undefined}>
+                      {index + 1}
+                    </span>
+                    <svg viewBox="0 0 24 24" className="register-page__step-check" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
+                      <path pathLength={1} strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
                   </span>
                   <div className="register-page__step-text">
                     <p className="register-page__step-title">
                       {step.title}
-                      {isCurrent && <span className="register-page__badge">{t.currentStep}</span>}
+                      {/* O selo desliza de uma etapa para a outra (layoutId), depois que a linha chega. */}
+                      {isCurrent && (
+                        <motion.span
+                          layoutId="register-current-step"
+                          className="register-page__badge"
+                          transition={{
+                            layout: shouldReduceMotion
+                              ? { duration: 0 }
+                              : { duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.55 },
+                          }}
+                        >
+                          {t.currentStep}
+                        </motion.span>
+                      )}
                     </p>
                     <p className="register-page__step-description">{step.description}</p>
                   </div>
@@ -442,7 +458,6 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       {/* ============ Metade do formulário ============ */}
       <section className="register-page__form" aria-labelledby={formTitleId}>
         <div className="register-page__form-content">
-          {preview && <p className="register-demo-banner">{flow.demo.previewBanner}</p>}
           {accountPhase === 'checking' ? (
             <p className="register-flow-loading" role="status">
               {flow.loading}
@@ -753,19 +768,23 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       </AnimatePresence>
       {previewStep !== null && (
         <div className="register-demo" role="toolbar" aria-label={flow.demo.label}>
-          <span className="register-demo__label">{flow.demo.label}</span>
-          <DemoStageNav
-            current={flow.demo.stepOf.replace('{step}', String(previewStep))}
-            previousLabel={flow.demo.previous}
-            nextLabel={flow.demo.next}
-            // Antes da etapa 1, o painel; depois da 4, o Integrante Pós-Cadastro.
-            onPrevious={() =>
-              previewStep > 1 ? goToPreviewStep(previewStep - 1) : window.location.assign(ROUTES.dashboard[locale])
-            }
-            onNext={() =>
-              previewStep < LAST_STEP ? goToPreviewStep(previewStep + 1) : window.location.assign(demoDashboardUrl(locale, 'trail'))
-            }
-          />
+          <div className="register-demo__row">
+            <span className="register-demo__label">{flow.demo.label}</span>
+            <DemoStageNav
+              current={flow.demo.stepOf.replace('{step}', String(previewStep))}
+              previousLabel={flow.demo.previous}
+              nextLabel={flow.demo.next}
+              // Antes da etapa 1, o painel; depois da 4, o Integrante Pós-Cadastro.
+              onPrevious={() =>
+                previewStep > 1 ? goToPreviewStep(previewStep - 1) : window.location.assign(ROUTES.dashboard[locale])
+              }
+              onNext={() =>
+                previewStep < LAST_STEP ? goToPreviewStep(previewStep + 1) : window.location.assign(demoDashboardUrl(locale, 'trail'))
+              }
+            />
+          </div>
+          {/* O aviso fica aqui, e não no topo da página: a visualização é idêntica ao cadastro real. */}
+          <p className="register-demo__note">{flow.demo.previewBanner}</p>
         </div>
       )}
       <AnimatePresence>

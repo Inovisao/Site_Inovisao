@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { DashboardFormTranslations, DashboardTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import MemberProfileForm from './MemberProfileForm';
+import { DateField, INVALID_DATE } from '../ui/date-picker';
 import type { Collection } from '../../lib/adminApi';
 import { createEntry, deleteEntry, updateEntry, uploadImage } from '../../lib/adminApi';
 import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from '../../lib/strapi';
@@ -207,18 +208,50 @@ async function buildPayload(fields: FieldDef[], values: FormValues, jwt: string)
   return payload;
 }
 
+/*
+ * Data e hora (eventos): o dia vem do seletor de datas do site e a hora fica num
+ * campo ao lado. O valor continua "AAAA-MM-DDTHH:mm", como no campo do navegador.
+ */
+function DateTimeField({ id, value, onChange, locale }: { id: string; value: string; onChange: (next: string) => void; locale: Locale }) {
+  const [time, setTime] = useState(() => value.slice(11, 16));
+  const date = value.slice(0, 10);
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-2">
+      <DateField
+        id={id}
+        locale={locale}
+        inputClassName={INPUT_CLASSES}
+        value={date}
+        onChange={(next) => onChange(next && next !== INVALID_DATE ? `${next}T${time || '00:00'}` : '')}
+      />
+      <input
+        type="time"
+        aria-label={locale === 'en' ? 'Time' : 'Horário'}
+        value={time}
+        onChange={(event) => {
+          setTime(event.currentTarget.value);
+          if (date) onChange(`${date}T${event.currentTarget.value || '00:00'}`);
+        }}
+        className={INPUT_CLASSES}
+      />
+    </div>
+  );
+}
+
 function Field({
   field,
   label,
   value,
   onChange,
   labels,
+  locale,
 }: {
   field: FieldDef;
   label: string;
   value: FieldValue;
   onChange: (next: FieldValue) => void;
   labels: DashboardTranslations['manage'];
+  locale: Locale;
 }) {
   const id = `${field.name}-${label.replace(/\s+/g, '-').toLowerCase()}`;
 
@@ -327,10 +360,25 @@ function Field({
         />
       )}
 
-      {(field.kind === 'text' || field.kind === 'number' || field.kind === 'date' || field.kind === 'datetime') && (
+      {field.kind === 'date' && (
+        <DateField
+          id={id}
+          locale={locale}
+          inputClassName={INPUT_CLASSES}
+          value={String(value ?? '')}
+          // Data incompleta conta como vazia, como fazia o campo do navegador.
+          onChange={(next) => onChange(next === INVALID_DATE ? '' : next)}
+        />
+      )}
+
+      {field.kind === 'datetime' && (
+        <DateTimeField id={id} locale={locale} value={String(value ?? '')} onChange={onChange} />
+      )}
+
+      {(field.kind === 'text' || field.kind === 'number') && (
         <input
           id={id}
-          type={field.kind === 'number' ? 'number' : field.kind === 'text' ? 'text' : field.kind}
+          type={field.kind === 'number' ? 'number' : 'text'}
           value={String(value ?? '')}
           onChange={(event) => onChange(event.currentTarget.value)}
           className={INPUT_CLASSES}
@@ -497,6 +545,7 @@ export default function ManagePanel({
                     value={values[field.name] ?? ''}
                     onChange={(next) => setValues((current) => ({ ...current, [field.name]: next }))}
                     labels={labels}
+                    locale={locale}
                   />
                 </div>
               ))}
@@ -539,6 +588,7 @@ export default function ManagePanel({
                                 value={values[`${field.name}En`] ?? ''}
                                 onChange={(next) => setValues((current) => ({ ...current, [`${field.name}En`]: next }))}
                                 labels={labels}
+                                locale={locale}
                               />
                             </div>
                           ))}

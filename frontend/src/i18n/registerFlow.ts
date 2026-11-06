@@ -43,7 +43,7 @@ export const registerFlowTranslations: Record<Locale, RegisterFlowTranslations> 
   en: {
     registration: {
       heading: 'Fill in your registration',
-      paragraph: 'These are the details that appear on the People page. The review team checks everything before it goes live.',
+      paragraph: 'Your profile information will be reviewed by the Inovisão coordination and, once approved, shown publicly in the People section of the site, in a card with your details and professional background.',
       editHeading: 'Edit your registration',
       editParagraph: 'Adjust what you need and send it again. It goes back to the review queue.',
     },
@@ -80,7 +80,7 @@ export const registerFlowTranslations: Record<Locale, RegisterFlowTranslations> 
   'pt-BR': {
     registration: {
       heading: 'Preencha seu cadastro',
-      paragraph: 'Estes são os dados que aparecem na página de Integrantes. A auditoria confere tudo antes de publicar.',
+      paragraph: 'As informações do seu perfil serão analisadas pela coordenação do Inovisão e, após a aprovação, exibidas publicamente na seção Integrantes do site, em um card com seus dados e detalhes profissionais.',
       editHeading: 'Edite seu cadastro',
       editParagraph: 'Ajuste o que precisar e envie de novo. Ele volta para a fila de análise.',
     },

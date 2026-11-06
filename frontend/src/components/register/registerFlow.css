@@ -18,13 +18,30 @@
 
   .register-page--long .register-page__form {
     align-items: flex-start;
-    padding-top: 4rem;
+    padding-top: 2.25rem;
     padding-bottom: 6rem;
   }
 }
 
-.register-page--long .register-page__form-content {
-  max-width: 44rem;
+@media (min-width: 1024px) and (min-height: 860px) {
+  .register-page--long .register-page__form {
+    padding-top: 4rem;
+  }
+}
+
+/*
+ * Reserva o espaço da barra de rolagem em todas as etapas: a etapa 3 é longa e
+ * ganha barra, e sem a reserva as duas colunas ficariam alguns pixels mais
+ * estreitas que na etapa 1.
+ */
+html:has(.register-page) {
+  scrollbar-gutter: stable;
+}
+
+/* Etapa 3: o subtítulo é longo, então fica um pouco menor que nas outras etapas. */
+.register-page--long .register-page__form-lead {
+  font-size: 0.8rem;
+  line-height: 1.55;
 }
 
 /* Carregando a situação do cadastro. */
@@ -191,15 +208,20 @@
   background: #f4f6fb;
 }
 
-/* Card Demo no cadastro: mesmo visual do dock do painel. */
+/*
+ * Card Demo no cadastro: mesmo visual do dock do painel. O aviso de que nada é
+ * salvo fica dentro dele, pequeno, para a página continuar idêntica à real.
+ */
 .register-demo {
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
   z-index: 40;
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.15rem;
+  max-width: 17.5rem;
   padding: 0.4rem;
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 1rem;
@@ -217,15 +239,25 @@
   color: #8894b4;
 }
 
-.register-demo-banner {
-  margin-bottom: 1.5rem;
-  padding: 0.7rem 1rem;
-  border: 1px dashed rgba(254, 177, 63, 0.9);
-  border-radius: 0.75rem;
-  background: #fff8ec;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #8a5300;
+/* No computador, o card fica no canto do lado azul: o formulário fica todo à vista. */
+@media (min-width: 1024px) {
+  .register-demo {
+    right: auto;
+    left: 1.25rem;
+  }
+}
+
+.register-demo__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.register-demo__note {
+  padding: 0 0.6rem 0.2rem;
+  font-size: 0.625rem;
+  line-height: 1.35;
+  color: #8894b4;
 }
 
 @media (prefers-reduced-motion: reduce) {

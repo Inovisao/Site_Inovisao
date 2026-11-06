@@ -59,7 +59,7 @@ const pt = {
   bioHelp:
     'Conte brevemente sobre sua trajetória acadêmica e profissional, formação, áreas de atuação ou principais interesses de pesquisa, temas com os quais trabalha ou estuda atualmente, conte um pouquinho sobre você do seu jeito e com suas preferências!\n\nPrefira uma descrição curta, objetiva e profissional.',
   linksHelp:
-    'Adicione até 6 links de sua preferência, como LinkedIn, Currículo Lattes, Instagram, GitHub, ORCID, site pessoal ou outras páginas profissionais e acadêmicas relevantes.\nInsira apenas links que deseje exibir publicamente em seu perfil.',
+    'Adicione até 6 links de sua preferência, como LinkedIn, Lattes, Instagram, GitHub, ORCID, site pessoal ou outras páginas profissionais e acadêmicas relevantes.\nInsira apenas links que deseje exibir publicamente em seu perfil.',
   areaExamples: [
     'Visão Computacional',
     'Aprendizado de Máquina',
@@ -148,7 +148,7 @@ export const memberFormTranslations: Record<Locale, Labels> = {
     bioHelp:
       'Briefly describe your academic and professional journey, education, areas of practice or main research interests, and what you currently work on or study. Tell us a little about yourself in your own way!\n\nPrefer a short, objective and professional description.',
     linksHelp:
-      'Add up to 6 links of your choice, such as LinkedIn, Lattes CV, Instagram, GitHub, ORCID, a personal website or other relevant professional and academic pages.\nOnly include links you want displayed publicly on your profile.',
+      'Add up to 6 links of your choice, such as LinkedIn, Lattes, Instagram, GitHub, ORCID, a personal website or other relevant professional and academic pages.\nOnly include links you want displayed publicly on your profile.',
     areaExamples: [
       'Computer Vision',
       'Machine Learning',

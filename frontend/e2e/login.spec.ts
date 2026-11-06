@@ -17,9 +17,15 @@ const abrir = async (page: import('@playwright/test').Page) => {
 
 test('o menu leva ao portal, sem um item de login à parte', async ({ page }) => {
   await page.goto('/pt-br');
-  await page.getByRole('button', { name: 'Abrir menu' }).click();
 
+  // Logo depois de carregar, o menu ainda pode não ter "acordado" (hidratação):
+  // um clique cedo demais se perde. Clica de novo até o menu abrir.
   const menu = page.getByRole('menu');
+  await expect(async () => {
+    if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Abrir menu' }).click();
+    await expect(menu).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+
   await expect(menu.getByRole('menuitem', { name: 'Portal de integrantes' })).toHaveAttribute('href', '/pt-br/painel');
   await expect(menu.getByRole('menuitem', { name: 'Login' })).toHaveCount(0);
 });

@@ -1,0 +1,424 @@
+/*
+ * Seletor de datas (date-picker.tsx): azul-marinho, branco e detalhes em
+ * amarelo. Tudo fica preso às classes .inv-* e .rdp-* do calendário, sem
+ * mexer no resto do site.
+ */
+
+/* ---------- Campo ---------- */
+.inv-date {
+  position: relative;
+}
+
+.inv-date .inv-date__input {
+  padding-right: 2.75rem;
+}
+
+.inv-date__trigger {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  color: #5a6a92;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.inv-date__trigger:hover,
+.inv-date__trigger[data-state="open"] {
+  background: #eef1fb;
+  color: #101d70;
+}
+
+.inv-date__trigger:focus-visible {
+  outline: 2px solid #2f6be6;
+  outline-offset: 1px;
+}
+
+.inv-date__trigger:disabled {
+  opacity: 0.5;
+}
+
+.inv-date__trigger svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---------- Caixa do calendário ---------- */
+.inv-calendar {
+  z-index: 70;
+  padding: 0.85rem;
+  border: 1px solid rgba(32, 40, 99, 0.12);
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow:
+    0 18px 40px rgba(14, 24, 88, 0.16),
+    0 2px 6px rgba(14, 24, 88, 0.06);
+  font-size: 0.875rem;
+  color: #101d70;
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: inv-calendar-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.inv-calendar[data-state="closed"] {
+  animation: inv-calendar-out 0.12s ease-in forwards;
+}
+
+@keyframes inv-calendar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@keyframes inv-calendar-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* ---------- Calendário de dias (react-day-picker) ---------- */
+.inv-calendar .rdp-root {
+  --rdp-accent-color: #101d70;
+  --rdp-accent-background-color: #eef1fb;
+  --rdp-day-height: 2.35rem;
+  --rdp-day-width: 2.35rem;
+  --rdp-day_button-height: 2.15rem;
+  --rdp-day_button-width: 2.15rem;
+  --rdp-day_button-border-radius: 0.65rem;
+  --rdp-selected-border: 0;
+  --rdp-today-color: #101d70;
+  --rdp-nav-height: 2.25rem;
+  --rdp-nav_button-height: 2rem;
+  --rdp-nav_button-width: 2rem;
+  --rdp-outside-opacity: 0.35;
+  --rdp-disabled-opacity: 0.3;
+  --rdp-dropdown-gap: 0.4rem;
+  font-family: inherit;
+}
+
+.inv-calendar .rdp-month_caption {
+  height: var(--rdp-nav-height);
+  padding-left: 0.15rem;
+}
+
+.inv-calendar .rdp-button_previous,
+.inv-calendar .rdp-button_next {
+  border-radius: 0.55rem;
+  transition: background-color 0.2s ease;
+}
+
+.inv-calendar .rdp-button_previous:hover,
+.inv-calendar .rdp-button_next:hover {
+  background: #eef1fb;
+}
+
+.inv-calendar .rdp-chevron {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: #101d70;
+}
+
+.inv-calendar .rdp-weekday {
+  padding: 0.35rem 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #8894b4;
+  opacity: 1;
+}
+
+.inv-calendar .rdp-day_button {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #101d70;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.inv-calendar .rdp-day:not(.rdp-disabled):not(.rdp-selected) .rdp-day_button:hover {
+  background: #eef1fb;
+}
+
+/* Hoje: contorno amarelo. */
+.inv-calendar .rdp-today:not(.rdp-selected) .rdp-day_button {
+  box-shadow: inset 0 0 0 1.5px #feb13f;
+  font-weight: 700;
+}
+
+/* Escolhido: azul-marinho. */
+.inv-calendar .rdp-selected .rdp-day_button {
+  background: #101d70;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.inv-calendar .rdp-day_button:focus-visible {
+  outline: 2px solid #2f6be6;
+  outline-offset: 1px;
+}
+
+/* ---------- Listas de mês e ano (Listbox) ---------- */
+.inv-calendar .rdp-dropdowns {
+  gap: 0.4rem;
+}
+
+.inv-listbox {
+  position: relative;
+}
+
+.inv-listbox__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 0.55rem 0 0.7rem;
+  border: 1px solid rgba(32, 40, 99, 0.15);
+  border-radius: 0.6rem;
+  background: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  color: #101d70;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.inv-listbox__button:hover,
+.inv-listbox.is-open .inv-listbox__button {
+  border-color: #101d70;
+  background: #f7f8fd;
+}
+
+.inv-listbox__button:focus-visible {
+  outline: 2px solid #2f6be6;
+  outline-offset: 1px;
+}
+
+.inv-listbox__button svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  color: #5a6a92;
+  transition: transform 0.2s ease;
+}
+
+.inv-listbox.is-open .inv-listbox__button svg {
+  transform: rotate(180deg);
+}
+
+/* A lista abre sob o botão, com altura fixa e rolagem interna. */
+.inv-listbox__list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 5;
+  min-width: max(100%, 6rem);
+  max-height: 13.5rem;
+  margin: 0;
+  padding: 0.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  list-style: none;
+  border: 1px solid rgba(32, 40, 99, 0.12);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow:
+    0 14px 30px rgba(14, 24, 88, 0.16),
+    0 2px 6px rgba(14, 24, 88, 0.06);
+  scrollbar-width: thin;
+  scrollbar-color: #c9d0e6 transparent;
+  animation: inv-listbox-in 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.inv-listbox__list:focus {
+  outline: none;
+}
+
+@keyframes inv-listbox-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.inv-listbox__option {
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-transform: capitalize;
+  color: #101d70;
+  cursor: pointer;
+}
+
+.inv-listbox__option.is-active {
+  background: #eef1fb;
+}
+
+.inv-listbox__option.is-current:not(.is-selected) {
+  box-shadow: inset 0 0 0 1.5px #feb13f;
+  font-weight: 700;
+}
+
+.inv-listbox__option.is-selected {
+  background: #101d70;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.inv-listbox__option[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- Calendário de meses ---------- */
+.inv-months {
+  width: 15.5rem;
+}
+
+.inv-months__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.inv-months__nav {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  color: #101d70;
+  transition: background-color 0.2s ease;
+}
+
+.inv-months__nav:hover {
+  background: #eef1fb;
+}
+
+.inv-months__nav svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.inv-months__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.inv-months__month {
+  height: 2.3rem;
+  border-radius: 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: #101d70;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.inv-months__month:hover {
+  background: #eef1fb;
+}
+
+.inv-months__month.is-current:not(.is-selected) {
+  box-shadow: inset 0 0 0 1.5px #feb13f;
+  font-weight: 700;
+}
+
+.inv-months__month.is-selected {
+  background: #101d70;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.inv-months__month:focus-visible {
+  outline: 2px solid #2f6be6;
+  outline-offset: 1px;
+}
+
+/* ---------- Rodapé: Limpar e Hoje ---------- */
+.inv-calendar__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #e6e9f2;
+}
+
+.inv-calendar__clear {
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5a6a92;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.inv-calendar__clear:hover {
+  background: #fdeeed;
+  color: #a63b32;
+}
+
+.inv-calendar__today {
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: #feb13f;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #101d70;
+  transition: background-color 0.15s ease;
+}
+
+.inv-calendar__today:hover {
+  background: #ffc261;
+}
+
+.inv-calendar__today:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.inv-calendar__clear:focus-visible,
+.inv-calendar__today:focus-visible {
+  outline: 2px solid #2f6be6;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-calendar,
+  .inv-calendar[data-state="closed"] {
+    animation-duration: 0.01s;
+  }
+
+  .inv-date__trigger,
+  .inv-calendar .rdp-day_button,
+  .inv-months__month,
+  .inv-listbox__button,
+  .inv-listbox__button svg {
+    transition: none;
+  }
+
+  .inv-listbox__list {
+    animation: none;
+    scroll-behavior: auto;
+  }
+}
