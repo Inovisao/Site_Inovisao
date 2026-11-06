@@ -765,8 +765,24 @@ html.language-transitioning #inovisao-language-transition {
   transition: background-color 0.5s;
 }
 
-.register-page__step-line.is-done {
-  background: rgba(255, 255, 255, 0.65);
+/*
+ * Ao concluir uma etapa, a linha se enche de branco de cima para baixo: o
+ * preenchimento cresce (scaleY) depois que o check aparece e chega à próxima
+ * etapa pouco antes de ela acender.
+ */
+.register-page__step-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.85);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.register-page__step-line.is-done::after {
+  transform: scaleY(1);
+  transition-delay: 0.2s;
 }
 
 .register-page__step-dot {
@@ -781,12 +797,44 @@ html.language-transitioning #inovisao-language-transition {
   font-size: 0.875rem;
   font-weight: 700;
   color: #ffffff;
-  transition: all 0.5s;
+  transition:
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    color 0.35s ease,
+    box-shadow 0.35s ease;
 }
 
-.register-page__step-dot svg {
+/* Número e check ocupam o mesmo lugar no círculo. */
+.register-page__step-number,
+.register-page__step-check {
+  grid-area: 1 / 1;
+}
+
+.register-page__step-number {
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s ease;
+}
+
+.register-page__step-check {
   width: 1rem;
   height: 1rem;
+}
+
+.register-page__step-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.register-page__step-dot.is-done .register-page__step-number {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.register-page__step-dot.is-done .register-page__step-check path {
+  stroke-dashoffset: 0;
+  transition-delay: 0.1s;
 }
 
 .register-page__step-dot.is-done {
@@ -803,6 +851,44 @@ html.language-transitioning #inovisao-language-transition {
   box-shadow:
     0 0 0 4px rgba(254, 177, 63, 0.18),
     0 0 18px rgba(254, 177, 63, 0.35);
+  /* Acende quando a linha termina de descer, com um pulso de luz uma vez só. */
+  transition-delay: 0.6s;
+}
+
+.register-page__step-dot.is-current::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: register-step-pulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.65s both;
+}
+
+@keyframes register-step-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(254, 177, 63, 0.55);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px rgba(254, 177, 63, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-page__step-line::after,
+  .register-page__step-number,
+  .register-page__step-check path {
+    transition-duration: 0.01s;
+    transition-delay: 0s;
+  }
+
+  .register-page__step-dot.is-current {
+    transition-delay: 0s;
+  }
+
+  .register-page__step-dot.is-current::after {
+    animation: none;
+  }
 }
 
 .register-page__step-text {
