@@ -19,6 +19,7 @@ import {
 } from '../../lib/memberProfile';
 import type { MemberLink } from '../../types/content';
 import { LinkIcon } from '../people/MemberLinkIcon';
+import { INVALID_DATE, MonthField } from '../ui/date-picker';
 import type { FieldDef } from './DashboardManage';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, FOCUS_RING, INPUT_CLASSES } from './dashboardUi';
 import './memberProfileForm.css';
@@ -38,7 +39,7 @@ type Props = {
   preview?: boolean;
 };
 
-function AreaExamples({ locale }: { locale: Locale }) {
+export function AreaExamples({ locale, className = 'member-help' }: { locale: Locale; className?: string }) {
   const labels = memberFormTranslations[locale];
   const id = useId();
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
@@ -51,7 +52,7 @@ function AreaExamples({ locale }: { locale: Locale }) {
     <>
       <button
         type="button"
-        className={`member-help ${FOCUS_RING}`}
+        className={`${className} ${FOCUS_RING}`}
         aria-label={labels.examples}
         aria-describedby={position ? id : undefined}
         onMouseEnter={(event) => positionAt(event.clientX, event.clientY)}
@@ -351,14 +352,16 @@ export default function MemberProfileForm({
               {(['startDate', 'endDate'] as const).map((key) => (
                 <div key={key}>
                   <label htmlFor={fieldId(key)}>{t[key]}:</label>
-                  <input
-                    {...inputProps(key)}
-                    type="month"
-                    min="0001-01"
-                    max="9999-12"
-                    value={draft[key]}
-                    onChange={(e) => set(key, e.target.value)}
-                    aria-required
+                  {/* Mesmo seletor de mês do cadastro; guardado como "AAAA-MM". */}
+                  <MonthField
+                    id={fieldId(key)}
+                    locale={locale}
+                    inputClassName={INPUT_CLASSES}
+                    required
+                    invalid={!!errors[key]}
+                    describedBy={errors[key] ? `${fieldId(key)}-error` : undefined}
+                    value={/^\d{4}-\d{2}$/.test(draft[key]) ? draft[key] : draft[key] ? INVALID_DATE : ''}
+                    onChange={(value) => set(key, value)}
                   />
                   {errors[key] && (
                     <p id={`${fieldId(key)}-error`} className="member-field-error">

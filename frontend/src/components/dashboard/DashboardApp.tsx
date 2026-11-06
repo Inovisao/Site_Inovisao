@@ -1710,6 +1710,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                   <ManagePanel
                     bare
                     collection="events"
+                    locale={locale}
                     labels={content.manage}
                     formLabels={content.manage.events}
                     stateLabels={content.states}
