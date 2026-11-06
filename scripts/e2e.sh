@@ -68,7 +68,7 @@ echo "-> backend (porta $porta_api, banco novo)"
   TRANSFER_TOKEN_SALT="$(chave)" JWT_SECRET="$(chave)" ENCRYPTION_KEY="$(chave)" \
   DATABASE_CLIENT=sqlite DATABASE_FILENAME="$banco" \
   INOVISAO_DEV_ADMIN_ENABLED=true INOVISAO_DEV_ADMIN_PASSWORD="$senha" \
-  INOVISAO_DEV_SEED_ENABLED=true \
+  INOVISAO_DEV_SEED_ENABLED=true STRAPI_ADMIN_AUTO_OPEN=false \
   NODE_ENV=development npm run develop
 ) > "$trabalho/backend.log" 2>&1 &
 pids+=($!)
