@@ -1,0 +1,859 @@
+/*
+ * Questionário da etapa 3 da página de cadastro (RegistrationProfileForm.tsx).
+ *
+ * Mesma escala da etapa 1 ("Criar conta"): coluna de 37rem, campos de 46px
+ * com texto de 14px, rótulos de 12px, borda fina e cantos de 12px — as quatro
+ * etapas precisam ter o mesmo tamanho. Azul-marinho, branco e tons azulados.
+ */
+
+.register-form {
+  --rf-navy: #101d70;
+  --rf-label: #1a2560;
+  --rf-text: #40527a;
+  --rf-muted: #5a6a92;
+  --rf-placeholder: #8894b4;
+  --rf-border: rgba(32, 40, 99, 0.15);
+  --rf-border-hover: rgba(32, 40, 99, 0.3);
+  --rf-line: #e6e9f2;
+  --rf-soft: #eef1fb;
+  --rf-badge: #dfe5fa;
+  --rf-focus: #2f6be6;
+  --rf-error: #a63b32;
+  margin-top: 1.25rem;
+  color: var(--rf-navy);
+}
+
+.register-form__fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/*
+ * Entrada da etapa 3, no mesmo ritmo da etapa 2: cada bloco sobe 12px e aparece
+ * 50ms depois do anterior (o título e o texto vêm antes, em RegistrationSteps).
+ */
+.register-form__enter {
+  animation: register-form-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--enter-order, 0) * 50ms);
+}
+
+@keyframes register-form-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes register-form-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-form__enter {
+    animation-name: register-form-fade;
+    animation-delay: 0s;
+  }
+}
+
+/* ---------- Foto ---------- */
+.register-form__photo {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.register-form__avatar {
+  position: relative;
+  flex: 0 0 auto;
+  width: 5.5rem;
+  height: 5.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #dde1ef;
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, #eceff8 0%, #dde1ee 100%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.7),
+    0 4px 12px rgba(14, 24, 88, 0.06);
+  cursor: pointer;
+}
+
+.register-form__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.register-form__silhouette {
+  position: absolute;
+  inset: 14% 12% 0;
+  width: 76%;
+  height: 86%;
+  fill: #a8aeca;
+}
+
+.register-form__camera {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--rf-navy);
+  box-shadow: 0 3px 10px rgba(14, 24, 88, 0.16);
+}
+
+.register-form__camera svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.register-form__photo-text {
+  min-width: 0;
+}
+
+.register-form__photo-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--rf-label);
+}
+
+.register-form__upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.6rem;
+  margin-top: 0.5rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--rf-navy);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--rf-navy);
+  transition: background-color 0.2s ease;
+}
+
+.register-form__upload:hover {
+  background: var(--rf-soft);
+}
+
+.register-form__upload svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.register-form__upload[aria-invalid="true"] {
+  border-color: var(--rf-error);
+}
+
+.register-form__hint {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--rf-muted);
+}
+
+.register-form__text-button {
+  margin-top: 0.25rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--rf-focus);
+}
+
+.register-form__text-button:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Campos da parte inicial ---------- */
+.register-form__field {
+  min-width: 0;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Rótulo igual ao da etapa 1: 12px, negrito, maiúsculas. */
+.register-form__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--rf-label);
+}
+
+.register-form__label-help {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--rf-muted);
+}
+
+/*
+ * Situação no Inovisão: mais afastada das opções de Sexo e com o título colado
+ * à descrição, que tem o mesmo tamanho do subtítulo da etapa (0.8rem).
+ */
+.register-form__field[data-member-field="status"] {
+  margin-top: 1.3rem;
+}
+
+.register-form__field[data-member-field="status"] .register-form__label {
+  margin-bottom: 0.15rem;
+}
+
+.register-form__field[data-member-field="status"] .register-form__label-help {
+  font-size: 0.8rem;
+}
+
+.register-form__input-wrap {
+  position: relative;
+}
+
+/* Campo igual ao da etapa 1: 46px, texto de 14px, borda fina, cantos de 12px. */
+.register-form__input {
+  display: block;
+  width: 100%;
+  height: 2.875rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--rf-border);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  font-size: 0.875rem;
+  color: var(--rf-navy);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.register-form__input::placeholder {
+  color: var(--rf-placeholder);
+  opacity: 1;
+}
+
+.register-form__input:hover {
+  border-color: var(--rf-border-hover);
+}
+
+.register-form__input:focus {
+  outline: none;
+  border-color: var(--rf-focus);
+  box-shadow: 0 0 0 2px rgba(47, 107, 230, 0.25);
+}
+
+.register-form__input[aria-invalid="true"] {
+  border-color: var(--rf-error);
+}
+
+.register-form__input--prefixed {
+  padding-left: 2.85rem;
+}
+
+.register-form__prefix {
+  position: absolute;
+  top: 50%;
+  left: 0.875rem;
+  transform: translateY(-50%);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--rf-navy);
+}
+
+/* ---------- Cartões de escolha ---------- */
+.register-form__choices {
+  display: grid;
+  gap: 0.6rem;
+  border-radius: 0.75rem;
+}
+
+/* Sexo, situação e função: colunas iguais, alinhadas umas com as outras. */
+.register-form__choices--sex,
+.register-form__choices--status,
+.register-form__choices--square {
+  grid-template-columns: 1fr 1fr;
+}
+
+.register-form__choice {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  min-height: 2.875rem;
+  padding: 0.4rem 0.875rem;
+  border: 1px solid var(--rf-border);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--rf-navy);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.register-form__choice:hover {
+  border-color: var(--rf-border-hover);
+}
+
+.register-form__choice input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  border: 1.5px solid #8a93b5;
+  border-radius: 999px;
+  background: #ffffff;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.register-form__choice input:checked {
+  border-color: var(--rf-navy);
+  box-shadow: inset 0 0 0 3px #ffffff;
+  background: var(--rf-navy);
+}
+
+.register-form__choice input:focus-visible {
+  outline: 2px solid var(--rf-focus);
+  outline-offset: 3px;
+}
+
+.register-form__choice:has(input:checked) {
+  border-color: var(--rf-navy);
+  background: #f5f7fe;
+}
+
+.register-form__choices--status .register-form__choice {
+  min-height: 3rem;
+  padding: 0.4rem 1.1rem;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.register-form__choices--status .register-form__choice input {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.register-form__choices--square .register-form__choice {
+  min-height: 2.6rem;
+}
+
+.register-form__choices--square .register-form__choice input {
+  border-radius: 0.25rem;
+}
+
+.register-form__choices--square .register-form__choice input:checked {
+  box-shadow: inset 0 0 0 2.5px #ffffff;
+}
+
+.register-form__choices[aria-invalid="true"] .register-form__choice {
+  border-color: rgba(166, 59, 50, 0.55);
+}
+
+/* ---------- "Continue preenchendo abaixo" ---------- */
+.register-form__continue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  margin-top: 1.1rem;
+  scroll-margin-top: 1.5rem;
+}
+
+.register-form__continue-line {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  color: #5a6a92;
+}
+
+.register-form__continue-line > span {
+  flex: 1;
+  height: 1px;
+  background: #d8dceb;
+}
+
+.register-form__continue-line svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.register-form__continue-text {
+  font-size: 0.8125rem;
+  color: var(--rf-muted);
+}
+
+/* ---------- Seções (função, áreas, sobre, links…) ---------- */
+.register-form__section {
+  padding: 1.6rem 0;
+  border-top: 1px solid var(--rf-line);
+}
+
+.register-form__continue + * > .register-form__section:first-child {
+  margin-top: 0.5rem;
+  border-top: 0;
+}
+
+.register-form__section-head {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.register-form__section-icon {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: 0.05rem;
+  color: var(--rf-navy);
+}
+
+.register-form__section-icon svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.register-form__section-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.register-form__section-title {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--rf-navy);
+}
+
+.register-form__section-help {
+  margin-top: 0.3rem;
+  white-space: pre-line;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--rf-text);
+}
+
+.register-form__section-help strong {
+  font-weight: 700;
+  color: var(--rf-navy);
+}
+
+.register-form__section-body {
+  margin-top: 0.9rem;
+}
+
+/* O selo não herda as maiúsculas do rótulo: é o mesmo "Opcional" das seções de baixo. */
+.register-form__badge {
+  display: inline-flex;
+  letter-spacing: normal;
+  text-transform: none;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--rf-badge);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--rf-navy);
+}
+
+/* "Opcional" de Data de nascimento e Sexo: menor e cinza bem claro, mais discreto ao lado do rótulo. */
+.register-form__badge--subtle {
+  padding: 0.1rem 0.45rem;
+  background: #eef0f4;
+  font-size: 0.625rem;
+}
+
+.register-form__help-button {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: 0.15rem;
+  border: 1.5px solid var(--rf-navy);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--rf-navy);
+}
+
+.register-form__help-button:hover {
+  background: var(--rf-soft);
+}
+
+.register-form__substep {
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.register-form__sublabel {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--rf-label);
+}
+
+/* Período (ex-integrante). */
+.register-form__period {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 1.25rem;
+}
+
+.register-form__period-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--rf-label);
+}
+
+/* Sobre. */
+.register-form__textarea-wrap {
+  position: relative;
+}
+
+.register-form__textarea {
+  height: auto;
+  min-height: 8.5rem;
+  padding: 0.75rem 0.875rem 2rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.register-form__counter {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.65rem;
+  font-size: 0.75rem;
+  color: var(--rf-muted);
+  pointer-events: none;
+}
+
+/* Versão em inglês: recolhida até a pessoa pedir. */
+.register-form__english {
+  overflow: hidden;
+  border: 1px solid #e0e5f3;
+  border-radius: 0.75rem;
+  background: #f3f5fc;
+}
+
+.register-form__english.is-open {
+  background: #ffffff;
+}
+
+.register-form__english-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.4rem 0.875rem 0.4rem 0.6rem;
+  background: #f1f4fc;
+  text-align: left;
+}
+
+.register-form__english.is-open .register-form__english-toggle {
+  background: #edf1fc;
+}
+
+.register-form__english-sign {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid #d6dcef;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--rf-navy);
+}
+
+.register-form__english-sign svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.register-form__english-label {
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--rf-navy);
+}
+
+.register-form__english-chevron {
+  display: grid;
+  color: var(--rf-navy);
+  transition: transform 0.25s ease;
+}
+
+.register-form__english-chevron svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.register-form__english.is-open .register-form__english-chevron {
+  transform: rotate(180deg);
+}
+
+.register-form__english-body {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1rem 1rem 1.15rem;
+}
+
+.register-form__english-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--rf-label);
+}
+
+/* Links. */
+.register-form__links {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.register-form__link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.register-form__link-row .register-form__input-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.register-form__input--link {
+  padding-left: 2.5rem;
+}
+
+.register-form__link-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.875rem;
+  display: grid;
+  color: #5a6a92;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.register-form__link-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.register-form__trash {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.875rem;
+  border: 1px solid var(--rf-border);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #5a6a92;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.register-form__trash:hover {
+  border-color: rgba(166, 59, 50, 0.4);
+  color: var(--rf-error);
+}
+
+.register-form__trash svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.register-form__add-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+  padding: 0.3rem 1rem 0.3rem 0.3rem;
+  border-radius: 0.75rem;
+  background: var(--rf-soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--rf-navy);
+  transition: background-color 0.2s ease;
+}
+
+.register-form__add-link:hover {
+  background: #e2e7f8;
+}
+
+.register-form__add-link-sign {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: #dfe4f7;
+}
+
+.register-form__add-link-sign svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+/* ---------- Envio: o mesmo botão da etapa 1 ---------- */
+.register-form__actions {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--rf-line);
+}
+
+.register-form__submit {
+  min-height: 3rem;
+  border-radius: 999px;
+  background: #202863;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(32, 40, 99, 0.25);
+  transition:
+    background-color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.register-form__submit:hover {
+  background: #2f6be6;
+  transform: translateY(-1px);
+}
+
+.register-form__submit:disabled {
+  opacity: 0.6;
+  transform: none;
+}
+
+.register-form__cancel {
+  min-height: 2.75rem;
+  border: 1px solid rgba(32, 40, 99, 0.18);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--rf-navy);
+}
+
+.register-form__cancel:hover {
+  background: #f4f6fb;
+}
+
+.register-form__alert {
+  border-radius: 0.5rem;
+  background: #fdeeed;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--rf-error);
+}
+
+.register-form__error {
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--rf-error);
+}
+
+/* Telas altas: a mesma parte inicial, com mais folga entre os campos. */
+@media (min-height: 860px) {
+  .register-form {
+    margin-top: 2rem;
+  }
+
+  .register-form__avatar {
+    width: 6.25rem;
+    height: 6.25rem;
+  }
+
+  .register-form__field {
+    margin-top: 1.4rem;
+  }
+
+  .register-form__choices--status .register-form__choice {
+    min-height: 3.25rem;
+  }
+
+  .register-form__continue {
+    margin-top: 2rem;
+  }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 639px) {
+  .register-form__photo {
+    gap: 1rem;
+  }
+
+  .register-form__choices--square,
+  .register-form__period {
+    grid-template-columns: 1fr;
+  }
+
+  .register-form__choices--status .register-form__choice {
+    padding: 0.4rem 0.8rem;
+    gap: 0.6rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-form__input,
+  .register-form__choice,
+  .register-form__choice input,
+  .register-form__english-chevron,
+  .register-form__submit,
+  .register-form__trash,
+  .register-form__add-link {
+    transition: none;
+  }
+}

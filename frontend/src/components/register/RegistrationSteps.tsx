@@ -2,14 +2,15 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { Locale } from '../../i18n/config';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
 import { getTranslations } from '../../i18n/utils';
-import MemberProfileForm from '../dashboard/MemberProfileForm';
+import RegistrationProfileForm from './RegistrationProfileForm';
 import './registerFlow.css';
 
 /*
  * Etapas 3 e 4 da página de cadastro.
  *
- * A etapa 3 é o mesmo questionário "Meu cadastro" que antes ficava no painel
- * (MemberProfileForm): mesmos campos, mesmas validações e o mesmo envio — o
+ * A etapa 3 é o mesmo questionário "Meu cadastro" do painel, com a apresentação
+ * própria do cadastro (RegistrationProfileForm): mesmos campos, mesmas
+ * validações e o mesmo envio — o
  * servidor continua decidindo tudo (cadastro nasce pendente, um por pessoa, só
  * o autor edita). A etapa 4 mostra a situação até a auditoria decidir.
  */
@@ -34,31 +35,34 @@ export function RegistrationFormStep({ locale, titleId, jwt, entity, preview, on
   const shouldReduceMotion = useReducedMotion();
   const editing = Boolean(entity);
 
+  // Mesma entrada da etapa 2: cada bloco sobe um pouco depois do anterior.
+  const enter = (order: number) => ({
+    initial: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const, delay: order * 0.05 },
+  });
+
   return (
-    <motion.div
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <h2 id={titleId} className="register-page__form-title">
+    <div>
+      <motion.h2 {...enter(0)} id={titleId} className="register-page__form-title">
         {editing ? flow.registration.editHeading : flow.registration.heading}
-      </h2>
-      <p className="register-page__form-lead">{editing ? flow.registration.editParagraph : flow.registration.paragraph}</p>
+      </motion.h2>
+      <motion.p {...enter(1)} className="register-page__form-lead">
+        {editing ? flow.registration.editParagraph : flow.registration.paragraph}
+      </motion.p>
       {/* A chave recria o formulário ao trocar de cadastro (ex.: depois de editar). */}
-      <MemberProfileForm
+      <RegistrationProfileForm
         key={String(entity?.documentId ?? 'new')}
         locale={locale}
         entity={entity}
-        fields={[]}
         jwt={jwt}
-        labels={dashboard.manage}
         savingLabel={dashboard.states.saving}
         submitLabel={dashboard.profile.submitLabel}
         preview={preview}
         onSaved={onSubmitted}
         onCancel={onCancel}
       />
-    </motion.div>
+    </div>
   );
 }
 
