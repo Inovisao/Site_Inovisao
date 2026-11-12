@@ -143,3 +143,27 @@ A arquitetura já deixa espaço para essa evolução:
 - `src/config/navigation.ts` centraliza as rotas do menu, facilitando adicionar novas seções alimentadas por conteúdo dinâmico.
 - Cada página (`people.astro`, `projects.astro`) já é um ponto isolado onde chamadas ao Strapi (via `fetch` para a API REST/GraphQL) poderão ser adicionadas futuramente, sem afetar o layout ou a navegação.
 - Nenhuma credencial, token ou URL do Strapi está exposta no código — quando a integração for feita, use variáveis de ambiente (`.env`, não versionado) para a URL da API.
+
+## Kit de movimento
+
+Animações prontas para qualquer página, sem escrever animação nova. Os valores (durações, curva, distâncias) vêm de `src/lib/motion.ts`.
+
+**Em arquivos `.astro`** — basta o atributo ou a classe (`src/styles/motion.css`, comportamento em `src/scripts/motionKit.ts`):
+
+| Uso | O que faz |
+| --- | --- |
+| `data-reveal="up\|down\|left\|right\|scale\|blur\|fade"` | o elemento entra quando aparece na tela |
+| `data-reveal-group="up"` | os filhos diretos entram em sequência |
+| `data-split="words"` | o texto entra palavra por palavra (só texto puro) |
+| `data-magnetic="0.2"` | o elemento é puxado na direção do ponteiro |
+| `data-spotlight` | luz que segue o ponteiro dentro do cartão |
+| `data-tilt="6"` | inclinação 3D conforme o ponteiro |
+| `.ui-shiny` `.ui-marquee` `.ui-float` `.ui-underline` `.ui-press` `.ui-equalizer` | utilitários de brilho, faixa deslizante, flutuação, sublinhado, toque e "tocando agora" |
+
+**Em ilhas React** — os mesmos efeitos como componentes, em `src/components/motion`:
+
+```tsx
+import { Reveal, RevealGroup, RevealItem, TextReveal, Magnetic, SpotlightCard, TiltCard, Marquee, ShinyText } from '../motion';
+```
+
+Regras do kit: sem JS nada fica escondido; com "reduzir movimento" o conteúdo aparece no lugar; os efeitos de ponteiro não rodam em telas de toque. Não use `data-reveal` em um elemento que já é animado por outro script (como as seções da página do Hemerson): os dois disputariam a opacidade.

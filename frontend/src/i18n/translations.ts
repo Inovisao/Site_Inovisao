@@ -337,6 +337,30 @@ export interface HomeTranslations {
     primaryCta: { label: string; href: string };
     secondaryCta: { label: string; href: string };
     scrollHint: string;
+    // As três provas logo abaixo dos botões.
+    proofLabel: string;
+    proof: string[];
+  };
+  // "Por que o Inovisão": o que o laboratório entrega, em quatro pontos. Os
+  // fatos citados aqui têm fonte na página do fundador (link no fim da seção).
+  value: {
+    eyebrow: string;
+    heading: string;
+    paragraph: string;
+    items: Array<{ id: 'applied' | 'models' | 'recognition' | 'talent'; title: string; description: string }>;
+    sourcesLabel: string;
+    sourcesHref: string;
+  };
+  // Parcerias: como trabalhar com o laboratório e para quem é cada caminho.
+  partners: {
+    eyebrow: string;
+    heading: string;
+    paragraph: string;
+    stepsHeading: string;
+    steps: Array<{ title: string; description: string }>;
+    audiencesHeading: string;
+    // "contact" leva ao canal de contato (config/contact.ts); "apply", à área de candidatos.
+    audiences: Array<{ id: 'business' | 'research' | 'students'; title: string; description: string; ctaLabel: string; action: 'contact' | 'apply' }>;
   };
   about: {
     heading: string;
@@ -379,10 +403,11 @@ export interface HomeTranslations {
   cta: {
     heading: string;
     paragraph: string;
+    // O botão principal leva ao canal de contato (config/contact.ts).
     primaryLabel: string;
-    primaryHref: string;
+    // Área de candidatos: usada também pelo cartão "Estudantes" das parcerias.
+    applyHref: string;
     secondaryLabel: string;
-    secondaryHref: string;
   };
 }
 
@@ -542,8 +567,8 @@ export interface Translations {
       or: string;
       interest: string;
       join: string;
-      // Rótulo acessível do X do cabeçalho.
-      close: string;
+      // Saída do aviso sem responder: volta para o início.
+      back: string;
     };
   };
   dashboard: DashboardTranslations;
@@ -584,12 +609,84 @@ export const translations: Record<Locale, Translations> = {
       },
       hero: {
         label: 'Feature section',
-        title: 'Computer Vision and Artificial Intelligence',
+        title: 'Artificial intelligence that sees and solves real problems',
         subtitle:
-          'Inovisão is the research laboratory of Universidade Católica Dom Bosco (UCDB), in Campo Grande, Mato Grosso do Sul.',
-        primaryCta: { label: 'Explore projects', href: '/projects' },
-        secondaryCta: { label: 'Meet the team', href: '/people' },
+          'Inovisão turns computer vision research into solutions for agriculture, livestock, aquaculture and other real-world challenges, together with partner institutions.',
+        primaryCta: { label: 'Partner with us', href: '#parcerias' },
+        secondaryCta: { label: 'Explore projects', href: '/projects' },
         scrollHint: 'Scroll to learn more',
+        proofLabel: 'Why trust Inovisão',
+        proof: [
+          'First computer vision group in Mato Grosso do Sul',
+          "World's most cited study on weed detection",
+          'Awarded at WVC 2023',
+        ],
+      },
+      value: {
+        eyebrow: 'Why Inovisão',
+        heading: 'Leading research with its feet in the field',
+        paragraph:
+          'For more than twenty years the laboratory has taken artificial intelligence out of the paper and into crops, fish farms and drone imagery.',
+        items: [
+          {
+            id: 'applied',
+            title: 'Applied research',
+            description: 'Every project starts from a real problem, from the crop field to the fish tank, and ends in tested technology.',
+          },
+          {
+            id: 'models',
+            title: 'Models built for the problem',
+            description: 'We design and train artificial intelligence and computer vision models for your kind of image and your kind of challenge.',
+          },
+          {
+            id: 'recognition',
+            title: 'International recognition',
+            description:
+              'In 2017 the group published what became the most cited study in the world on weed detection: 136 citations in 37 countries by 2021, according to Scopus.',
+          },
+          {
+            id: 'talent',
+            title: 'Training new talent',
+            description: 'More than two decades training researchers in undergraduate research, master\u2019s and doctoral programs.',
+          },
+        ],
+        sourcesLabel: 'Read the story and its sources',
+        sourcesHref: '/hemerson-pistori',
+      },
+      partners: {
+        eyebrow: 'Partnerships',
+        heading: 'Do you have a challenge that involves images or data?',
+        paragraph: 'Companies, producers and institutions can develop research and innovation projects together with the laboratory.',
+        stepsHeading: 'How it works',
+        steps: [
+          { title: 'First conversation', description: 'You bring the challenge and we assess how computer vision can help.' },
+          { title: 'Joint project', description: 'Together we define scope, data and team, and the solution is developed inside the laboratory.' },
+          { title: 'Applied result', description: 'Models, prototypes and publications that go back to whoever brought the problem.' },
+        ],
+        audiencesHeading: 'Who it is for',
+        audiences: [
+          {
+            id: 'business',
+            title: 'Companies and producers',
+            description: 'Bring a problem from your business to be studied with artificial intelligence.',
+            ctaLabel: 'Talk to the coordination',
+            action: 'contact',
+          },
+          {
+            id: 'research',
+            title: 'Research institutions',
+            description: 'Join forces on projects, publications and funding calls.',
+            ctaLabel: 'Propose a collaboration',
+            action: 'contact',
+          },
+          {
+            id: 'students',
+            title: 'Students',
+            description: 'Do undergraduate research, a master\u2019s or a doctorate in the laboratory.',
+            ctaLabel: 'Apply now',
+            action: 'apply',
+          },
+        ],
       },
       about: {
         heading: 'About Inovisão',
@@ -619,30 +716,29 @@ export const translations: Record<Locale, Translations> = {
         formerMembersLabel: 'Former members',
       },
       research: {
-        heading: 'What we research',
-        paragraph: 'The fronts below come from the categories of the projects registered by the laboratory.',
+        heading: 'Where we work',
+        paragraph: 'Research fronts where the laboratory has ongoing or completed projects.',
         countLabel: '{count} project(s)',
       },
       featuredProjects: {
         heading: 'Featured projects',
-        paragraph: 'Projects marked as featured in the members area.',
+        paragraph: 'Research that left the laboratory to solve concrete problems.',
         viewAllLabel: 'See all projects',
         viewAllHref: '/projects',
       },
       team: {
         heading: 'The people behind it',
-        paragraph: 'Professors, researchers, and students registered in the members area.',
+        paragraph: 'The professors, researchers and students who make the research happen.',
         viewAllLabel: 'See all members',
         viewAllHref: '/people',
         previewCount: 8,
       },
       cta: {
-        heading: 'Want to research with us?',
-        paragraph: 'Inovisão is always open to students, researchers, and partners interested in computer vision.',
-        primaryLabel: 'Apply now',
-        primaryHref: '/dashboard?candidate=1',
-        secondaryLabel: 'Meet the team',
-        secondaryHref: '/people',
+        heading: 'Shall we build the next solution together?',
+        paragraph: 'Bring your challenge or come do research with us. Inovisão is open to partners, researchers and students interested in computer vision.',
+        primaryLabel: 'Talk to the coordination',
+        applyHref: '/dashboard?candidate=1',
+        secondaryLabel: 'I want to research at Inovisão',
       },
     },
     people: {
@@ -869,7 +965,7 @@ export const translations: Record<Locale, Translations> = {
         or: 'or',
         interest: 'Not part of Inovisão yet? Click below to show your interest. You can leave your e-mail and we will let you know when new positions open.',
         join: 'I want to join Inovisão',
-        close: 'Close notice',
+        back: 'Back',
       },
       haveAccount: 'Already have an account?',
       backToLogin: 'Sign in',
@@ -1260,12 +1356,84 @@ export const translations: Record<Locale, Translations> = {
       },
       hero: {
         label: 'Seção de destaque',
-        title: 'Visão Computacional e Inteligência Artificial',
+        title: 'Inteligência artificial que enxerga e resolve problemas reais',
         subtitle:
-          'O Inovisão é o laboratório de pesquisa da Universidade Católica Dom Bosco (UCDB), em Campo Grande, Mato Grosso do Sul.',
-        primaryCta: { label: 'Conheça os projetos', href: '/pt-br/projetos' },
-        secondaryCta: { label: 'Conheça a equipe', href: '/pt-br/integrantes' },
+          'O Inovisão transforma pesquisa em visão computacional em soluções para a agropecuária, a aquicultura e outros desafios do mundo real, em colaboração com instituições parceiras.',
+        primaryCta: { label: 'Seja um parceiro', href: '#parcerias' },
+        secondaryCta: { label: 'Conheça os projetos', href: '/pt-br/projetos' },
         scrollHint: 'Role para saber mais',
+        proofLabel: 'Por que confiar no Inovisão',
+        proof: [
+          'Primeiro grupo de visão computacional de MS',
+          'Estudo mais citado do mundo em detecção de plantas daninhas',
+          'Premiado no WVC 2023',
+        ],
+      },
+      value: {
+        eyebrow: 'Por que o Inovisão',
+        heading: 'Pesquisa de ponta com os pés no campo',
+        paragraph:
+          'Há mais de vinte anos o laboratório tira a inteligência artificial do papel e leva para a lavoura, o tanque de piscicultura e a imagem de drone.',
+        items: [
+          {
+            id: 'applied',
+            title: 'Pesquisa aplicada',
+            description: 'Cada projeto parte de um problema real, da lavoura ao tanque de piscicultura, e termina em tecnologia testada.',
+          },
+          {
+            id: 'models',
+            title: 'Modelos sob medida',
+            description: 'Criamos e treinamos modelos de inteligência artificial e visão computacional para o seu tipo de imagem e de desafio.',
+          },
+          {
+            id: 'recognition',
+            title: 'Reconhecimento internacional',
+            description:
+              'Em 2017 o grupo publicou o estudo que se tornou o mais citado do mundo em detecção de plantas daninhas: 136 citações em 37 países até 2021, segundo o Scopus.',
+          },
+          {
+            id: 'talent',
+            title: 'Formação de talentos',
+            description: 'Mais de duas décadas formando pesquisadores em iniciação científica, mestrado e doutorado.',
+          },
+        ],
+        sourcesLabel: 'Conheça a história e as fontes',
+        sourcesHref: '/pt-br/hemerson-pistori',
+      },
+      partners: {
+        eyebrow: 'Parcerias',
+        heading: 'Tem um desafio que envolve imagens ou dados?',
+        paragraph: 'Empresas, produtores e instituições podem desenvolver projetos de pesquisa e inovação junto com o laboratório.',
+        stepsHeading: 'Como funciona',
+        steps: [
+          { title: 'Conversa inicial', description: 'Você apresenta o desafio e nós avaliamos como a visão computacional pode ajudar.' },
+          { title: 'Projeto em conjunto', description: 'Definimos juntos escopo, dados e equipe, e a solução é desenvolvida dentro do laboratório.' },
+          { title: 'Resultado aplicado', description: 'Modelos, protótipos e publicações que voltam para quem trouxe o problema.' },
+        ],
+        audiencesHeading: 'Para quem é',
+        audiences: [
+          {
+            id: 'business',
+            title: 'Empresas e produtores',
+            description: 'Leve um problema do seu negócio para ser estudado com inteligência artificial.',
+            ctaLabel: 'Falar com a coordenação',
+            action: 'contact',
+          },
+          {
+            id: 'research',
+            title: 'Instituições de pesquisa',
+            description: 'Some forças em projetos, publicações e editais.',
+            ctaLabel: 'Propor uma colaboração',
+            action: 'contact',
+          },
+          {
+            id: 'students',
+            title: 'Estudantes',
+            description: 'Faça iniciação científica, mestrado ou doutorado no laboratório.',
+            ctaLabel: 'Candidatar-se',
+            action: 'apply',
+          },
+        ],
       },
       about: {
         heading: 'Sobre o Inovisão',
@@ -1295,30 +1463,29 @@ export const translations: Record<Locale, Translations> = {
         formerMembersLabel: 'Ex-integrantes',
       },
       research: {
-        heading: 'O que pesquisamos',
-        paragraph: 'As frentes abaixo vêm das categorias dos projetos cadastrados pelo laboratório.',
+        heading: 'Onde atuamos',
+        paragraph: 'Frentes de pesquisa em que o laboratório tem projetos em andamento ou concluídos.',
         countLabel: '{count} projeto(s)',
       },
       featuredProjects: {
         heading: 'Projetos em destaque',
-        paragraph: 'Projetos marcados como destaque na área de integrantes.',
+        paragraph: 'Pesquisas que saíram do laboratório para resolver problemas concretos.',
         viewAllLabel: 'Ver todos os projetos',
         viewAllHref: '/pt-br/projetos',
       },
       team: {
         heading: 'Quem faz o Inovisão',
-        paragraph: 'Professores, pesquisadores e estudantes cadastrados na área de integrantes.',
+        paragraph: 'Professores, pesquisadores e estudantes que fazem a pesquisa acontecer.',
         viewAllLabel: 'Ver todos os integrantes',
         viewAllHref: '/pt-br/integrantes',
         previewCount: 8,
       },
       cta: {
-        heading: 'Quer pesquisar com a gente?',
-        paragraph: 'O Inovisão está sempre aberto a estudantes, pesquisadores e parceiros interessados em visão computacional.',
-        primaryLabel: 'Candidatar-se',
-        primaryHref: '/pt-br/painel?candidate=1',
-        secondaryLabel: 'Conheça a equipe',
-        secondaryHref: '/pt-br/integrantes',
+        heading: 'Vamos construir a próxima solução juntos?',
+        paragraph: 'Traga o seu desafio ou venha pesquisar com a gente. O Inovisão está aberto a parceiros, pesquisadores e estudantes interessados em visão computacional.',
+        primaryLabel: 'Falar com a coordenação',
+        applyHref: '/pt-br/painel?candidate=1',
+        secondaryLabel: 'Quero pesquisar no Inovisão',
       },
     },
     people: {
@@ -1545,7 +1712,7 @@ export const translations: Record<Locale, Translations> = {
         or: 'ou',
         interest: 'Ainda não faz parte do Inovisão? Clique abaixo para demonstrar interesse. Você poderá deixar seu e-mail e avisaremos quando novas vagas forem abertas.',
         join: 'Quero fazer parte do Inovisão',
-        close: 'Fechar aviso',
+        back: 'Voltar',
       },
       haveAccount: 'Já tem uma conta?',
       backToLogin: 'Entrar',

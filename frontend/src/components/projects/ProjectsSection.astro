@@ -79,7 +79,7 @@ const { content, locale } = Astro.props;
       Mesma posição, medida e opacidade da faixa de Integrantes.
     */}
     <svg
-      class="pointer-events-none absolute right-[2.5%] top-[calc(50%-14px)] hidden h-[190px] w-[380px] -translate-y-1/2 text-[#2f6be6] opacity-[0.22] lg:block"
+      class="pointer-events-none absolute right-[2.5%] top-[calc(50%-14px)] ui-float hidden h-[190px] w-[380px] -translate-y-1/2 text-[#2f6be6] opacity-[0.22] lg:block"
       viewBox="0 0 1000 474"
       fill="currentColor"
       fill-rule="evenodd"
@@ -91,8 +91,8 @@ const { content, locale } = Astro.props;
     </svg>
 
     <div class="relative mx-auto flex max-w-3xl flex-col items-center py-[58px] text-center sm:py-[60px]">
-      <h1 id="projects-title" class="text-4xl font-bold text-[#101d70] sm:text-5xl lg:text-[3.55rem]">{content.heading}</h1>
-      <p class="mt-5 max-w-[560px] text-[0.98rem] leading-relaxed text-[#2f426b] sm:text-lg">{content.paragraph}</p>
+      <h1 id="projects-title" data-split="words" class="text-4xl font-bold text-[#101d70] sm:text-5xl lg:text-[3.55rem]">{content.heading}</h1>
+      <p data-reveal="up" style="--reveal-delay: 180ms" class="mt-5 max-w-[560px] text-[0.98rem] leading-relaxed text-[#2f426b] sm:text-lg">{content.paragraph}</p>
     </div>
   </section>
 

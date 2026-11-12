@@ -377,7 +377,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       <section className="register-brand register-page__brand">
         {/* Ondas pontilhadas: no canto superior direito e embaixo. */}
         <DottedWave className="register-page__wave register-page__wave--top" color="#a9c1ff" shape="crest" />
-        <DottedWave className="register-page__wave register-page__wave--bottom" color="#FEB13F" shape="valley" />
+        <DottedWave className="register-page__wave register-page__wave--bottom" color="#FEB13F" shape="valley" animated />
         {/* Sem a barra de navegação nesta página: a saída fica aqui. */}
         <a
           href={ROUTES.home[locale]}
@@ -763,7 +763,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
 
       <AnimatePresence>
         {noticeOpen && (
-          <MembersOnlyNotice content={t.notice} joinHref={`${ROUTES.dashboard[locale]}?candidate=1`} onClose={closeNotice} />
+          <MembersOnlyNotice content={t.notice} joinHref={`${ROUTES.dashboard[locale]}?candidate=1`} backHref={ROUTES.home[locale]} onClose={closeNotice} />
         )}
       </AnimatePresence>
       {previewStep !== null && (

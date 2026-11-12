@@ -76,8 +76,8 @@ const aboutBodyLeading = isPortuguese ? 'lg:leading-[1.505]' : 'lg:leading-[1.61
   -->
   <div class="relative mx-auto grid max-w-[1432px] gap-14 lg:grid-cols-[minmax(0,5fr)_1px_minmax(0,7fr)] lg:gap-x-12 xl:gap-x-16">
     <div class="min-w-0">
-      <h2 class="text-3xl font-bold text-[#101d70] sm:text-4xl">{content.heading}</h2>
-      <div class:list={['mt-6 max-w-[620px] space-y-5 text-base leading-relaxed text-[#2f426b] sm:text-lg lg:text-base', aboutBodyLeading]}>
+      <h2 data-split="words" class="text-3xl font-bold text-[#101d70] sm:text-4xl">{content.heading}</h2>
+      <div data-reveal-group="up" class:list={['mt-6 max-w-[620px] space-y-5 text-base leading-relaxed text-[#2f426b] sm:text-lg lg:text-base', aboutBodyLeading]}>
         {content.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
       </div>
     </div>

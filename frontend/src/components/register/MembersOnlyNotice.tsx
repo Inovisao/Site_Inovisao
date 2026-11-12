@@ -7,7 +7,9 @@ interface MembersOnlyNoticeProps {
   content: Translations['register']['notice'];
   // Área de candidatos: quem quer entrar no laboratório deixa o e-mail lá.
   joinHref: string;
-  // "Sou integrante", o X e o Esc: fecham o aviso e seguem para o cadastro.
+  // Para onde o "Voltar" leva: a página de onde a pessoa veio (o início).
+  backHref: string;
+  // Só "Sou integrante" fecha o aviso e libera o cadastro.
   onClose: () => void;
 }
 
@@ -65,34 +67,24 @@ function HeaderMesh() {
 /**
  * Aviso que abre ao entrar na página de cadastro: a conta é só para quem já
  * faz parte do Inovisão. Quem é integrante segue para o formulário ("Sou
- * integrante", o X ou Esc); quem quer fazer parte vai para a área de
- * candidatos, onde deixa o e-mail para saber das vagas.
+ * integrante"); quem quer fazer parte vai para a área de candidatos, onde
+ * deixa o e-mail para saber das vagas.
+ *
+ * Não há X nem Esc: o aviso é uma pergunta, e fechá-lo sem responder deixava
+ * qualquer pessoa cair no formulário. As saídas são responder ou "Voltar".
  */
-export default function MembersOnlyNotice({ content, joinHref, onClose }: MembersOnlyNoticeProps) {
+export default function MembersOnlyNotice({ content, joinHref, backHref, onClose }: MembersOnlyNoticeProps) {
   const titleId = useId();
   const textId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const reduce = useReducedMotion();
-  // A página recria onClose a cada render; o ref evita refazer o efeito (e roubar o foco) por isso.
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
   useEffect(() => {
     // O foco vai para o diálogo, não para um botão: nenhuma resposta fica pré-escolhida.
     dialogRef.current?.focus({ preventScroll: true });
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    // Esc fecha como o X, esteja o foco onde estiver enquanto o aviso está aberto.
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      onCloseRef.current();
-    };
-    // Na captura da janela: roda antes de qualquer outro ouvinte que pare o evento.
-    window.addEventListener('keydown', closeOnEscape, true);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', closeOnEscape, true);
     };
   }, []);
 
@@ -137,11 +129,12 @@ export default function MembersOnlyNotice({ content, joinHref, onClose }: Member
         <header className="members-notice__header">
           <HeaderMesh />
           <span aria-hidden="true" className="nav-logotype members-notice__logo" />
-          <button type="button" onClick={onClose} aria-label={content.close} className="members-notice__close">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+          <a href={backHref} className="members-notice__back">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
             </svg>
-          </button>
+            {content.back}
+          </a>
         </header>
         <div aria-hidden="true" className="members-notice__rule" />
 

@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroSection from '../components/sections/HeroSection.astro';
 import HomeAboutSection from '../components/home/HomeAboutSection.astro';
+import HomeValueSection from '../components/home/HomeValueSection.astro';
+import HomePartnerSection from '../components/home/HomePartnerSection.astro';
 import HomeCtaSection from '../components/home/HomeCtaSection.astro';
 import HomeFeatured from '../components/home/HomeFeatured';
 import HomeStats from '../components/home/HomeStats';
@@ -12,10 +14,13 @@ const t = getTranslations('en');
 
 <BaseLayout title={t.home.meta.title} description={t.home.meta.description} pageKey="home" hasHero>
   <main>
+    {/* Ordem de landing page: promessa, quem somos e o fundador, o que entrega, prova, trabalho, como ser parceiro, convite. */}
     <HeroSection content={t.home.hero} />
     <HomeAboutSection content={t.home.about} />
+    <HomeValueSection content={t.home.value} />
     <HomeStats client:idle transition:persist="home-stats" content={t.home.stats} locale={'en'} />
     <HomeFeatured client:idle transition:persist="home-featured" content={t.home} projects={t.projects} people={t.people} locale={'en'} />
-    <HomeCtaSection content={t.home.cta} />
+    <HomePartnerSection content={t.home.partners} applyHref={t.home.cta.applyHref} locale={'en'} />
+    <HomeCtaSection content={t.home.cta} locale={'en'} />
   </main>
 </BaseLayout>

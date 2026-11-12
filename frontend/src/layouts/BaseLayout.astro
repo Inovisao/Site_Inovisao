@@ -1,5 +1,6 @@
 ---
 import Navigation from '../components/navigation/Navigation';
+import SiteFooter from '../components/layout/SiteFooter.astro';
 import { ROUTES, type PageKey } from '../i18n/routes';
 import { getLocaleFromPath } from '../i18n/utils';
 import '../styles/global.css';
@@ -39,9 +40,22 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <meta name="generator" content={Astro.generator} />
     <meta name="astro-view-transitions-enabled" content="true" />
     <meta name="astro-view-transitions-fallback" content="swap" />
+    <!--
+      Liga o estado inicial das entradas (data-reveal) antes da primeira pintura,
+      para nada aparecer e sumir. Se o kit não carregar em 3 s, a classe sai e o
+      conteúdo volta a aparecer: nenhuma falha de rede esconde a página.
+    -->
+    <script is:inline>
+      document.documentElement.classList.add('motion-on');
+      setTimeout(function () {
+        if (!window.__inovisaoMotionKit) document.documentElement.classList.remove('motion-on');
+      }, 3000);
+    </script>
     <script>
       // Efeito de digitação em todos os campos de texto do site.
       import '../scripts/typingEffect';
+      // Kit de movimento: entradas ao rolar e efeitos de ponteiro (styles/motion.css).
+      import '../scripts/motionKit';
     </script>
     <script>
       import { navigate } from 'astro:transitions/client';
@@ -254,5 +268,7 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
       )
     }
     <slot />
+    {/* Rodapé geral: some junto com a navegação (cadastro em tela cheia) e no painel, que é uma aplicação. */}
+    {!hideNavigation && pageKey !== 'dashboard' && <SiteFooter locale={locale} />}
   </body>
 </html>
