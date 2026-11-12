@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./motion.css";
 
 @theme {
   /* Azul institucional provisório, extraído da imagem fundo.png. */

@@ -138,14 +138,27 @@ export interface MemorialTranslations {
     titulos: Record<string, string>;
     // Só no inglês: avisa que os vídeos são falados em português.
     avisoIdioma?: string;
+    // Filtro da lista, por tema (ver MemorialClipTema em clips.ts).
+    filtroLabel: string;
+    temas: { todos: string; fundamentos: string; pratica: string; mundo: string };
+    listaLabel: string;
+    assistirComSom: string;
+    tocandoAgora: string;
+    anterior: string;
+    proximo: string;
+    // "{atual}" e "{total}" são trocados pelos números.
+    contador: string;
+    abrirNoYoutube: string;
+    verCanal: string;
     ativarSom: string;
-    desativarSom: string;
     pausarPrevias: string;
     retomarPrevias: string;
     novaAba: string;
     participacaoEm: string;
     emFoco: string;
   };
+  // Menu interno da página: uma entrada por seção, na ordem em que aparecem.
+  nav: { label: string; items: Array<{ id: string; label: string }> };
   // "Antes da revolução": o que ele já fazia enquanto o assunto ainda não era
   // de todo mundo. Cada marco carrega a própria fonte.
   beforeBoom: {
@@ -447,7 +460,7 @@ const ptBR: MemorialTranslations = {
     eyebrow: 'Nas palavras dele',
     heading: 'Cortes e participações',
     intro:
-      'Trechos em que ele explica, do próprio jeito, as ideias a que dedicou a carreira — do canal dele e de podcasts em que foi convidado. A prévia começa sem som assim que o corte entra na tela; toque no alto-falante para ouvi-lo.',
+      'Aulas curtas e conversas em que ele explica, do próprio jeito, as ideias a que dedicou a carreira — do canal dele e de podcasts em que foi convidado. Escolha um corte na lista; a prévia começa sem som, e um toque liga o áudio.',
     titulos: {
       papoDeCiencia: 'Inteligência Artificial: O Futuro é Agora — Papo de Ciência #12',
       empregos: 'Inteligência Artificial e o Futuro dos Empregos (2017)',
@@ -459,13 +472,36 @@ const ptBR: MemorialTranslations = {
       rag: 'RAG — Geração Aumentada por Recuperação',
       prompt: 'Engenharia de prompt',
     },
+    filtroLabel: 'Filtrar os cortes por tema',
+    temas: { todos: 'Todos', fundamentos: 'Para entender IA', pratica: 'Técnicas na prática', mundo: 'IA no mundo real' },
+    listaLabel: 'Lista de cortes',
+    assistirComSom: 'Assistir com som',
+    tocandoAgora: 'Tocando agora',
+    anterior: 'Corte anterior',
+    proximo: 'Próximo corte',
+    contador: '{atual} de {total}',
+    abrirNoYoutube: 'Abrir no YouTube',
+    verCanal: 'Ver o canal completo',
     ativarSom: 'Ativar o som deste corte',
-    desativarSom: 'Desativar o som deste corte',
-    pausarPrevias: 'Pausar as prévias',
-    retomarPrevias: 'Retomar as prévias',
+    pausarPrevias: 'Pausar a prévia',
+    retomarPrevias: 'Retomar a prévia',
     novaAba: 'abre no YouTube, em nova aba',
     participacaoEm: 'Participação no canal',
     emFoco: 'Tocando a prévia deste corte, sem som.',
+  },
+  nav: {
+    label: 'Seções desta página',
+    items: [
+      { id: 'quem-foi', label: 'Quem foi' },
+      { id: 'inovisao', label: 'Inovisão' },
+      { id: 'pesquisas', label: 'Pesquisas' },
+      { id: 'reconhecimentos', label: 'Conquistas' },
+      { id: 'antes', label: 'Pioneirismo' },
+      { id: 'cortes', label: 'Cortes e aulas' },
+      { id: 'formacao', label: 'Formação' },
+      { id: 'legado', label: 'Legado' },
+      { id: 'fontes', label: 'Fontes' },
+    ],
   },
   beforeBoom: {
     eyebrow: 'Antes da revolução',
@@ -908,7 +944,7 @@ const en: MemorialTranslations = {
     eyebrow: 'In his own words',
     heading: 'Clips and Appearances',
     intro:
-      'Excerpts where he explains, in his own way, the ideas he devoted his career to \u2014 from his own channel and from podcasts he was invited to. The preview starts muted as soon as a clip reaches the screen; tap the speaker to hear him.',
+      'Short lessons and conversations where he explains, in his own way, the ideas he devoted his career to \u2014 from his own channel and from podcasts he was invited to. Pick a clip from the list; the preview starts muted, and one tap turns the sound on.',
     titulos: {
       papoDeCiencia: 'Artificial Intelligence: The Future Is Now — Papo de Ciência #12',
       empregos: 'Artificial Intelligence and the Future of Jobs (2017)',
@@ -921,13 +957,36 @@ const en: MemorialTranslations = {
       prompt: 'Prompt engineering',
     },
     avisoIdioma: 'The videos are spoken in Portuguese. YouTube offers automatic captions and translation.',
+    filtroLabel: 'Filter clips by theme',
+    temas: { todos: 'All', fundamentos: 'Understanding AI', pratica: 'Hands-on techniques', mundo: 'AI in the real world' },
+    listaLabel: 'Clip list',
+    assistirComSom: 'Watch with sound',
+    tocandoAgora: 'Now playing',
+    anterior: 'Previous clip',
+    proximo: 'Next clip',
+    contador: '{atual} of {total}',
+    abrirNoYoutube: 'Open on YouTube',
+    verCanal: 'See the full channel',
     ativarSom: 'Turn on sound for this clip',
-    desativarSom: 'Turn off sound for this clip',
-    pausarPrevias: 'Pause previews',
-    retomarPrevias: 'Resume previews',
+    pausarPrevias: 'Pause preview',
+    retomarPrevias: 'Resume preview',
     novaAba: 'opens on YouTube, in a new tab',
     participacaoEm: 'Guest appearance on',
     emFoco: 'Playing this clip preview, muted.',
+  },
+  nav: {
+    label: 'Sections on this page',
+    items: [
+      { id: 'quem-foi', label: 'Who he was' },
+      { id: 'inovisao', label: 'Inovisão' },
+      { id: 'pesquisas', label: 'Research' },
+      { id: 'reconhecimentos', label: 'Recognition' },
+      { id: 'antes', label: 'Ahead of his time' },
+      { id: 'cortes', label: 'Clips and lessons' },
+      { id: 'formacao', label: 'Mentorship' },
+      { id: 'legado', label: 'Legacy' },
+      { id: 'fontes', label: 'Sources' },
+    ],
   },
   beforeBoom: {
     eyebrow: 'Before the boom',

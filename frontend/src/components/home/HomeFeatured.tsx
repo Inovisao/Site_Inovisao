@@ -103,6 +103,8 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
             {researchAreas.map((area, index) => (
               <motion.article
                 key={area.id}
+                // Luz que segue o ponteiro dentro do cartão (styles/motion.css).
+                data-spotlight=""
                 className="group/area rounded-2xl border border-[#202863]/10 bg-[#f8faff] p-6 shadow-[0_6px_18px_rgba(32,40,99,0.05)] motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1.5 motion-safe:hover:border-[#2f6be6]/30 motion-safe:hover:shadow-[0_16px_34px_rgba(32,40,99,0.10)]"
                 {...reveal(index * 0.08)}
               >

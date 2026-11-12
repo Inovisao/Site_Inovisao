@@ -13,9 +13,22 @@
  * (ver "avisoIdioma" em memorial.ts) em vez de fingir que há legenda.
  */
 
+/*
+ * Tema de cada corte, para o filtro da lista. A divisão foi feita pelo título
+ * dos vídeos, não por uma classificação dele:
+ *  - fundamentos: o que é e como chegou até aqui a inteligência artificial;
+ *  - pratica: uma técnica explicada para quem vai usar (RAG, prompt);
+ *  - mundo: a IA fora do laboratório — lavoura, emprego, conversa pública.
+ */
+export type MemorialClipTema = 'fundamentos' | 'pratica' | 'mundo';
+
+export const MEMORIAL_CLIP_TEMAS: MemorialClipTema[] = ['fundamentos', 'pratica', 'mundo'];
+
 export interface MemorialClip {
   /** Chave estável: liga este corte ao texto traduzido em memorial.ts. */
   id: string;
+  /** Ausente só no corte em destaque do "Legado", que não entra na lista. */
+  tema?: MemorialClipTema;
   /** ID do vídeo no YouTube. */
   videoId: string;
   /** Segundo inicial do corte. Ausente = começa do zero. */
@@ -36,21 +49,21 @@ export const MEMORIAL_CLIPS: MemorialClip[] = [
    * Foi a única participação externa que conseguimos confirmar na fonte —
    * havendo outras, basta acrescentá-las aqui com o campo "canal".
    */
-  { id: 'papoDeCiencia', videoId: '6RrNnqMJPro', canal: 'Mídia Ciência' },
+  { id: 'papoDeCiencia', tema: 'mundo', videoId: '6RrNnqMJPro', canal: 'Mídia Ciência' },
   // Abertura: o vídeo mais recente dele, e o de título mais aberto.
-  { id: 'despertar', videoId: 'yJ0PkyRqYOI' },
+  { id: 'despertar', tema: 'fundamentos', videoId: 'yJ0PkyRqYOI' },
   // Abril de 2017: ele já discutia o efeito da IA sobre os empregos.
-  { id: 'empregos', videoId: 'Jz4INtUTAw8' },
+  { id: 'empregos', tema: 'mundo', videoId: 'Jz4INtUTAw8' },
   // O marco citado na própria descrição do canal: primeiro no mundo, 2017.
-  { id: 'daninhas', videoId: '4xN5b6UIT1Q' },
+  { id: 'daninhas', tema: 'mundo', videoId: '4xN5b6UIT1Q' },
   // O mais assistido do canal.
-  { id: 'aprendizagem', videoId: '-fm0p1V3eNg' },
-  { id: 'estagioIa', videoId: 'GyhpMDWAnHE' },
+  { id: 'aprendizagem', tema: 'fundamentos', videoId: '-fm0p1V3eNg' },
+  { id: 'estagioIa', tema: 'fundamentos', videoId: 'GyhpMDWAnHE' },
   // Ele escolhendo o que mais importou na história da área: muito a cara de
   // um professor. Também fecha a grade em três linhas de três.
-  { id: 'artigos', videoId: 'jCn0rmQNQQU' },
-  { id: 'rag', videoId: 'C1jI5y1_ZfY' },
-  { id: 'prompt', videoId: 'UODWUNrc25U' },
+  { id: 'artigos', tema: 'fundamentos', videoId: 'jCn0rmQNQQU' },
+  { id: 'rag', tema: 'pratica', videoId: 'C1jI5y1_ZfY' },
+  { id: 'prompt', tema: 'pratica', videoId: 'UODWUNrc25U' },
 ];
 
 /** Duração total de cada vídeo, em segundos, como o YouTube informa. */

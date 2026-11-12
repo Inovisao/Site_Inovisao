@@ -19,14 +19,14 @@ interface Props {
 }
 
 const { content, locale } = Astro.props;
-const { hero, biography, founding, research, recognition, lattesHighlight, youtubeHighlight, beforeBoom, clips, mentorship, legacy, sources } = content;
+const { hero, biography, founding, research, recognition, lattesHighlight, youtubeHighlight, beforeBoom, clips, mentorship, legacy, sources, nav } = content;
 const homeHref = ROUTES.home[locale];
 
 // Tipografia serifada só na frase final da homenagem, para diferenciá-la do restante.
 const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;";
 ---
 
-<main>
+<main data-memorial-page>
   <!-- Progresso de leitura. A página é longa (passa de 16 mil pixels no
        celular) e não tem menu interno; a barra é a única pista de quanto
        falta. Sem JS fica em scaleX(0), ou seja, invisível. -->
@@ -121,8 +121,9 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
         </div>
 
         <figure class="hero-rise mx-auto w-full max-w-[22rem] sm:max-w-[24rem] lg:col-span-5 lg:mr-0" style="animation-delay: 180ms">
-          {/* moldura deslocada em traço azul: o único ornamento do retrato */}
-          <div class="relative">
+          {/* moldura deslocada em traço azul: o único ornamento do retrato.
+              No computador o retrato inclina um nada conforme o ponteiro (data-tilt). */}
+          <div class="relative" data-tilt="4">
             <span class="absolute inset-0 translate-x-3 translate-y-3 rounded-[1.75rem] border border-[#2f6be6]/25" aria-hidden="true"></span>
             <div class="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-[#6d7789] shadow-[0_24px_60px_-28px_rgba(16,29,112,0.45)]">
               <img
@@ -140,6 +141,30 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
       </div>
     </div>
   </section>
+
+  <!-- ============ Menu interno ============
+       A página passa de 14 mil pixels e antes só tinha a barra de progresso:
+       dava para saber quanto faltava, mas não para ir direto a uma parte.
+       Fica grudado sob a barra de navegação e marca a seção que está na tela.
+       São links comuns: sem JS, continuam levando a cada seção. -->
+  <nav class="memorial-nav sticky top-20 z-20 border-b border-[#202863]/10 bg-white/92 px-1.5 backdrop-blur-md sm:px-4" aria-label={nav.label} data-memorial-nav>
+    {/* O recuo negativo alinha o texto do primeiro item com o texto das seções. */}
+    <ul class="mx-auto flex max-w-[calc(1180px+1.75rem)] gap-1 overflow-x-auto py-2 [scrollbar-width:none]">
+      {
+        nav.items.map((item) => (
+          <li class="shrink-0">
+            <a
+              href={`#${item.id}`}
+              data-memorial-nav-link={item.id}
+              class="memorial-nav__link inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-semibold text-[#4a5a7d] transition-colors duration-200 hover:text-[#101d70] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6] motion-reduce:transition-none"
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
 
   <!-- ============ Quem foi ============ -->
   <section id="quem-foi" class="scroll-mt-24 bg-white px-5 py-14 sm:px-8 sm:py-20 lg:py-28" aria-labelledby="memorial-biography-heading">
@@ -236,8 +261,9 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
         {
           research.items.map((item, index) => (
             <li
+              data-spotlight
               class:list={[
-                'flex w-[82vw] shrink-0 snap-center flex-col rounded-2xl border border-[#202863]/10 bg-[#fbfcfe] p-7 transition-colors duration-300 hover:border-[#2f6be6]/35 sm:w-auto motion-reduce:transition-none',
+                'flex w-[82vw] shrink-0 snap-center flex-col overflow-hidden rounded-2xl border border-[#202863]/10 bg-[#fbfcfe] p-7 transition-colors duration-300 hover:border-[#2f6be6]/35 sm:w-auto motion-reduce:transition-none',
                 index < 3 ? 'lg:col-span-2' : 'lg:col-span-3',
                 index === research.items.length - 1 && 'sm:col-span-2 lg:col-span-3',
               ]}
@@ -267,7 +293,7 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
       <ul class="mt-12 grid gap-5 md:grid-cols-2">
         {
           recognition.items.map((item) => (
-            <li class="flex flex-col overflow-hidden rounded-2xl border border-[#202863]/10 bg-white">
+            <li data-spotlight class="flex flex-col overflow-hidden rounded-2xl border border-[#202863]/10 bg-white transition-colors duration-300 hover:border-[#2f6be6]/35 motion-reduce:transition-none">
               {/* A foto da cerimônia, quando existe, abre o cartão. */}
               {
                 item.photo && (
@@ -388,7 +414,7 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
        Ilha React: precisa de estado para saber qual corte está em foco e
        montar um único player por vez. "client:visible" adia o JS até a seção
        chegar perto da tela — quem não rolar até aqui não baixa nada. -->
-  <MemorialClips client:visible clips={MEMORIAL_CLIPS} textos={clips} />
+  <MemorialClips client:visible clips={MEMORIAL_CLIPS} textos={clips} canalHref={YOUTUBE_URL} />
 
   <!-- ============ Colaborações e formação de pesquisadores ============ -->
   <section id="formacao" class="scroll-mt-24 bg-white px-5 py-14 sm:px-8 sm:py-20 lg:py-28" aria-labelledby="memorial-mentorship-heading">
@@ -728,8 +754,51 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
     window.setTimeout(varrer, 3000);
   };
 
+  /*
+   * Menu interno: marca a seção que está na tela e mantém o item marcado à
+   * vista quando a lista não cabe na largura (celular).
+   *
+   * A faixa de observação é uma linha fina um pouco acima do meio da tela:
+   * "a seção atual" é a que cruza essa linha, não a que ocupa mais pixels —
+   * assim uma seção curta também chega a ser marcada.
+   */
+  const menuInterno = () => {
+    const nav = document.querySelector<HTMLElement>('[data-memorial-nav]');
+    const lista = nav?.querySelector('ul');
+    if (!nav || !lista) return;
+
+    const links = new Map<string, HTMLAnchorElement>();
+    nav.querySelectorAll<HTMLAnchorElement>('[data-memorial-nav-link]').forEach((link) => {
+      if (link.dataset.memorialNavLink) links.set(link.dataset.memorialNavLink, link);
+    });
+
+    const marcar = (id: string) => {
+      links.forEach((link, chave) => {
+        if (chave === id) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+      const link = links.get(id);
+      if (!link) return;
+      // Rola só a lista, na horizontal: "scrollIntoView" poderia mexer na página.
+      const alvo = link.getBoundingClientRect().left - lista.getBoundingClientRect().left + lista.scrollLeft;
+      lista.scrollTo({ left: alvo - (lista.clientWidth - link.offsetWidth) / 2, behavior: menosMovimento() ? 'auto' : 'smooth' });
+    };
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const entrada of entradas) if (entrada.isIntersecting) marcar(entrada.target.id);
+      },
+      { rootMargin: '-40% 0px -55% 0px' },
+    );
+    links.forEach((_, id) => {
+      const secao = document.getElementById(id);
+      if (secao) observador.observe(secao);
+    });
+  };
+
   const iniciar = () => {
     progressoDeLeitura();
+    menuInterno();
     revelarAnoDeFundacao();
     desenharTrajetoria();
     colapsarNoCelular();
@@ -740,7 +809,28 @@ const TRIBUTE_FONT = "font-family: 'Iowan Old Style', 'Palatino Linotype', Palat
   document.addEventListener('astro:page-load', iniciar);
 </script>
 
+<style is:global>
+  /*
+   * Âncoras: a seção para abaixo da barra de navegação (5rem) e do menu
+   * interno (3.5rem), e não escondida atrás deles. Global porque a seção dos
+   * cortes é uma ilha React, fora do alcance do estilo com escopo.
+   */
+  [data-memorial-page] section[id] {
+    scroll-margin-top: 8.5rem;
+  }
+</style>
+
 <style>
+  .memorial-nav ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* A seção que está na tela. */
+  .memorial-nav__link[aria-current='true'] {
+    background: #101d70;
+    color: #ffffff;
+  }
+
   /*
    * A cruz das datas.
    *
