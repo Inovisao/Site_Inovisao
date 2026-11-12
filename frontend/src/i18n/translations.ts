@@ -542,8 +542,8 @@ export interface Translations {
       or: string;
       interest: string;
       join: string;
-      // Rótulo acessível do X do cabeçalho.
-      close: string;
+      // Saída do aviso sem responder: volta para o início.
+      back: string;
     };
   };
   dashboard: DashboardTranslations;
@@ -869,7 +869,7 @@ export const translations: Record<Locale, Translations> = {
         or: 'or',
         interest: 'Not part of Inovisão yet? Click below to show your interest. You can leave your e-mail and we will let you know when new positions open.',
         join: 'I want to join Inovisão',
-        close: 'Close notice',
+        back: 'Back',
       },
       haveAccount: 'Already have an account?',
       backToLogin: 'Sign in',
@@ -1545,7 +1545,7 @@ export const translations: Record<Locale, Translations> = {
         or: 'ou',
         interest: 'Ainda não faz parte do Inovisão? Clique abaixo para demonstrar interesse. Você poderá deixar seu e-mail e avisaremos quando novas vagas forem abertas.',
         join: 'Quero fazer parte do Inovisão',
-        close: 'Fechar aviso',
+        back: 'Voltar',
       },
       haveAccount: 'Já tem uma conta?',
       backToLogin: 'Entrar',

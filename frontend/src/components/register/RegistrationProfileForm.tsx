@@ -293,6 +293,10 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
               if (onUnselect && draft[key] === item.value) onUnselect();
             }}
           />
+          {/* A bolinha desenhada: o <input> acima fica invisível, cobrindo o cartão. */}
+          <span className="register-form__choice-mark" aria-hidden="true">
+            <span className="register-form__choice-dot" />
+          </span>
           <span>{item.label}</span>
         </label>
       ))}
