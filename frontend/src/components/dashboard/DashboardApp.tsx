@@ -1734,7 +1734,6 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     jwt={session.jwt}
                     locale={locale}
                     portraitLabel={peopleContent.portraitLabel}
-                    portraitLabel={peopleContent.portraitLabel}
                     scopeHint={isHost ? undefined : content.review.teamScopeHint}
                     onChanged={() => void load()}
                   />
