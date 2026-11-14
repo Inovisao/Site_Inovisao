@@ -40,6 +40,9 @@ test.describe('integrante', () => {
   test('a trilha de conhecimento marca e desmarca uma etapa', async ({ page }) => {
     await page.goto('/pt-br/painel');
     await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    // A lateral abre com o mouse em cima e cobre o começo do conteúdo: como uma
+    // pessoa faria, o mouse sai dela antes de usar a página.
+    await page.mouse.move(900, 400);
 
     const etapa = page.getByRole('button', { name: /Marcar como concluída|Desfazer/ }).first();
     await expect(etapa).toBeVisible();
