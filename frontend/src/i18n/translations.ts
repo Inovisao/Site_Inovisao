@@ -135,6 +135,15 @@ export interface DashboardTranslations {
   states: DataStateTranslations & { saving: string; saved: string };
   sectionsLabel: string;
   sections: Array<{ id: string; label: string }>;
+  // Cabeçalho e lateral da área interna do integrante (Pós-Cadastro e Completo).
+  memberChrome: {
+    homeLabel: string;
+    expandNav: string;
+    collapseNav: string;
+    lockedHint: string;
+    notificationsLabel: string;
+    notificationsEmpty: string;
+  };
   candidate: {
     heading: string;
     paragraph: string;
@@ -1019,6 +1028,14 @@ export const translations: Record<Locale, Translations> = {
         saved: 'Saved.',
       },
       sectionsLabel: 'Dashboard sections',
+      memberChrome: {
+        homeLabel: 'INOVISÃO home page',
+        expandNav: 'Expand menu',
+        collapseNav: 'Collapse menu',
+        lockedHint: 'Unlocked after the Knowledge Trail',
+        notificationsLabel: 'Notifications',
+        notificationsEmpty: 'You have no notifications yet.',
+      },
       sections: [
         { id: 'dashboard-profile', label: 'Profile' },
         { id: 'dashboard-overview', label: 'Overview' },
@@ -1766,6 +1783,14 @@ export const translations: Record<Locale, Translations> = {
         saved: 'Salvo.',
       },
       sectionsLabel: 'Seções do painel',
+      memberChrome: {
+        homeLabel: 'Página inicial do INOVISÃO',
+        expandNav: 'Expandir menu',
+        collapseNav: 'Recolher menu',
+        lockedHint: 'Liberado após a Trilha de Conhecimento',
+        notificationsLabel: 'Notificações',
+        notificationsEmpty: 'Você ainda não tem notificações.',
+      },
       sections: [
         { id: 'dashboard-profile', label: 'Perfil' },
         { id: 'dashboard-overview', label: 'Visão Geral' },
