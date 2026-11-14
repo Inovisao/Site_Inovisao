@@ -235,6 +235,29 @@ html.language-transitioning #inovisao-language-transition {
   mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.55) 380px, transparent 860px);
 }
 
+/*
+ * Área interna do integrante (Pós-Cadastro e Completo) e do coordenador (ver MemberPortalChrome.tsx):
+ * o painel traz cabeçalho e lateral próprios, então a navegação pública sai de
+ * cena e a página abre espaço para a faixa azul fechada. O fundo fica branco
+ * para a aba ativa da lateral se fundir com a página. Nada disso vale fora do
+ * painel do integrante: o atributo só existe enquanto essa área está na tela.
+ */
+html[data-member-portal] [data-site-chrome] {
+  display: none !important;
+}
+
+html[data-member-portal] .dashboard-backdrop {
+  padding-left: 3.5rem;
+  background-color: #fff;
+  background-image: none;
+}
+
+@media (min-width: 640px) {
+  html[data-member-portal] .dashboard-backdrop {
+    padding-left: 4.5rem;
+  }
+}
+
 /* As seções do painel ficam transparentes: o fundo vem de .dashboard-backdrop. */
 .dashboard-canvas {
   background: transparent;

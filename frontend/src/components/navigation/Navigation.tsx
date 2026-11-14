@@ -41,7 +41,8 @@ interface LanguageSwitchLinkProps {
  * render, e para que as duas instâncias (desktop e mobile) usem exatamente o
  * mesmo tamanho de imagem e contêiner, para evitar qualquer diferença visual.
  */
-function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitchLinkProps) {
+// Exportado: o cabeçalho da área interna do integrante (MemberPortalChrome.tsx) usa a mesma bandeira.
+export function LanguageSwitchLink({ locale, currentPath, transparent }: LanguageSwitchLinkProps) {
   const t = getTranslations(locale);
   const targetLocale: Locale = locale === 'en' ? 'pt-BR' : 'en';
   const [candidateQuery, setCandidateQuery] = useState('');
@@ -379,11 +380,14 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
     {portal && !transparent && (
       <div
         aria-hidden="true"
+        data-site-chrome
         className="pointer-events-none fixed inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-white/80 via-white/35 to-transparent backdrop-blur-lg [mask-image:linear-gradient(to_bottom,black_20%,transparent)]"
       />
     )}
+    {/* data-site-chrome: a área interna do integrante esconde esta barra (ver global.css). */}
     <motion.header
       ref={headerRef}
+      data-site-chrome
       style={{ y: headerY }}
       className={`fixed inset-x-0 top-0 z-30 flex h-20 items-center px-6 transition-colors duration-300 ease-out md:px-10 ${
         transparent

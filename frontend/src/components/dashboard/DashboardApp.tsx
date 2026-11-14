@@ -21,11 +21,13 @@ import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import DashboardTrail from './DashboardTrail';
+import { DEMO_TRAIL_PROGRESS, EMPTY_TRAIL_PROGRESS } from './trail/trailCatalog';
 import { ProjectCover } from '../projects/ProjectsDirectory';
 import DemoDock, { type DemoPersona, type DevMemberStage } from './DemoDock';
 import DemoStageNav from './DemoStageNav';
 import DashboardUsers from './DashboardUsers';
 import MemberProfileTab from './MemberProfileTab';
+import { MemberPortalHeader, MemberPortalRail, useMemberPortalFlag } from './MemberPortalChrome';
 import { DashboardGlyph, EntityGlyph, type DashboardEntityKind, type DashboardIcon } from './dashboardIcons';
 import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, CountPill, FOCUS_RING, Panel, ProgressRing, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
@@ -576,6 +578,15 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     ];
   }, [isCoordinator, isHost, memberNeedsTrail, needsRegistration, sectionById]);
 
+  /*
+   * Área interna do integrante (Pós-Cadastro e Completo) e do coordenador:
+   * cabeçalho e lateral próprios, no lugar da navegação pública. Cada um
+   * mantém as próprias seções. Host, cadastro e tela de entrada continuam com
+   * o visual de antes.
+   */
+  const memberPortal = Boolean(session) && status === 'ready' && !needsRegistration && !isHost && (isCoordinator || hasApprovedProfile);
+  useMemberPortalFlag(memberPortal);
+
   useEffect(() => {
     if (needsRegistration) {
       window.location.replace(ROUTES.register[locale]);
@@ -1118,9 +1129,35 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   }
 
   return (
-    <section className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8 xl:px-10">
-      <div className={`mx-auto grid max-w-[1800px] grid-cols-1 gap-6 lg:gap-8 ${sections.length ? 'lg:grid-cols-[220px_minmax(0,1fr)]' : ''}`}>
-        {sections.length > 0 && (
+    <section
+      className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8 xl:px-10"
+      // Área do integrante: sem o título da página, o conteúdo começa logo abaixo do cabeçalho fixo (5rem) + respiro.
+      style={memberPortal ? { paddingTop: '8rem' } : undefined}
+    >
+      {memberPortal && (
+        <>
+          <MemberPortalHeader
+            content={content.memberChrome}
+            homeHref={ROUTES.home[locale]}
+            locale={locale}
+            currentPath={ROUTES.dashboard[locale]}
+            userName={ownProfile?.name ?? session.user.username}
+            userImage={ownProfile?.image}
+          />
+          <MemberPortalRail
+            sections={sections.map((section) => ({ ...section, badge: railBadges[section.id] }))}
+            label={content.sectionsLabel}
+            content={content.memberChrome}
+            active={activeView}
+            unlocking={unlockingSections}
+            onSelect={setActiveView}
+          />
+        </>
+      )}
+      <div
+        className={`mx-auto grid max-w-[1800px] grid-cols-1 gap-6 lg:gap-8 ${sections.length && !memberPortal ? 'lg:grid-cols-[220px_minmax(0,1fr)]' : ''}`}
+      >
+        {sections.length > 0 && !memberPortal && (
           <SectionRail
             sections={sections}
             label={content.sectionsLabel}
@@ -1132,6 +1169,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
         )}
 
         <div className="min-w-0">
+          {/*
+            Saudação e "Sair": fora da área interna do integrante, que tem cabeçalho
+            próprio (o "Sair" ganha lugar novo depois).
+          */}
+          {!memberPortal && (
           <motion.div
             className="flex flex-wrap items-center justify-between gap-4 border-b border-[#202863]/10 pb-6"
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -1176,6 +1218,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               {content.signOut}
             </button>
           </motion.div>
+          )}
 
           {status !== 'ready' ? (
             <DataState status={status} labels={content.states} onRetry={() => void load()} />
@@ -1195,7 +1238,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 animate={{ opacity: 1, y: 0 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={{ duration: shouldReduceMotion ? 0.1 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-8"
+                className={memberPortal ? undefined : 'mt-8'}
               >
                 {activeView === 'dashboard-overview' && (
                   !canReview ? (
@@ -1554,6 +1597,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 {activeView === 'dashboard-trail' && (
               <DashboardTrail
                 content={content}
+                locale={locale}
+                // Ainda não há progresso real por módulo; o modo de demonstração mostra um módulo em andamento.
+                progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : EMPTY_TRAIL_PROGRESS}
+                // "Adicionar curso": só Host e coordenadores (papéis vindos da sessão validada pelo servidor).
+                canManageCourses={canReview}
                 steps={mappedTrailSteps}
                 completed={ownTrailProgress}
                 onToggle={ownMember ? toggleTrailStep : undefined}
@@ -1733,7 +1781,6 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                     items={reviewItems}
                     jwt={session.jwt}
                     locale={locale}
-                    portraitLabel={peopleContent.portraitLabel}
                     portraitLabel={peopleContent.portraitLabel}
                     scopeHint={isHost ? undefined : content.review.teamScopeHint}
                     onChanged={() => void load()}

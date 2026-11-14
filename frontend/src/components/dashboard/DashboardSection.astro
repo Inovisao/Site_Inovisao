@@ -20,7 +20,8 @@ const { content, peopleContent, projectsContent, locale } = Astro.props;
   para o título e o painel: assim não há emenda entre a abertura e o conteúdo.
 -->
 <main class="dashboard-backdrop">
-  <section class="relative px-5 pt-[72px] sm:px-8" aria-labelledby="dashboard-title">
+  <!-- data-dashboard-hero: some na área interna do integrante (ver global.css). -->
+  <section data-dashboard-hero class="relative px-5 pt-[72px] sm:px-8" aria-labelledby="dashboard-title">
     <div class="relative mx-auto flex max-w-[1800px] flex-col py-10 sm:py-12 xl:px-2">
       <h1 id="dashboard-title" class="text-3xl font-bold text-[#101d70] sm:text-4xl lg:text-[2.75rem]">
         {content.auth.heading}
