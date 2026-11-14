@@ -205,6 +205,38 @@ export interface DashboardTranslations {
     stats: { done: string; remaining: string; percent: string };
     stages: { onboarding: string; fundamentals: string; research: string; advanced: string };
     kinds: { video: string; reading: string; course: string; practice: string; other: string };
+    // Página da trilha (cabeçalho, módulos, competências e cursos).
+    eyebrow: string;
+    intro: string;
+    overview: {
+      modulesDone: string;
+      paragraph: string;
+      continueLabel: string;
+      viewModulesLabel: string;
+      nextModuleLabel: string;
+      allDoneLabel: string;
+      minutes: string;
+      activities: string;
+    };
+    facts: { modules: string; mandatory: string; duration: string; progress: string };
+    modules: { heading: string; paragraph: string; openLabel: string };
+    statuses: { notStarted: string; inProgress: string; completed: string; locked: string; awaitingReview: string };
+    competencies: { heading: string; paragraph: string; tags: { beginner: string; nextStep: string }; itemDone: string; itemPending: string };
+    courses: {
+      heading: string;
+      paragraph: string;
+      addLabel: string;
+      allLabel: string;
+      viewLabel: string;
+      filterLabel: string;
+      hours: string;
+      categories: { git: string; python: string; ai: string; vision: string; data: string };
+      levels: { beginner: string; intermediate: string; advanced: string };
+      emptyState: string;
+    };
+    // Recursos que ainda não existem: o botão aparece, mas avisa que vem depois.
+    comingSoon: string;
+    steps: { heading: string; paragraph: string };
   };
   agenda: { heading: string; emptyState: string };
   // Auditoria das submissões: só aparece para quem entra com o papel Host.
@@ -1106,6 +1138,60 @@ export const translations: Record<Locale, Translations> = {
         stats: { done: 'Completed', remaining: 'Remaining', percent: 'Progress' },
         stages: { onboarding: 'Onboarding', fundamentals: 'Fundamentals', research: 'Research', advanced: 'Advanced' },
         kinds: { video: 'Video', reading: 'Reading', course: 'Course', practice: 'Practice', other: 'Other' },
+        eyebrow: 'Initial training',
+        intro: 'New members must complete the mandatory learning trail before joining projects.',
+        overview: {
+          modulesDone: '{done} of {total} modules completed',
+          paragraph: 'Follow the trail at your own pace and build the knowledge you need to work on Inovisão projects.',
+          continueLabel: 'Keep learning',
+          viewModulesLabel: 'View modules',
+          nextModuleLabel: 'Next module',
+          allDoneLabel: 'Trail completed',
+          minutes: '≈ {count} min',
+          activities: '{count} activities',
+        },
+        facts: {
+          modules: '{count} modules',
+          mandatory: 'Mandatory for new members',
+          duration: '≈ {hours}h estimated duration',
+          progress: 'Progress: {percent}%',
+        },
+        modules: {
+          heading: 'Trail Modules',
+          paragraph: 'Follow the recommended sequence, complete the activities and move forward in your development.',
+          openLabel: 'Open module {title}',
+        },
+        statuses: {
+          notStarted: 'Not started',
+          inProgress: 'In progress',
+          completed: 'Completed',
+          locked: 'Locked',
+          awaitingReview: 'Awaiting review',
+        },
+        competencies: {
+          heading: 'Development by Competency',
+          paragraph: 'Track your progress by competency, see what you have achieved and the next steps of your trail.',
+          tags: { beginner: 'Beginner', nextStep: 'Next step' },
+          itemDone: 'completed',
+          itemPending: 'pending',
+        },
+        courses: {
+          heading: 'Keep Learning',
+          paragraph: 'Deepen your knowledge with materials and courses recommended for your trail.',
+          addLabel: 'Add course',
+          allLabel: 'All',
+          viewLabel: 'View course',
+          filterLabel: 'Filter courses by category',
+          hours: '~ {count} hours',
+          categories: { git: 'Git', python: 'Python', ai: 'AI', vision: 'Computer Vision', data: 'Data' },
+          levels: { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
+          emptyState: 'No course in this category yet.',
+        },
+        comingSoon: 'Coming soon',
+        steps: {
+          heading: 'Coordination steps',
+          paragraph: 'Steps defined by coordinators and the Host. Mark each one as you complete it.',
+        },
       },
       agenda: {
         heading: 'Upcoming',
@@ -1861,6 +1947,60 @@ export const translations: Record<Locale, Translations> = {
         stats: { done: 'Concluídas', remaining: 'Restantes', percent: 'Progresso' },
         stages: { onboarding: 'Boas-vindas', fundamentals: 'Fundamentos', research: 'Pesquisa', advanced: 'Avançado' },
         kinds: { video: 'Vídeo', reading: 'Leitura', course: 'Curso', practice: 'Prática', other: 'Outro' },
+        eyebrow: 'Formação inicial',
+        intro: 'Novos integrantes devem concluir a trilha de aprendizagem obrigatória antes de participar de projetos.',
+        overview: {
+          modulesDone: '{done} de {total} módulos concluídos',
+          paragraph: 'Siga a trilha no seu ritmo e desenvolva os conhecimentos necessários para atuar nos projetos da Inovisão.',
+          continueLabel: 'Continuar aprendendo',
+          viewModulesLabel: 'Ver módulos',
+          nextModuleLabel: 'Próximo módulo',
+          allDoneLabel: 'Trilha concluída',
+          minutes: '≈ {count} min',
+          activities: '{count} atividades',
+        },
+        facts: {
+          modules: '{count} módulos',
+          mandatory: 'Obrigatório para novos integrantes',
+          duration: '≈ {hours}h de duração estimada',
+          progress: 'Progresso: {percent}%',
+        },
+        modules: {
+          heading: 'Módulos da Trilha',
+          paragraph: 'Siga a sequência recomendada, conclua as atividades e avance no seu desenvolvimento.',
+          openLabel: 'Abrir módulo {title}',
+        },
+        statuses: {
+          notStarted: 'Não iniciado',
+          inProgress: 'Em andamento',
+          completed: 'Concluído',
+          locked: 'Bloqueado',
+          awaitingReview: 'Aguardando avaliação',
+        },
+        competencies: {
+          heading: 'Desenvolvimento por Competência',
+          paragraph: 'Acompanhe seu progresso por competência, veja o que já conquistou e os próximos passos da sua trilha.',
+          tags: { beginner: 'Iniciante', nextStep: 'Próximo passo' },
+          itemDone: 'concluído',
+          itemPending: 'pendente',
+        },
+        courses: {
+          heading: 'Continue Aprendendo',
+          paragraph: 'Aprofunde seus conhecimentos com materiais e cursos recomendados para a sua trilha.',
+          addLabel: 'Adicionar curso',
+          allLabel: 'Todos',
+          viewLabel: 'Ver curso',
+          filterLabel: 'Filtrar cursos por categoria',
+          hours: '~ {count} horas',
+          categories: { git: 'Git', python: 'Python', ai: 'IA', vision: 'Visão Computacional', data: 'Dados' },
+          levels: { beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' },
+          emptyState: 'Nenhum curso nesta categoria ainda.',
+        },
+        comingSoon: 'Em breve',
+        steps: {
+          heading: 'Etapas da coordenação',
+          paragraph: 'Etapas definidas pelos coordenadores e pelo Host. Marque cada uma conforme concluir.',
+        },
       },
       agenda: {
         heading: 'Próximos compromissos',

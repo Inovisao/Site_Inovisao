@@ -21,6 +21,7 @@ import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import DashboardTrail from './DashboardTrail';
+import { DEMO_TRAIL_PROGRESS, EMPTY_TRAIL_PROGRESS } from './trail/trailCatalog';
 import { ProjectCover } from '../projects/ProjectsDirectory';
 import DemoDock, { type DemoPersona, type DevMemberStage } from './DemoDock';
 import DemoStageNav from './DemoStageNav';
@@ -1596,6 +1597,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 {activeView === 'dashboard-trail' && (
               <DashboardTrail
                 content={content}
+                locale={locale}
+                // Ainda não há progresso real por módulo; o modo de demonstração mostra um módulo em andamento.
+                progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : EMPTY_TRAIL_PROGRESS}
+                // "Adicionar curso": só Host e coordenadores (papéis vindos da sessão validada pelo servidor).
+                canManageCourses={canReview}
                 steps={mappedTrailSteps}
                 completed={ownTrailProgress}
                 onToggle={ownMember ? toggleTrailStep : undefined}

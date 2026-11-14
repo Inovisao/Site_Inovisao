@@ -1,22 +1,53 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import type { Locale } from '../../i18n/config';
 import type { DashboardTranslations } from '../../i18n/translations';
-import type { TrailStage, TrailStep } from '../../types/content';
+import type { TrailStep } from '../../types/content';
 import type { StrapiTrailStepEntity } from '../../lib/strapi';
 import ManagePanel, { type FieldDef } from './DashboardManage';
-import { CARD, FOCUS_RING, PANEL, SectionHeader } from './dashboardUi';
+import { FOCUS_RING, Reveal } from './dashboardUi';
+import {
+  COURSE_CATEGORIES,
+  DEMO_COURSES,
+  TRAIL_COMPETENCIES,
+  TRAIL_MODULES,
+  moduleProgress,
+  summarizeTrail,
+  type CourseCategory,
+  type ModuleStatus,
+  type TrailCompetency,
+  type TrailCourse,
+  type TrailModule,
+  type TrailProgress,
+} from './trail/trailCatalog';
+import { CourseArt, FeatureGlyph, Icon, STATUS_STYLES } from './trail/TrailVisuals';
 
 /**
- * Trilha de conhecimento. As etapas são definidas por quem coordena (Host e
- * coordenadores); cada integrante marca o próprio progresso, que fica só no
- * cadastro dele — não vai para o site e não devolve o cadastro para a fila.
+ * Trilha de Conhecimento: uma página contínua com o resumo da trilha, os
+ * módulos, o desenvolvimento por competência e os cursos recomendados.
+ * Conteúdo em trail/trailCatalog.ts; visual de cada situação em
+ * trail/TrailVisuals.tsx.
+ *
+ * As etapas definidas por Host e coordenadores (Strapi) continuam no fim da
+ * página: são elas que, concluídas, liberam o restante do portal.
  */
 
-const STAGE_ORDER: TrailStage[] = ['onboarding', 'fundamentals', 'research', 'advanced'];
+const STAGE_ORDER: TrailStep['stage'][] = ['onboarding', 'fundamentals', 'research', 'advanced'];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
+// Superfícies da página, no tom das referências: branco, filete fino e sombra baixa.
+const CARD_BASE = 'rounded-[18px] border border-[#e2e6f0] bg-white shadow-[0_1px_2px_rgba(16,29,112,0.03),0_12px_32px_-22px_rgba(16,29,112,0.22)]';
+const PANEL_BASE = 'rounded-[20px] border border-[#e4e8f1] bg-white/90 shadow-[0_1px_2px_rgba(16,29,112,0.03),0_16px_40px_-28px_rgba(16,29,112,0.25)]';
+const ICON_TILE = 'grid shrink-0 place-items-center bg-[#ebeef9] text-[#101d70]';
+const SMALL_BUTTON = `inline-grid shrink-0 place-items-center rounded-[10px] border border-[#dde2ee] bg-white text-[#101d70] shadow-[0_2px_6px_-3px_rgba(16,29,112,0.18)] transition duration-200 hover:border-[#c3cbe0] ${FOCUS_RING}`;
 
 interface DashboardTrailProps {
   content: DashboardTranslations;
+  locale: Locale;
+  // Progresso por módulo e por competência (hoje vazio; demonstração no modo demo).
+  progress: TrailProgress;
+  // Host e coordenadores: botão "Adicionar curso" (o servidor valida o papel na sessão).
+  canManageCourses: boolean;
   steps: TrailStep[];
   // Ids das etapas concluídas pela pessoa logada.
   completed: string[];
@@ -29,43 +60,328 @@ interface DashboardTrailProps {
   onChanged: () => void;
 }
 
-function StepGlyph({ kind }: { kind: TrailStep['kind'] }) {
-  if (kind === 'video') {
-    return (
-      <>
-        <rect x="3.5" y="6" width="17" height="12" rx="2.5" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="m10.5 9.5 4.5 2.5-4.5 2.5z" />
-      </>
-    );
-  }
-  if (kind === 'reading') {
-    return (
-      <>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 5.5h5.2c1 0 1.8.8 1.8 1.8V19a2.2 2.2 0 0 0-2.2-1.6H5z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19 5.5h-5.2c-1 0-1.8.8-1.8 1.8V19a2.2 2.2 0 0 1 2.2-1.6H19z" />
-      </>
-    );
-  }
-  if (kind === 'course') {
-    return (
-      <>
-        <path strokeLinecap="round" strokeLinejoin="round" d="m3 9 9-5 9 5-9 5-9-5Z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M7 12v4.5c2.85 1.9 7.15 1.9 10 0V12" />
-      </>
-    );
-  }
-  if (kind === 'practice') {
-    return (
-      <>
-        <path strokeLinecap="round" strokeLinejoin="round" d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" />
-      </>
-    );
-  }
-  return <circle cx="12" cy="12" r="6.5" />;
+const fill = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+
+// Divide "≈ {hours}h de duração" para destacar só o valor, como na referência.
+function emphasize(template: string, key: string, value: string | number, suffix = '') {
+  const [before, after = ''] = template.split(`{${key}}`);
+  const trimmedAfter = suffix && after.startsWith(suffix) ? after.slice(suffix.length) : after;
+  return (
+    <>
+      {before}
+      <strong className="font-bold">
+        {value}
+        {suffix}
+      </strong>
+      {trimmedAfter}
+    </>
+  );
+}
+
+function statusLabel(status: ModuleStatus, trail: DashboardTranslations['trail']) {
+  const map: Record<ModuleStatus, string> = {
+    'not-started': trail.statuses.notStarted,
+    'in-progress': trail.statuses.inProgress,
+    completed: trail.statuses.completed,
+    locked: trail.statuses.locked,
+    'awaiting-review': trail.statuses.awaitingReview,
+  };
+  return map[status];
+}
+
+// Recurso ainda inexistente: o botão mantém o visual, mas não navega e avisa "Em breve".
+function soonProps(label: string) {
+  return {
+    'aria-disabled': true as const,
+    title: label,
+    onClick: (event: MouseEvent) => event.preventDefault(),
+  };
+}
+
+function Ring({
+  percent,
+  size,
+  stroke,
+  color,
+  children,
+  label,
+  className,
+}: {
+  percent: number;
+  size: number;
+  stroke: number;
+  color: string;
+  children: ReactNode;
+  label: string;
+  // Tamanho exibido por classes (o desenho escala junto); sem ela, usa size em px.
+  className?: string;
+}) {
+  const shouldReduceMotion = useReducedMotion();
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.min(100, Math.max(0, percent));
+  return (
+    <span
+      className={`relative grid shrink-0 place-items-center ${className ?? ''}`}
+      style={className ? undefined : { width: size, height: size }}
+      role="img"
+      aria-label={label}
+    >
+      <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e6eaf4" strokeWidth={stroke} />
+        {clamped > 0 && (
+          <motion.circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            initial={shouldReduceMotion ? false : { strokeDashoffset: circumference }}
+            animate={{ strokeDashoffset: circumference * (1 - clamped / 100) }}
+            transition={{ duration: shouldReduceMotion ? 0 : 1, ease: EASE, delay: 0.2 }}
+          />
+        )}
+      </svg>
+      <span className="relative" aria-hidden="true">
+        {children}
+      </span>
+    </span>
+  );
+}
+
+function Bar({ percent, className }: { percent: number; className: string }) {
+  const shouldReduceMotion = useReducedMotion();
+  return (
+    <span className="block h-2 w-full overflow-hidden rounded-full bg-[#e3e7f1]" aria-hidden="true">
+      <motion.span
+        className={`block h-full rounded-full ${className}`}
+        initial={shouldReduceMotion ? false : { width: 0 }}
+        whileInView={{ width: `${percent}%` }}
+        viewport={{ once: true }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: EASE, delay: 0.15 }}
+      />
+    </span>
+  );
+}
+
+function SectionPanelHeader({ icon, id, title, description, action }: { icon: ReactNode; id: string; title: string; description: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start gap-4 sm:flex-nowrap sm:items-center sm:gap-5">
+      <span className={`${ICON_TILE} h-14 w-14 rounded-[14px] sm:h-16 sm:w-16`}>{icon}</span>
+      <div className="min-w-0 flex-1">
+        <h3 id={id} className="text-[1.45rem] font-extrabold leading-tight text-[#101d70] sm:text-[1.7rem]">
+          {title}
+        </h3>
+        <p className="mt-1 text-[0.95rem] leading-snug text-[#3b4566] sm:text-[1rem]">{description}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function ModuleCard({
+  module,
+  index,
+  progress,
+  locale,
+  trail,
+}: {
+  module: TrailModule;
+  index: number;
+  progress: TrailProgress;
+  locale: Locale;
+  trail: DashboardTranslations['trail'];
+}) {
+  const { status, percent } = moduleProgress(progress, module.id);
+  const style = STATUS_STYLES[status];
+  const title = module.title[locale];
+  const badge = (
+    <span className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[0.9rem] font-semibold ${style.badge}`}>
+      <style.icon className="h-3.5 w-3.5" />
+      {statusLabel(status, trail)}
+    </span>
+  );
+
+  return (
+    <Reveal
+      as="article"
+      delay={(index % 2) * 0.06}
+      className={`${CARD_BASE} ${style.card} relative flex items-center gap-5 px-5 py-5 sm:gap-7 sm:py-[22px] sm:pl-[30px] sm:pr-6`}
+    >
+      <span id={`trail-module-${module.id}`} aria-hidden="true" className="absolute inset-x-0 top-0 scroll-mt-28" />
+      <span className={`${ICON_TILE} hidden h-20 w-[84px] rounded-[18px] sm:grid`}>
+        <FeatureGlyph icon={module.icon} className="h-10 w-10" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex h-7 min-w-11 items-center justify-center rounded-full bg-[#e6eafa] px-3 text-[0.95rem] font-bold tabular-nums text-[#101d70]">
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          {style.badgeInline ? badge : <span className="ml-auto">{badge}</span>}
+        </div>
+        <h4 className="mt-2.5 text-[1.35rem] font-extrabold leading-tight text-[#101d70] sm:text-[1.55rem]">{title}</h4>
+        <p className="mt-1.5 max-w-[26rem] text-[0.95rem] leading-[1.5] text-[#3b4566] sm:text-[1rem]">{module.description[locale]}</p>
+        <div className="mt-3 flex items-center gap-4 sm:gap-6">
+          <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
+            <span
+              className="block min-w-0 flex-1"
+              role="progressbar"
+              aria-valuenow={percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={title}
+            >
+              <Bar percent={percent} className={style.bar} />
+            </span>
+            <span className="w-11 shrink-0 text-right text-[1rem] font-semibold tabular-nums text-[#1b2559]">{percent}%</span>
+          </div>
+          <button
+            type="button"
+            className={`${SMALL_BUTTON} h-[42px] w-[46px] sm:-mt-6`}
+            aria-label={fill(trail.modules.openLabel, { title })}
+            {...soonProps(trail.comingSoon)}
+          >
+            <Icon.chevronRight className="h-5 w-5" strokeWidth={2.2} />
+          </button>
+        </div>
+      </div>
+    </Reveal>
+  );
+}
+
+function CompetencyCard({
+  competency,
+  index,
+  progress,
+  locale,
+  trail,
+}: {
+  competency: TrailCompetency;
+  index: number;
+  progress: TrailProgress;
+  locale: Locale;
+  trail: DashboardTranslations['trail'];
+}) {
+  const { status, percent } = moduleProgress(progress, competency.moduleId);
+  const started = status === 'in-progress' || status === 'completed' || status === 'awaiting-review';
+  const style = STATUS_STYLES[status];
+  const completedItems = new Set(progress.completedItems);
+  const title = competency.title[locale];
+
+  // Indicador: a situação, quando já começou; antes disso, o selo da competência.
+  const indicator = started ? (
+    <span className={`inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-full px-4 text-[0.88rem] font-semibold ${style.badge}`}>
+      <style.icon className="h-3.5 w-3.5" />
+      {statusLabel(status, trail)}
+    </span>
+  ) : (
+    <span className="inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-full bg-[#e9edfa] px-4 text-[0.88rem] font-semibold text-[#101d70]">
+      {competency.tag === 'beginner' ? <Icon.levelBars className="h-4 w-4" strokeWidth={2.2} /> : <Icon.doubleChevron className="h-4 w-4" strokeWidth={2.2} />}
+      {competency.tag === 'beginner' ? trail.competencies.tags.beginner : trail.competencies.tags.nextStep}
+    </span>
+  );
+
+  return (
+    <Reveal
+      as="article"
+      delay={index * 0.06}
+      className={`flex flex-col rounded-[16px] border px-4 pb-2 pt-4 sm:px-[18px] sm:pt-[18px] ${
+        started ? style.card : 'border-[#e2e6f0] bg-white'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <span className={`${ICON_TILE} h-[52px] w-[52px] rounded-[13px] min-[1800px]:h-[72px] min-[1800px]:w-[72px]`}>
+          <FeatureGlyph icon={competency.icon} className="h-7 w-7 min-[1800px]:h-9 min-[1800px]:w-9" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h4 className="text-[1.15rem] font-extrabold leading-[1.15] text-[#101d70] min-[1800px]:text-[1.3rem]">{title}</h4>
+          <p className="mt-1.5 text-[0.85rem] leading-[1.45] text-[#3b4566] min-[1800px]:text-[0.9rem]">{competency.description[locale]}</p>
+        </div>
+        <Ring percent={percent} size={66} stroke={7} color="#f4b30c" label={`${title}: ${percent}%`}>
+          <span className="text-[1rem] font-extrabold tabular-nums text-[#101d70]">{percent}%</span>
+        </Ring>
+      </div>
+
+      <div className="mt-3 flex pl-0 sm:pl-[66px] min-[1800px]:pl-[86px]">{indicator}</div>
+
+      <ul className="mt-3">
+        {competency.items.map((item) => {
+          const done = completedItems.has(item.id);
+          const label = item.label[locale];
+          return (
+            <li key={item.id} className="border-t border-[#eceff5]">
+              <button
+                type="button"
+                className={`flex min-h-10 w-full items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING}`}
+                aria-label={`${label} (${done ? trail.competencies.itemDone : trail.competencies.itemPending})`}
+                {...soonProps(trail.comingSoon)}
+              >
+                {done ? (
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#39b06b] text-white">
+                    <Icon.check className="h-3 w-3" strokeWidth={3.2} />
+                  </span>
+                ) : (
+                  <span className="h-5 w-5 shrink-0 rounded-full border-[1.6px] border-[#2c3557]" />
+                )}
+                <span className="min-w-0 flex-1 truncate">{label}</span>
+                <Icon.chevronRight className="h-4 w-4 shrink-0 text-[#2c3557]" strokeWidth={2.2} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Reveal>
+  );
+}
+
+function CourseCard({ course, index, locale, trail }: { course: TrailCourse; index: number; locale: Locale; trail: DashboardTranslations['trail'] }) {
+  const viewClass = `${SMALL_BUTTON} h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold`;
+  return (
+    <Reveal as="article" delay={(index % 3) * 0.05} className="flex gap-3 rounded-[14px] border border-[#e2e6f0] bg-white p-3 min-[1800px]:gap-5">
+      <span className="h-[104px] w-[112px] shrink-0 overflow-hidden rounded-[12px] sm:h-[118px] sm:w-[112px] min-[1800px]:w-[148px]">
+        <CourseArt kind={course.illustration} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col py-0.5">
+        <span className="w-fit rounded-md bg-[#eceffa] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#101d70]">
+          {trail.courses.categories[course.category]}
+        </span>
+        <h4 className="mt-1.5 text-[1.02rem] font-extrabold leading-tight text-[#101d70]">{course.title[locale]}</h4>
+        <p className="mt-1 line-clamp-2 text-[0.82rem] leading-snug text-[#3b4566]">{course.description[locale]}</p>
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 whitespace-nowrap pt-2.5 text-[0.78rem] text-[#2c3557]">
+          <span className="inline-flex items-center gap-1.5">
+            <Icon.levelBars className="h-4 w-4" />
+            {trail.courses.levels[course.level]}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Icon.clock className="h-4 w-4" />
+            {fill(trail.courses.hours, { count: course.hours })}
+          </span>
+          {course.url ? (
+            <a href={course.url} target="_blank" rel="noreferrer" className={`${viewClass} ml-auto`}>
+              {trail.courses.viewLabel}
+              <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
+            </a>
+          ) : (
+            <button type="button" className={`${viewClass} ml-auto`} {...soonProps(trail.comingSoon)}>
+              {trail.courses.viewLabel}
+              <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
+            </button>
+          )}
+        </div>
+      </div>
+    </Reveal>
+  );
 }
 
 export default function DashboardTrail({
   content,
+  locale,
+  progress,
+  canManageCourses,
   steps,
   completed,
   onToggle,
@@ -77,19 +393,19 @@ export default function DashboardTrail({
   const { trail } = content;
   const shouldReduceMotion = useReducedMotion();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [category, setCategory] = useState<CourseCategory | 'all'>('all');
 
+  const summary = useMemo(() => summarizeTrail(TRAIL_MODULES, progress), [progress]);
+  const courses = useMemo(() => (category === 'all' ? DEMO_COURSES : DEMO_COURSES.filter((course) => course.category === category)), [category]);
   const completedSet = useMemo(() => new Set(completed), [completed]);
-  const done = steps.filter((step) => completedSet.has(step.id)).length;
-  const percent = steps.length === 0 ? 0 : Math.round((done / steps.length) * 100);
-
-  const byStage = useMemo(
-    () =>
-      STAGE_ORDER.map((stage) => ({
-        stage,
-        steps: steps.filter((step) => step.stage === stage).sort((a, b) => a.displayOrder - b.displayOrder),
-      })).filter((group) => group.steps.length > 0),
+  const orderedSteps = useMemo(
+    () => [...steps].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || a.displayOrder - b.displayOrder),
     [steps],
   );
+
+  const scrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth', block: 'start' });
+  };
 
   const toggle = async (step: TrailStep) => {
     if (!onToggle) return;
@@ -121,174 +437,311 @@ export default function DashboardTrail({
     { name: 'displayOrder', kind: 'number' },
   ];
 
+  const next = summary.next;
+  const facts = [
+    { icon: <Icon.layers className="h-6 w-6" />, text: <strong className="font-bold">{fill(trail.facts.modules, { count: summary.total })}</strong> },
+    { icon: <Icon.shield className="h-6 w-6" />, text: trail.facts.mandatory },
+    { icon: <Icon.clock className="h-6 w-6" />, text: emphasize(trail.facts.duration, 'hours', Math.round(summary.totalMinutes / 60), 'h') },
+    { icon: <Icon.bars className="h-6 w-6" strokeWidth={2.2} />, text: <span className="font-semibold">{fill(trail.facts.progress, { percent: summary.percent })}</span> },
+  ];
+
   return (
-    <section id="dashboard-trail" className="scroll-mt-28" aria-labelledby="dashboard-trail-heading">
-      <div className={`${CARD} grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center`}>
-        <div>
-          <SectionHeader id="dashboard-trail-heading" title={trail.heading} description={trail.paragraph} />
+    <section id="dashboard-trail" className="scroll-mt-28 text-[#101d70]" aria-labelledby="dashboard-trail-heading">
+      {/*
+        1. Cabeçalho da trilha.
+        Tamanhos fluidos: cada clamp() vale o tamanho da referência em 1600px
+        (1vw = 16px) e encolhe junto com a tela, sem passar do mínimo legível
+        nem crescer acima da referência em monitores maiores.
+      */}
+      <header className="sm:px-3">
+        <p className="flex items-center gap-3 text-[clamp(1rem,1.2vw,1.2rem)] font-semibold text-[#1b2559]">
+          <span aria-hidden="true" className="h-[clamp(20px,1.625vw,26px)] w-1 rounded-full bg-[#f5c21b]" />
+          {trail.eyebrow}
+        </p>
+        <h2
+          id="dashboard-trail-heading"
+          className="mt-[clamp(0.5rem,0.75vw,0.75rem)] text-[clamp(1.9rem,2.9vw,2.9rem)] font-extrabold leading-[1.1] tracking-[-0.01em] text-[#101d70]"
+        >
+          {trail.heading}
+        </h2>
+        <p className="mt-[clamp(0.5rem,0.875vw,0.875rem)] text-[clamp(0.95rem,1.13vw,1.13rem)] leading-relaxed text-[#3b4566]">{trail.intro}</p>
+      </header>
 
-          {/* Barra de progresso geral, animada como a dos projetos. */}
-          <div
-            className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-[#202863]/10"
-            role="progressbar"
-            aria-valuenow={percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={trail.heading}
+      {/* Progresso geral e próximo módulo */}
+      <div className="mt-[clamp(1.5rem,2.25vw,2.25rem)] grid gap-[clamp(16px,1.625vw,26px)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Reveal
+          className={`${CARD_BASE} flex flex-col items-center gap-6 px-6 py-8 sm:min-h-[clamp(200px,16.4vw,263px)] sm:flex-row sm:gap-0 sm:px-[clamp(1.5rem,2.5vw,2.5rem)] sm:py-[clamp(1.25rem,1.5vw,1.5rem)]`}
+        >
+          <Ring
+            percent={summary.percent}
+            size={166}
+            stroke={13}
+            color="#101d70"
+            className="h-[clamp(120px,10.4vw,166px)] w-[clamp(120px,10.4vw,166px)]"
+            label={fill(trail.facts.progress, { percent: summary.percent })}
           >
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
-              initial={false}
-              animate={{ width: `${percent}%` }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.6, ease: 'easeOut' }}
-            />
-          </div>
-        </div>
-
-        {/* Três números da trilha: concluídas, restantes e percentual. */}
-        <dl className="grid grid-cols-3 gap-6 border-t border-[#202863]/8 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-          {[
-            { value: done, label: trail.stats.done },
-            { value: steps.length - done, label: trail.stats.remaining },
-            { value: `${percent}%`, label: trail.stats.percent },
-          ].map((stat) => (
-            <div key={stat.label} className="text-center lg:min-w-[5.5rem] lg:text-left">
-              <dd className="text-3xl font-bold tabular-nums leading-none text-[#101d70]">{stat.value}</dd>
-              <dt className="mt-1.5 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#8894b4]">{stat.label}</dt>
+            <span className="text-[clamp(1.6rem,2.3vw,2.3rem)] font-extrabold tabular-nums text-[#101d70]">{summary.percent}%</span>
+          </Ring>
+          <span aria-hidden="true" className="mx-[clamp(1rem,1.75vw,1.75rem)] hidden h-[clamp(130px,10.6vw,170px)] w-px shrink-0 bg-[#e3e7f1] sm:block" />
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <h3 className="text-[clamp(1.3rem,1.78vw,1.78rem)] font-extrabold leading-tight text-[#101d70]">
+              {fill(trail.overview.modulesDone, { done: summary.done, total: summary.total })}
+            </h3>
+            <p className="mt-[clamp(0.5rem,0.75vw,0.75rem)] max-w-[31rem] text-[clamp(0.9rem,1.06vw,1.06rem)] leading-[1.6] text-[#4a5578]">
+              {trail.overview.paragraph}
+            </p>
+            {/* Os dois botões ficam na mesma linha sempre que cabem; só quebram no celular. */}
+            <div className="mt-[clamp(1rem,1.75vw,1.75rem)] flex flex-wrap justify-center gap-[clamp(0.6rem,1vw,1rem)] sm:flex-nowrap sm:justify-start">
+              <button
+                type="button"
+                onClick={() => scrollTo(next ? `trail-module-${next.id}` : 'trail-modules')}
+                className={`inline-flex h-[clamp(42px,3.125vw,50px)] shrink-0 items-center gap-[clamp(0.6rem,1vw,1rem)] whitespace-nowrap rounded-[8px] bg-[#13206f] px-[clamp(1.1rem,2.25vw,2.25rem)] text-[clamp(0.9rem,1.1vw,1.1rem)] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(19,32,111,0.7)] transition duration-200 hover:bg-[#1c2c8a] ${FOCUS_RING}`}
+              >
+                {trail.overview.continueLabel}
+                <Icon.arrowRight className="h-[clamp(16px,1.25vw,20px)] w-[clamp(16px,1.25vw,20px)]" strokeWidth={2.2} />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTo('trail-modules')}
+                className={`inline-flex h-[clamp(42px,3.125vw,50px)] shrink-0 items-center whitespace-nowrap rounded-[8px] border border-[#cfd6e6] bg-white px-[clamp(1rem,2vw,2rem)] text-[clamp(0.9rem,1.1vw,1.1rem)] font-semibold text-[#101d70] shadow-[0_2px_6px_-3px_rgba(16,29,112,0.25)] transition duration-200 hover:border-[#aab4cf] ${FOCUS_RING}`}
+              >
+                {trail.overview.viewModulesLabel}
+              </button>
             </div>
-          ))}
-        </dl>
+          </div>
+        </Reveal>
+
+        <Reveal
+          delay={0.06}
+          className={`${CARD_BASE} bg-[linear-gradient(140deg,#fafbff_0%,#f3f6fd_100%)] px-6 py-7 sm:px-[clamp(1.5rem,2vw,2rem)] sm:pb-[clamp(1.5rem,2.25vw,2.25rem)] sm:pt-[clamp(1.25rem,1.875vw,1.875rem)]`}
+        >
+          <p className="flex items-center gap-3 text-[clamp(0.75rem,0.85vw,0.85rem)] font-bold uppercase tracking-[0.2em] text-[#2c3557]">
+            <span aria-hidden="true" className="h-[clamp(20px,1.625vw,26px)] w-1 rounded-full bg-[#f5c21b]" />
+            {next ? trail.overview.nextModuleLabel : trail.overview.allDoneLabel}
+          </p>
+          {next && (
+            <div className="mt-[clamp(1rem,1.5vw,1.5rem)] flex gap-[clamp(1rem,1.5vw,1.5rem)]">
+              <span className={`${ICON_TILE} h-[clamp(72px,6.125vw,98px)] w-[clamp(74px,6.25vw,100px)] rounded-[clamp(14px,1.125vw,18px)]`}>
+                <FeatureGlyph icon={next.feature.icon} className="h-[clamp(34px,3vw,48px)] w-[clamp(34px,3vw,48px)]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[clamp(1.15rem,1.55vw,1.55rem)] font-extrabold leading-tight text-[#101d70]">{next.feature.title[locale]}</h3>
+                <p className="mt-1.5 text-[clamp(0.85rem,1vw,1rem)] leading-[1.6] text-[#4a5578]">{next.feature.description[locale]}</p>
+                <div className="mt-[clamp(0.75rem,1vw,1rem)] flex flex-wrap gap-[clamp(0.6rem,1vw,1rem)]">
+                  {[
+                    { icon: <Icon.clock className="h-[clamp(16px,1.25vw,20px)] w-[clamp(16px,1.25vw,20px)]" />, text: fill(trail.overview.minutes, { count: next.estimatedMinutes }) },
+                    { icon: <Icon.layers className="h-[clamp(16px,1.25vw,20px)] w-[clamp(16px,1.25vw,20px)]" />, text: fill(trail.overview.activities, { count: next.activities }) },
+                  ].map((chip) => (
+                    <span
+                      key={chip.text}
+                      className="inline-flex h-[clamp(34px,2.625vw,42px)] items-center gap-2.5 whitespace-nowrap rounded-[12px] border border-[#dde2ee] bg-white/60 px-[clamp(0.75rem,1vw,1rem)] text-[clamp(0.8rem,0.95vw,0.95rem)] font-semibold text-[#1b2559]"
+                    >
+                      {chip.icon}
+                      {chip.text}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </Reveal>
       </div>
 
-      {steps.length === 0 ? (
-        <p className={`${PANEL} mt-6 text-center text-sm text-slate-500`}>{trail.emptyState}</p>
-      ) : (
-        /* Uma linha do tempo por fase, apoiada no fundo: o trilho à esquerda se preenche conforme as etapas concluídas. */
-        <div className="mt-5 grid gap-5 lg:grid-cols-2 2xl:grid-cols-4">
-          {byStage.map((group, groupIndex) => {
-            const groupDone = group.steps.filter((step) => completedSet.has(step.id)).length;
-            const groupPercent = Math.round((groupDone / group.steps.length) * 100);
-            return (
-              <motion.section
-                key={group.stage}
-                className={`${CARD} p-6`}
-                aria-label={trail.stages[group.stage]}
-                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-60px' }}
-                transition={{ duration: shouldReduceMotion ? 0.12 : 0.5, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : groupIndex * 0.08 }}
-              >
-                <div className="flex items-baseline justify-between gap-3 border-b border-[#202863]/10 pb-2">
-                  <h3 className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-[#8894b4]">
-                    <span className="mr-2 text-[#2f6be6]">{String(groupIndex + 1).padStart(2, '0')}</span>
-                    {trail.stages[group.stage]}
-                  </h3>
-                  <span className="text-xs font-semibold tabular-nums text-[#5a6a92]">{groupDone}/{group.steps.length}</span>
-                </div>
+      {/* Indicadores da trilha: os quatro na mesma linha a partir de notebooks. */}
+      <Reveal
+        delay={0.1}
+        className="mt-[clamp(1.25rem,2.25vw,2.25rem)] rounded-[16px] border border-[#e4e8f1] bg-white/80 px-4 py-4 shadow-[0_8px_24px_-20px_rgba(16,29,112,0.25)] lg:py-[clamp(10px,0.94vw,15px)]"
+      >
+        {/* A coluna do texto mais longo é um pouco mais larga, para nenhum item quebrar linha no desktop. */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_1.3fr_1fr] lg:gap-0">
+          {facts.map((fact, index) => (
+            <li
+              key={index}
+              className={`flex min-w-0 items-center gap-[clamp(0.6rem,1vw,1rem)] px-2 text-[clamp(0.85rem,1.06vw,1.06rem)] xl:whitespace-nowrap text-[#1b2559] lg:justify-center ${
+                index > 0 ? 'lg:border-l lg:border-[#e1e5ef]' : ''
+              }`}
+            >
+              <span className={`${ICON_TILE} h-[clamp(36px,2.75vw,44px)] w-[clamp(44px,3.375vw,54px)] rounded-[10px] bg-[#eef1f9]`} aria-hidden="true">
+                {fact.icon}
+              </span>
+              <span className="min-w-0">{fact.text}</span>
+            </li>
+          ))}
+        </ul>
+      </Reveal>
 
-                <div className="relative mt-2 pl-9">
-                  {/* Trilho: base clara e, por cima, o preenchimento que cresce até o percentual concluído. */}
-                  <span aria-hidden="true" className="absolute bottom-4 left-[0.8rem] top-4 w-[3px] rounded-full bg-[#202863]/10" />
-                  <motion.span
-                    aria-hidden="true"
-                    className="absolute left-[0.8rem] top-4 w-[3px] origin-top rounded-full bg-gradient-to-b from-[#2f6be6] to-[#202863]"
-                    style={{ height: 'calc(100% - 2rem)' }}
-                    initial={false}
-                    animate={{ scaleY: groupPercent / 100 }}
-                    transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: [0.22, 1, 0.36, 1] }}
-                  />
-
-                  <ol>
-                    {group.steps.map((step) => {
-                      const isDone = completedSet.has(step.id);
-                      return (
-                        <li key={step.id} className="relative flex items-start gap-3 py-3">
-                          {/* Nó sobre o trilho: vira um botão de concluir/desfazer. */}
-                          <button
-                            type="button"
-                            disabled={!onToggle || busyId === step.id}
-                            onClick={() => void toggle(step)}
-                            aria-pressed={isDone}
-                            aria-label={isDone ? trail.undoLabel : trail.completeLabel}
-                            title={isDone ? trail.undoLabel : trail.completeLabel}
-                            className={`absolute -left-9 top-3 grid h-7 w-7 place-items-center rounded-full border-2 transition duration-300 ease-out disabled:opacity-50 motion-safe:hover:scale-110 ${FOCUS_RING} ${
-                              isDone ? 'border-[#2f6be6] bg-[#2f6be6] text-white' : 'border-[#202863]/25 bg-[#f7f9fd] text-transparent hover:border-[#2f6be6]'
-                            }`}
-                          >
-                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
-                              {/* O traço do "certo" se desenha quando a etapa é concluída. */}
-                              <motion.path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="m5 12.5 4.5 4.5L19 7.5"
-                                initial={false}
-                                animate={{ pathLength: isDone ? 1 : 0, opacity: isDone ? 1 : 0 }}
-                                transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: 'easeOut' }}
-                              />
-                            </svg>
-                          </button>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className={`text-[0.95rem] font-bold leading-snug transition-colors duration-300 ${isDone ? 'text-[#5a6a92]' : 'text-[#101d70]'}`}>
-                                {step.title}
-                              </p>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#eaf0fb] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-wide text-[#202863]">
-                                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                                  <StepGlyph kind={step.kind} />
-                                </svg>
-                                {trail.kinds[step.kind]}
-                              </span>
-                            </div>
-                            {step.description && <p className="mt-1 text-xs leading-relaxed text-[#40527a]">{step.description}</p>}
-                            {step.url && (
-                              <a
-                                href={step.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className={`group/link mt-1.5 inline-flex items-center gap-1 rounded-sm text-xs font-bold text-[#2f6be6] ${FOCUS_RING}`}
-                              >
-                                {trail.openLabel}
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  className="h-3.5 w-3.5 transition-transform duration-300 motion-safe:group-hover/link:-translate-y-0.5 motion-safe:group-hover/link:translate-x-0.5"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  aria-hidden="true"
-                                >
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 17 17 7M9 7h8v8" />
-                                </svg>
-                              </a>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-              </motion.section>
-            );
-          })}
+      {/* 2. Módulos da trilha */}
+      <section id="trail-modules" className="mt-[clamp(2rem,3.5vw,3.5rem)] scroll-mt-28" aria-labelledby="trail-modules-heading">
+        <div className="sm:px-3">
+          <h2
+            id="trail-modules-heading"
+            className="text-[clamp(1.75rem,2.5vw,2.5rem)] font-extrabold leading-tight tracking-[-0.01em] text-[#101d70]"
+          >
+            {trail.modules.heading}
+          </h2>
+          <p className="mt-2 text-[clamp(0.95rem,1.13vw,1.13rem)] leading-relaxed text-[#3b4566]">{trail.modules.paragraph}</p>
         </div>
-      )}
+        <div className="mt-8 grid grid-cols-1 gap-[23px] lg:grid-cols-2 [&>*]:min-w-0">
+          {TRAIL_MODULES.map((module, index) => (
+            <ModuleCard key={module.id} module={module} index={index} progress={progress} locale={locale} trail={trail} />
+          ))}
+        </div>
+      </section>
 
-      {canEdit ? (
-        <div className={`${PANEL} mt-6`}>
-          <ManagePanel
-            collection="trail-steps"
-            labels={content.manage}
-            formLabels={content.manage.trailSteps}
-            stateLabels={content.states}
-            fields={stepFields}
-            rows={rawSteps.map((step) => ({ documentId: step.documentId, label: step.title }))}
-            entityById={new Map(rawSteps.map((step) => [step.documentId, step as unknown as Record<string, unknown>]))}
-            jwt={jwt}
-            onChanged={onChanged}
+      {/* 3. Desenvolvimento por competência */}
+      <Reveal className={`${PANEL_BASE} mt-12 p-4 sm:p-[22px]`}>
+        <section aria-labelledby="trail-competencies-heading">
+          <SectionPanelHeader
+            id="trail-competencies-heading"
+            icon={<Icon.chart className="h-8 w-8" />}
+            title={trail.competencies.heading}
+            description={trail.competencies.paragraph}
           />
-        </div>
-      ) : (
-        <p className="mt-4 text-xs text-[#8894b4]">{trail.manageHint}</p>
+          <div className="mt-6 grid grid-cols-1 gap-[14px] md:grid-cols-2 2xl:grid-cols-4 [&>*]:min-w-0">
+            {TRAIL_COMPETENCIES.map((competency, index) => (
+              <CompetencyCard key={competency.id} competency={competency} index={index} progress={progress} locale={locale} trail={trail} />
+            ))}
+          </div>
+        </section>
+      </Reveal>
+
+      {/* Continue aprendendo: cursos recomendados (demonstrativos por enquanto) */}
+      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+        <section aria-labelledby="trail-courses-heading">
+          <SectionPanelHeader
+            id="trail-courses-heading"
+            icon={<Icon.book className="h-8 w-8" />}
+            title={trail.courses.heading}
+            description={trail.courses.paragraph}
+            action={
+              canManageCourses ? (
+                <button
+                  type="button"
+                  className={`inline-flex h-[46px] shrink-0 items-center gap-3 rounded-[10px] bg-[#1b2560] px-6 text-[1rem] font-semibold text-white shadow-[0_10px_22px_-14px_rgba(19,32,111,0.8)] ${FOCUS_RING}`}
+                  {...soonProps(trail.comingSoon)}
+                >
+                  <Icon.plus className="h-5 w-5" strokeWidth={2.2} />
+                  {trail.courses.addLabel}
+                </button>
+              ) : undefined
+            }
+          />
+
+          <div className="mt-5 flex flex-wrap gap-3" role="group" aria-label={trail.courses.filterLabel}>
+            {(['all', ...COURSE_CATEGORIES] as const).map((id) => {
+              const active = category === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCategory(id)}
+                  className={`h-10 rounded-full border px-5 text-[0.95rem] font-semibold transition duration-200 ${FOCUS_RING} ${
+                    active ? 'border-[#1f2a6b] bg-[#1f2a6b] text-white' : 'border-[#d9deea] bg-white text-[#1b2559] hover:border-[#b9c2d8]'
+                  }`}
+                >
+                  {id === 'all' ? trail.courses.allLabel : trail.courses.categories[id]}
+                </button>
+              );
+            })}
+          </div>
+
+          {courses.length === 0 ? (
+            <p className="mt-5 text-sm text-[#5a6a92]">{trail.courses.emptyState}</p>
+          ) : (
+            <div className="mt-5 grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+              {courses.map((course, index) => (
+                <CourseCard key={course.id} course={course} index={index} locale={locale} trail={trail} />
+              ))}
+            </div>
+          )}
+        </section>
+      </Reveal>
+
+      {/* Etapas definidas pela coordenação: concluí-las libera o restante do portal. */}
+      {(orderedSteps.length > 0 || canEdit) && (
+        <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+          <section aria-labelledby="trail-steps-heading">
+            <SectionPanelHeader
+              id="trail-steps-heading"
+              icon={<Icon.steps className="h-8 w-8" />}
+              title={trail.steps.heading}
+              description={trail.steps.paragraph}
+              action={
+                orderedSteps.length > 0 ? (
+                  <span className="shrink-0 rounded-full bg-[#e9edfa] px-3.5 py-1 text-[0.9rem] font-bold tabular-nums text-[#101d70]">
+                    {fill(trail.progressLabel, { done: orderedSteps.filter((step) => completedSet.has(step.id)).length, total: orderedSteps.length })}
+                  </span>
+                ) : undefined
+              }
+            />
+
+            {orderedSteps.length === 0 ? (
+              <p className="mt-5 text-sm text-[#5a6a92]">{trail.emptyState}</p>
+            ) : (
+              <ul className="mt-5 grid gap-x-6 md:grid-cols-2">
+                {orderedSteps.map((step) => {
+                  const isDone = completedSet.has(step.id);
+                  return (
+                    <li key={step.id} className="flex items-start gap-3 border-t border-[#eceff5] py-3">
+                      <button
+                        type="button"
+                        disabled={!onToggle || busyId === step.id}
+                        onClick={() => void toggle(step)}
+                        aria-pressed={isDone}
+                        aria-label={isDone ? trail.undoLabel : trail.completeLabel}
+                        title={isDone ? trail.undoLabel : trail.completeLabel}
+                        className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.6px] transition duration-200 disabled:opacity-50 ${FOCUS_RING} ${
+                          isDone ? 'border-[#39b06b] bg-[#39b06b] text-white' : 'border-[#2c3557] bg-white text-transparent hover:border-[#2f6be6]'
+                        }`}
+                      >
+                        <Icon.check className="h-3.5 w-3.5" strokeWidth={3.2} />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[0.98rem] font-bold leading-snug text-[#101d70]">{step.title}</p>
+                          <span className="rounded-md bg-[#eceffa] px-2 py-0.5 text-[0.72rem] font-semibold text-[#101d70]">
+                            {trail.stages[step.stage]} · {trail.kinds[step.kind]}
+                          </span>
+                        </div>
+                        {step.description && <p className="mt-1 text-[0.85rem] leading-relaxed text-[#3b4566]">{step.description}</p>}
+                        {step.url && (
+                          <a
+                            href={step.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`mt-1.5 inline-flex items-center gap-1 rounded-sm text-[0.85rem] font-bold text-[#2f6be6] ${FOCUS_RING}`}
+                          >
+                            {trail.openLabel}
+                            <Icon.externalLink className="h-3.5 w-3.5" strokeWidth={2} />
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {canEdit ? (
+              <div className="mt-5 border-t border-[#eceff5] pt-5">
+                <ManagePanel
+                  collection="trail-steps"
+                  labels={content.manage}
+                  formLabels={content.manage.trailSteps}
+                  stateLabels={content.states}
+                  fields={stepFields}
+                  rows={rawSteps.map((step) => ({ documentId: step.documentId, label: step.title }))}
+                  entityById={new Map(rawSteps.map((step) => [step.documentId, step as unknown as Record<string, unknown>]))}
+                  jwt={jwt}
+                  onChanged={onChanged}
+                />
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-[#8894b4]">{trail.manageHint}</p>
+            )}
+          </section>
+        </Reveal>
       )}
     </section>
   );
