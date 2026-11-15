@@ -6,14 +6,23 @@ import type { TrailStep } from '../../types/content';
 import type { StrapiTrailStepEntity } from '../../lib/strapi';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import { FOCUS_RING, Reveal } from './dashboardUi';
+import { Dropdown, Pagination } from './trail/CourseControls';
+import TrailWelcomeCard from './trail/TrailWelcome';
 import {
   COURSE_CATEGORIES,
+  COURSE_DURATIONS,
+  COURSE_LEVELS,
+  COURSE_SORTS,
+  COURSES_PER_PAGE,
   DEMO_COURSES,
+  EMPTY_COURSE_QUERY,
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
+  TRAIL_WELCOME,
   moduleProgress,
+  queryCourses,
   summarizeTrail,
-  type CourseCategory,
+  type CourseQuery,
   type ModuleStatus,
   type TrailCompetency,
   type TrailCourse,
@@ -393,10 +402,26 @@ export default function DashboardTrail({
   const { trail } = content;
   const shouldReduceMotion = useReducedMotion();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [category, setCategory] = useState<CourseCategory | 'all'>('all');
+  const [courseQuery, setCourseQuery] = useState<CourseQuery>(EMPTY_COURSE_QUERY);
+  const [coursePage, setCoursePage] = useState(1);
 
   const summary = useMemo(() => summarizeTrail(TRAIL_MODULES, progress), [progress]);
-  const courses = useMemo(() => (category === 'all' ? DEMO_COURSES : DEMO_COURSES.filter((course) => course.category === category)), [category]);
+  const courses = useMemo(
+    () => queryCourses(DEMO_COURSES, courseQuery, locale, (category) => trail.courses.categories[category]),
+    [courseQuery, locale, trail],
+  );
+  const pageCount = Math.max(1, Math.ceil(courses.length / COURSES_PER_PAGE));
+  const currentPage = Math.min(coursePage, pageCount);
+  const pageCourses = courses.slice((currentPage - 1) * COURSES_PER_PAGE, currentPage * COURSES_PER_PAGE);
+  // Mudou a pesquisa, um filtro ou a ordem: volta para a primeira página.
+  const updateCourseQuery = (patch: Partial<CourseQuery>) => {
+    setCourseQuery((prev) => ({ ...prev, ...patch }));
+    setCoursePage(1);
+  };
+  const goToCoursePage = (page: number) => {
+    setCoursePage(page);
+    scrollTo('trail-courses-results');
+  };
   const completedSet = useMemo(() => new Set(completed), [completed]);
   const orderedSteps = useMemo(
     () => [...steps].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || a.displayOrder - b.displayOrder),
@@ -570,8 +595,11 @@ export default function DashboardTrail({
         </ul>
       </Reveal>
 
+      {/* Boas-vindas ao Inovisão: leitura institucional que abre a trilha. */}
+      <TrailWelcomeCard content={trail.welcome} welcome={TRAIL_WELCOME} comingSoon={trail.comingSoon} />
+
       {/* 2. Módulos da trilha */}
-      <section id="trail-modules" className="mt-[clamp(2rem,3.5vw,3.5rem)] scroll-mt-28" aria-labelledby="trail-modules-heading">
+      <section id="trail-modules" className="mt-[clamp(1.75rem,2.25vw,2.25rem)] scroll-mt-28" aria-labelledby="trail-modules-heading">
         <div className="sm:px-3">
           <h2
             id="trail-modules-heading"
@@ -627,33 +655,116 @@ export default function DashboardTrail({
             }
           />
 
-          <div className="mt-5 flex flex-wrap gap-3" role="group" aria-label={trail.courses.filterLabel}>
-            {(['all', ...COURSE_CATEGORIES] as const).map((id) => {
-              const active = category === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setCategory(id)}
-                  className={`h-10 rounded-full border px-5 text-[0.95rem] font-semibold transition duration-200 ${FOCUS_RING} ${
-                    active ? 'border-[#1f2a6b] bg-[#1f2a6b] text-white' : 'border-[#d9deea] bg-white text-[#1b2559] hover:border-[#b9c2d8]'
-                  }`}
-                >
-                  {id === 'all' ? trail.courses.allLabel : trail.courses.categories[id]}
-                </button>
-              );
-            })}
+          {/* Pesquisa e filtros: tudo combinado, resultado na hora. */}
+          <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center" role="search" aria-label={trail.courses.filterLabel}>
+            <label className="relative block w-full lg:max-w-[32rem] lg:flex-[1_1_32rem]">
+              <span className="sr-only">{trail.courses.searchLabel}</span>
+              <Icon.search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#2c3557]" strokeWidth={2} />
+              <input
+                type="search"
+                value={courseQuery.search}
+                onChange={(event) => updateCourseQuery({ search: event.target.value })}
+                placeholder={trail.courses.searchPlaceholder}
+                className={`h-[42px] w-full rounded-[10px] border border-[#dde2ee] bg-white pl-11 pr-3.5 text-[0.9rem] text-[#1b2559] shadow-[0_1px_2px_rgba(16,29,112,0.04)] outline-none transition duration-200 placeholder:text-[#6b7592] hover:border-[#c3cbe0] focus:border-[#2f6be6] focus:ring-2 focus:ring-[#2f6be6]/25`}
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center lg:flex-nowrap lg:pl-3">
+              <Dropdown
+                className="sm:w-[10.75rem]"
+                label={trail.courses.categoryLabel}
+                icon={<Icon.stack className="h-[18px] w-[18px]" />}
+                placeholder={trail.courses.categoryLabel}
+                neutral="all"
+                value={courseQuery.category}
+                onChange={(category) => updateCourseQuery({ category })}
+                options={[
+                  { value: 'all', label: trail.courses.allCategories },
+                  ...COURSE_CATEGORIES.map((id) => ({ value: id, label: trail.courses.categories[id] })),
+                ]}
+              />
+              <Dropdown
+                className="sm:w-[9.1rem]"
+                label={trail.courses.levelLabel}
+                icon={<Icon.bars className="h-[18px] w-[18px]" strokeWidth={2.2} />}
+                placeholder={trail.courses.levelLabel}
+                neutral="all"
+                value={courseQuery.level}
+                onChange={(level) => updateCourseQuery({ level })}
+                options={[
+                  { value: 'all', label: trail.courses.allLevels },
+                  ...COURSE_LEVELS.map((id) => ({ value: id, label: trail.courses.levels[id] })),
+                ]}
+              />
+              <Dropdown
+                className="sm:w-[9.75rem]"
+                label={trail.courses.durationLabel}
+                icon={<Icon.clock className="h-[18px] w-[18px]" />}
+                placeholder={trail.courses.durationLabel}
+                neutral="all"
+                value={courseQuery.duration}
+                onChange={(duration) => updateCourseQuery({ duration })}
+                options={[
+                  { value: 'all', label: trail.courses.allDurations },
+                  ...COURSE_DURATIONS.map((id) => ({ value: id, label: trail.courses.durations[id] })),
+                ]}
+              />
+              <span className="mx-1 hidden h-8 w-px bg-[#dfe3ee] lg:block" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => updateCourseQuery({ ...EMPTY_COURSE_QUERY, sort: courseQuery.sort })}
+                className={`inline-flex h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-2 text-[0.9rem] font-medium text-[#1b2559] transition duration-200 hover:text-[#101d70] ${FOCUS_RING}`}
+              >
+                <Icon.refresh className="h-[18px] w-[18px]" strokeWidth={2} />
+                {trail.courses.clearFilters}
+              </button>
+            </div>
+          </div>
+
+          {/* Contador e ordenação; também é o alvo da rolagem ao trocar de página. */}
+          <div id="trail-courses-results" className="mt-4 flex scroll-mt-32 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-[0.88rem] text-[#1b2559]" aria-live="polite">
+              {emphasize(courses.length === 1 ? trail.courses.foundOne : trail.courses.foundMany, 'count', courses.length)}
+            </p>
+            <div className="flex items-center gap-3">
+              <span className="whitespace-nowrap text-[0.86rem] text-[#3b4566]">{trail.courses.sortLabel}</span>
+              <Dropdown
+                variant="sort"
+                align="right"
+                label={trail.courses.sortLabel.replace(/:$/, '')}
+                value={courseQuery.sort}
+                onChange={(sort) => updateCourseQuery({ sort })}
+                options={COURSE_SORTS.map((id) => ({ value: id, label: trail.courses.sorts[id] }))}
+              />
+            </div>
           </div>
 
           {courses.length === 0 ? (
-            <p className="mt-5 text-sm text-[#5a6a92]">{trail.courses.emptyState}</p>
+            <p className="mt-5 rounded-[14px] border border-dashed border-[#d9deea] px-4 py-8 text-center text-sm text-[#5a6a92]">
+              {trail.courses.emptyState}
+            </p>
           ) : (
-            <div className="mt-5 grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-              {courses.map((course, index) => (
-                <CourseCard key={course.id} course={course} index={index} locale={locale} trail={trail} />
-              ))}
-            </div>
+            <>
+              <div className="mt-4 grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+                {pageCourses.map((course, index) => (
+                  <CourseCard key={course.id} course={course} index={index} locale={locale} trail={trail} />
+                ))}
+              </div>
+              <div className="mt-5">
+                <Pagination
+                  page={currentPage}
+                  total={pageCount}
+                  onChange={goToCoursePage}
+                  labels={{
+                    navigation: trail.courses.paginationLabel,
+                    previous: trail.courses.previous,
+                    next: trail.courses.next,
+                    page: (page) => fill(trail.courses.pageLabel, { page }),
+                    pageOf: fill(trail.courses.pageOf, { page: currentPage, total: pageCount }),
+                  }}
+                />
+              </div>
+            </>
           )}
         </section>
       </Reveal>

@@ -219,6 +219,8 @@ export interface DashboardTranslations {
       activities: string;
     };
     facts: { modules: string; mandatory: string; duration: string; progress: string };
+    // Card de boas-vindas (entrada da futura apresentação institucional).
+    welcome: { eyebrow: string; heading: string; paragraph: string; reading: string; minutes: string; material: string; cta: string };
     modules: { heading: string; paragraph: string; openLabel: string };
     statuses: { notStarted: string; inProgress: string; completed: string; locked: string; awaitingReview: string };
     competencies: { heading: string; paragraph: string; tags: { beginner: string; nextStep: string }; itemDone: string; itemPending: string };
@@ -233,6 +235,27 @@ export interface DashboardTranslations {
       categories: { git: string; python: string; ai: string; vision: string; data: string };
       levels: { beginner: string; intermediate: string; advanced: string };
       emptyState: string;
+      // Pesquisa, filtros, ordenação e paginação da lista de cursos.
+      searchLabel: string;
+      searchPlaceholder: string;
+      categoryLabel: string;
+      levelLabel: string;
+      durationLabel: string;
+      allCategories: string;
+      allLevels: string;
+      allDurations: string;
+      durations: { short: string; medium: string; long: string };
+      clearFilters: string;
+      // {count} em destaque; a forma no singular vale para 1 curso.
+      foundOne: string;
+      foundMany: string;
+      sortLabel: string;
+      sorts: { relevance: string; name: string; duration: string };
+      paginationLabel: string;
+      previous: string;
+      next: string;
+      pageLabel: string;
+      pageOf: string;
     };
     // Recursos que ainda não existem: o botão aparece, mas avisa que vem depois.
     comingSoon: string;
@@ -1150,6 +1173,15 @@ export const translations: Record<Locale, Translations> = {
           minutes: '≈ {count} min',
           activities: '{count} activities',
         },
+        welcome: {
+          eyebrow: 'First steps',
+          heading: 'Welcome to Inovisão',
+          paragraph: 'Get to know the lab, how your participation works, the main projects and how to make the most of the Knowledge Trail.',
+          reading: 'Guided reading',
+          minutes: '≈ {count} min',
+          material: 'Institutional material',
+          cta: 'Open welcome',
+        },
         facts: {
           modules: '{count} modules',
           mandatory: 'Mandatory for new members',
@@ -1185,7 +1217,26 @@ export const translations: Record<Locale, Translations> = {
           hours: '~ {count} hours',
           categories: { git: 'Git', python: 'Python', ai: 'AI', vision: 'Computer Vision', data: 'Data' },
           levels: { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
-          emptyState: 'No course in this category yet.',
+          emptyState: 'No course matches these filters.',
+          searchLabel: 'Search courses',
+          searchPlaceholder: 'Search course, topic or technology...',
+          categoryLabel: 'Category',
+          levelLabel: 'Level',
+          durationLabel: 'Duration',
+          allCategories: 'All categories',
+          allLevels: 'All levels',
+          allDurations: 'Any duration',
+          durations: { short: 'Up to 3 hours', medium: '4 to 6 hours', long: 'More than 6 hours' },
+          clearFilters: 'Clear filters',
+          foundOne: '{count} course found',
+          foundMany: '{count} courses found',
+          sortLabel: 'Sort by:',
+          sorts: { relevance: 'Relevance', name: 'Name (A–Z)', duration: 'Duration' },
+          paginationLabel: 'Course pages',
+          previous: 'Previous',
+          next: 'Next',
+          pageLabel: 'Page {page}',
+          pageOf: 'Page {page} of {total}',
         },
         comingSoon: 'Coming soon',
         steps: {
@@ -1959,6 +2010,15 @@ export const translations: Record<Locale, Translations> = {
           minutes: '≈ {count} min',
           activities: '{count} atividades',
         },
+        welcome: {
+          eyebrow: 'Primeiros passos',
+          heading: 'Boas-vindas ao Inovisão',
+          paragraph: 'Conheça o laboratório, entenda como funciona sua participação, quais são os principais projetos e como aproveitar ao máximo a Trilha de Conhecimento.',
+          reading: 'Leitura guiada',
+          minutes: '≈ {count} min',
+          material: 'Material institucional',
+          cta: 'Acessar boas-vindas',
+        },
         facts: {
           modules: '{count} módulos',
           mandatory: 'Obrigatório para novos integrantes',
@@ -1994,7 +2054,26 @@ export const translations: Record<Locale, Translations> = {
           hours: '~ {count} horas',
           categories: { git: 'Git', python: 'Python', ai: 'IA', vision: 'Visão Computacional', data: 'Dados' },
           levels: { beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' },
-          emptyState: 'Nenhum curso nesta categoria ainda.',
+          emptyState: 'Nenhum curso encontrado com esses filtros.',
+          searchLabel: 'Buscar cursos',
+          searchPlaceholder: 'Buscar curso, tema ou tecnologia...',
+          categoryLabel: 'Categoria',
+          levelLabel: 'Nível',
+          durationLabel: 'Duração',
+          allCategories: 'Todas as categorias',
+          allLevels: 'Todos os níveis',
+          allDurations: 'Qualquer duração',
+          durations: { short: 'Até 3 horas', medium: '4 a 6 horas', long: 'Mais de 6 horas' },
+          clearFilters: 'Limpar filtros',
+          foundOne: '{count} curso encontrado',
+          foundMany: '{count} cursos encontrados',
+          sortLabel: 'Ordenar por:',
+          sorts: { relevance: 'Relevância', name: 'Nome (A–Z)', duration: 'Duração' },
+          paginationLabel: 'Páginas de cursos',
+          previous: 'Anterior',
+          next: 'Próxima',
+          pageLabel: 'Página {page}',
+          pageOf: 'Página {page} de {total}',
         },
         comingSoon: 'Em breve',
         steps: {

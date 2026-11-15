@@ -186,6 +186,46 @@ export const Icon = {
       <path d="M6.5 3.5h11M6.5 20.5h11M7.5 3.5c0 4 4.5 5 4.5 8.5s-4.5 4.5-4.5 8.5M16.5 3.5c0 4-4.5 5-4.5 8.5s4.5 4.5 4.5 8.5" />
     </Svg>
   ),
+  openBook: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M12 7.2C10.3 5.6 7.6 5 3.5 5.2v12.6c4.1-.2 6.8.4 8.5 2 1.7-1.6 4.4-2.2 8.5-2V5.2c-4.1-.2-6.8.4-8.5 2z" />
+      <path d="M12 7.2v12.6" />
+    </Svg>
+  ),
+  document: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M6 3.5h8.5L18.5 7.5v13H6z" />
+      <path d="M14.5 3.5v4h4M9 11.5h6M9 14.5h6M9 17.5h4" />
+    </Svg>
+  ),
+  search: (p: IconProps) => (
+    <Svg {...p}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
+    </Svg>
+  ),
+  chevronDown: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="m6 9.5 6 6 6-6" />
+    </Svg>
+  ),
+  chevronLeft: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="m14.5 6-6 6 6 6" />
+    </Svg>
+  ),
+  stack: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M12 4 3.5 8.5 12 13l8.5-4.5z" />
+      <path d="m3.5 12.5 8.5 4.5 8.5-4.5M3.5 16.5 12 21l8.5-4.5" />
+    </Svg>
+  ),
+  refresh: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M19.5 12a7.5 7.5 0 0 1-13.2 4.9M4.5 12a7.5 7.5 0 0 1 13.2-4.9" />
+      <path d="M18 3.5v3.8h-3.8M6 20.5v-3.8h3.8" />
+    </Svg>
+  ),
 };
 
 export function FeatureGlyph({ icon, className }: { icon: FeatureIcon | CompetencyIcon; className?: string }) {
