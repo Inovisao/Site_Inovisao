@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { SESSOES } from './sessoes';
 
 /*
@@ -92,6 +92,90 @@ test.describe('integrante', () => {
     await page.getByRole('button', { name: 'Limpar filtros' }).click();
     await page.getByRole('searchbox', { name: 'Buscar cursos' }).fill('opencv');
     await expect(contador).toHaveText('1 curso encontrado');
+  });
+
+  /*
+   * A ilustração do card de boas-vindas reage ao mouse: os risquinhos piscam e
+   * somem, o reflexo cruza a tela e a logo fica até o mouse sair. As camadas são
+   * lidas pelo valor que o navegador mostra de verdade (opacidade calculada).
+   */
+  test.describe('ilustração de boas-vindas', () => {
+    const abrirTrilha = async (page: Page) => {
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await page.mouse.move(900, 400);
+      const ilustracao = page.locator('[data-welcome-art]');
+      await ilustracao.scrollIntoViewIfNeeded();
+      await expect(ilustracao).toHaveAttribute('data-phase', 'rest');
+      return {
+        ilustracao,
+        logo: ilustracao.locator('[data-art="logo"]'),
+        risquinho: ilustracao.locator('[data-art="spark"]').first(),
+      };
+    };
+
+    test('a logo aparece ao passar o mouse, fica enquanto ele estiver ali e some ao sair', async ({ page }) => {
+      const { ilustracao, logo, risquinho } = await abrirTrilha(page);
+      await expect(logo).toHaveCSS('opacity', '0');
+      await expect(risquinho).toHaveCSS('opacity', '1');
+
+      await ilustracao.hover();
+      await expect(ilustracao).toHaveAttribute('data-phase', 'awake');
+      // Os risquinhos piscam e somem primeiro; depois o reflexo passa e a logo surge.
+      await expect(risquinho).toHaveCSS('opacity', '0', { timeout: 8_000 });
+      await expect(logo).toHaveCSS('opacity', '1', { timeout: 8_000 });
+
+      // Mexer o mouse dentro da ilustração não reinicia nada, e a logo continua.
+      const caixa = (await ilustracao.boundingBox())!;
+      await page.mouse.move(caixa.x + caixa.width * 0.3, caixa.y + caixa.height * 0.6, { steps: 4 });
+      await expect(ilustracao).toHaveAttribute('data-phase', 'awake');
+      await expect(logo).toHaveCSS('opacity', '1');
+
+      // Ao sair, a logo some, os risquinhos voltam e tudo termina no estado original.
+      await page.mouse.move(900, 400);
+      await expect(logo).toHaveCSS('opacity', '0', { timeout: 3_000 });
+      await expect(ilustracao).toHaveAttribute('data-phase', 'rest', { timeout: 5_000 });
+      await expect(risquinho).toHaveCSS('opacity', '1');
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    });
+
+    test('entrar e sair antes da sequência acabar devolve a ilustração ao estado original', async ({ page }) => {
+      const { ilustracao, logo, risquinho } = await abrirTrilha(page);
+
+      // Várias entradas e saídas em sequência, a última cortando a sequência no começo.
+      for (let vez = 0; vez < 4; vez++) {
+        await ilustracao.hover();
+        await expect(ilustracao).toHaveAttribute('data-phase', 'awake');
+        await page.waitForTimeout(80 + vez * 120);
+        await page.mouse.move(900, 400);
+        await page.waitForTimeout(60);
+      }
+
+      await expect(ilustracao).toHaveAttribute('data-phase', 'rest', { timeout: 5_000 });
+      await expect(logo).toHaveCSS('opacity', '0');
+      await expect(risquinho).toHaveCSS('opacity', '1');
+      await expect(risquinho).toHaveCSS('scale', 'none');
+      // Sem animação sobrando: nada acumulou nas idas e vindas.
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    });
+
+    test.describe('com movimento reduzido', () => {
+      test.use({ reducedMotion: 'reduce' });
+
+      test('só troca o estado: a logo aparece, e a planta e o reflexo não se mexem', async ({ page }) => {
+        const { ilustracao, logo, risquinho } = await abrirTrilha(page);
+
+        await ilustracao.hover();
+        await expect(logo).toHaveCSS('opacity', '1', { timeout: 3_000 });
+        await expect(risquinho).toHaveCSS('opacity', '0');
+        await expect(ilustracao.locator('[data-art="stem"]')).toHaveCSS('rotate', 'none');
+        await expect(ilustracao.locator('[data-art="glare"]')).toHaveCSS('opacity', '0');
+
+        await page.mouse.move(900, 400);
+        await expect(ilustracao).toHaveAttribute('data-phase', 'rest', { timeout: 3_000 });
+        await expect(risquinho).toHaveCSS('opacity', '1');
+      });
+    });
   });
 });
 
