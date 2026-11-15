@@ -268,6 +268,16 @@ export const TRAIL_COMPETENCIES: TrailCompetency[] = [
   },
 ];
 
+/* Boas-vindas ao Inovisão: leitura institucional que abre a trilha. A
+ * apresentação ainda vai ser escrita; quando existir, basta preencher `url`
+ * (ou a rota interna) e o botão do card passa a levar até ela. */
+export interface TrailWelcome {
+  estimatedMinutes: number;
+  url?: string;
+}
+
+export const TRAIL_WELCOME: TrailWelcome = { estimatedMinutes: 5 };
+
 export const COURSE_CATEGORIES: CourseCategory[] = ['git', 'python', 'ai', 'vision', 'data'];
 
 // Cursos FICTÍCIOS, só para demonstrar o layout. Serão trocados por cursos reais.
@@ -350,7 +360,138 @@ export const DEMO_COURSES: TrailCourse[] = [
     illustration: 'layers',
     demo: true,
   },
+  {
+    id: 'demo-numpy-pandas',
+    category: 'python',
+    title: l('NumPy e Pandas Essenciais', 'NumPy and Pandas Essentials'),
+    description: l(
+      'Manipule tabelas e matrizes com as bibliotecas mais usadas em ciência de dados.',
+      'Work with tables and arrays using the most common data science libraries.',
+    ),
+    level: 'beginner',
+    hours: 5,
+    illustration: 'python',
+    demo: true,
+  },
+  {
+    id: 'demo-dataset-annotation',
+    category: 'data',
+    title: l('Anotação de Conjuntos de Imagens', 'Annotating Image Datasets'),
+    description: l(
+      'Rotule imagens com consistência e garanta a qualidade das anotações.',
+      'Label images consistently and ensure annotation quality.',
+    ),
+    level: 'intermediate',
+    hours: 4,
+    illustration: 'image-data',
+    demo: true,
+  },
+  {
+    id: 'demo-deep-learning',
+    category: 'ai',
+    title: l('Fundamentos de Deep Learning', 'Deep Learning Fundamentals'),
+    description: l(
+      'Redes neurais, treinamento e ajuste de modelos, do conceito à prática.',
+      'Neural networks, training and model tuning, from concept to practice.',
+    ),
+    level: 'advanced',
+    hours: 12,
+    illustration: 'ai-chip',
+    demo: true,
+  },
+  {
+    id: 'demo-opencv',
+    category: 'vision',
+    title: l('Processamento de Imagens com OpenCV', 'Image Processing with OpenCV'),
+    description: l(
+      'Filtros, segmentação e extração de características com OpenCV.',
+      'Filters, segmentation and feature extraction with OpenCV.',
+    ),
+    level: 'intermediate',
+    hours: 6,
+    illustration: 'layers',
+    demo: true,
+  },
+  {
+    id: 'demo-github-actions',
+    category: 'git',
+    title: l('Automação com GitHub Actions', 'Automation with GitHub Actions'),
+    description: l(
+      'Automatize testes e entregas dos projetos do laboratório.',
+      'Automate tests and releases for the lab projects.',
+    ),
+    level: 'advanced',
+    hours: 4,
+    illustration: 'git-flow',
+    demo: true,
+  },
+  {
+    id: 'demo-data-viz',
+    category: 'data',
+    title: l('Visualização de Dados e Métricas', 'Data and Metrics Visualization'),
+    description: l(
+      'Apresente resultados com gráficos claros e métricas bem escolhidas.',
+      'Present results with clear charts and well-chosen metrics.',
+    ),
+    level: 'beginner',
+    hours: 2,
+    illustration: 'image-data',
+    demo: true,
+  },
 ];
+
+/* Pesquisa, filtros e ordenação da lista de cursos. Funções puras: valem igual
+ * para os cursos de demonstração e para os cursos reais que virão do Strapi. */
+
+export type CourseDuration = 'short' | 'medium' | 'long';
+export type CourseSort = 'relevance' | 'name' | 'duration';
+
+export const COURSE_LEVELS: CourseLevel[] = ['beginner', 'intermediate', 'advanced'];
+export const COURSE_DURATIONS: CourseDuration[] = ['short', 'medium', 'long'];
+export const COURSE_SORTS: CourseSort[] = ['relevance', 'name', 'duration'];
+export const COURSES_PER_PAGE = 6;
+
+// Faixas: até 3 h, de 4 a 6 h, mais de 6 h.
+export function courseDuration(hours: number): CourseDuration {
+  if (hours <= 3) return 'short';
+  if (hours <= 6) return 'medium';
+  return 'long';
+}
+
+export interface CourseQuery {
+  search: string;
+  category: CourseCategory | 'all';
+  level: CourseLevel | 'all';
+  duration: CourseDuration | 'all';
+  sort: CourseSort;
+}
+
+export const EMPTY_COURSE_QUERY: CourseQuery = { search: '', category: 'all', level: 'all', duration: 'all', sort: 'relevance' };
+
+// Sem acento e sem caixa: "visao" encontra "Visão".
+const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+export function queryCourses(
+  courses: TrailCourse[],
+  query: CourseQuery,
+  locale: Locale,
+  categoryLabel: (category: CourseCategory) => string,
+): TrailCourse[] {
+  const terms = normalize(query.search).split(/\s+/).filter(Boolean);
+  const matches = courses.filter((course) => {
+    if (query.category !== 'all' && course.category !== query.category) return false;
+    if (query.level !== 'all' && course.level !== query.level) return false;
+    if (query.duration !== 'all' && courseDuration(course.hours) !== query.duration) return false;
+    if (terms.length === 0) return true;
+    // Cada termo casa com o começo de uma palavra: "visao" não acha "revisão".
+    const words = normalize(`${course.title[locale]} ${course.description[locale]} ${categoryLabel(course.category)}`).split(/[^a-z0-9+#]+/);
+    return terms.every((term) => words.some((word) => word.startsWith(term)));
+  });
+  // Relevância = a ordem do catálogo, que é a ordem recomendada.
+  if (query.sort === 'name') return [...matches].sort((a, b) => a.title[locale].localeCompare(b.title[locale], locale));
+  if (query.sort === 'duration') return [...matches].sort((a, b) => a.hours - b.hours);
+  return matches;
+}
 
 // Ninguém começou nada: é o que a pessoa vê enquanto não há progresso real por módulo.
 export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [] };
