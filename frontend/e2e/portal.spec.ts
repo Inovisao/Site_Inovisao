@@ -64,6 +64,35 @@ test.describe('integrante', () => {
     // Devolve ao estado original, para o teste não deixar rastro no banco.
     await marcar(!marcadaAntes);
   });
+
+  test('os cursos da trilha combinam pesquisa, filtros e paginação', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await page.mouse.move(900, 400);
+
+    const contador = page.locator('#trail-courses-results p');
+    const paginas = page.getByRole('navigation', { name: 'Páginas de cursos' });
+    await expect(contador).toHaveText('12 cursos encontrados');
+    await expect(paginas).toContainText('Página 1 de 2');
+    await expect(paginas.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+
+    await paginas.getByRole('button', { name: 'Próxima' }).click();
+    await expect(paginas).toContainText('Página 2 de 2');
+    await expect(paginas.getByRole('button', { name: 'Próxima' })).toBeDisabled();
+
+    // Mudar um filtro volta para a primeira página; os filtros somam.
+    await page.getByRole('button', { name: /^Categoria/ }).click();
+    await page.getByRole('option', { name: 'Git', exact: true }).click();
+    await expect(contador).toHaveText('3 cursos encontrados');
+    await expect(paginas).toContainText('Página 1 de 1');
+    await page.getByRole('button', { name: /^Duração/ }).click();
+    await page.getByRole('option', { name: 'Até 3 horas' }).click();
+    await expect(contador).toHaveText('2 cursos encontrados');
+
+    await page.getByRole('button', { name: 'Limpar filtros' }).click();
+    await page.getByRole('searchbox', { name: 'Buscar cursos' }).fill('opencv');
+    await expect(contador).toHaveText('1 curso encontrado');
+  });
 });
 
 test.describe('coordenador', () => {
