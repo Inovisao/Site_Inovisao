@@ -99,10 +99,12 @@ interface StrapiMemberEntity {
   // Orientador declarado no cadastro: define a equipe de um coordenador.
   advisor?: { documentId?: string; name?: string } | null;
   // Etapas da trilha concluídas (documentIds), marcadas pela própria pessoa.
-  trailProgress?: unknown;
-  // Itens de competência e cursos da trilha concluídos (listas de ids).
-  completedTrailItems?: unknown;
-  completedTrailCourses?: unknown;
+  /*
+   * O progresso em si é privado no cadastro e não vem nesta resposta (quem
+   * entrou lê o seu em /api/session/me). Para a auditoria, o servidor junta só
+   * a contagem — ver attachTrailSummary em backend/src/utils/memberValidation.ts.
+   */
+  trailSummary?: { steps: number; items: number; courses: number };
   reviewedByUsername?: string | null;
   // Edição de um cadastro já publicado, à espera de decisão (ver backend/src/utils/memberRevision.ts).
   pendingChanges?: MemberRevision | null;

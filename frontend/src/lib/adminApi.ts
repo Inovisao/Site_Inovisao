@@ -125,6 +125,14 @@ export interface SessionInfo {
   profileId: string | null;
   // Papel da conta: o painel decide por ele o que cada pessoa enxerga.
   roleType: PortalRoleType;
+  /*
+   * Progresso na trilha de quem entrou. Vem por aqui porque os campos são
+   * privados no cadastro: o Strapi os tira das respostas de /api/members, que
+   * é o que impede o progresso alheio de vazar (ver member/schema.json).
+   */
+  trailProgress: string[];
+  completedTrailItems: string[];
+  completedTrailCourses: string[];
 }
 
 /*
@@ -142,6 +150,9 @@ export const SESSION_INFO_FIELDS = [
   'profileStatus',
   'accessGranted',
   'profileId',
+  'trailProgress',
+  'completedTrailItems',
+  'completedTrailCourses',
 ] as const satisfies readonly (keyof SessionInfo)[];
 
 // Campo novo em SessionInfo sem entrar na lista acima quebra a compilação aqui.

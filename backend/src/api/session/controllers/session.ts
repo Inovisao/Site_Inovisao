@@ -40,6 +40,9 @@ const serializeUser = (user: {
   roleName: user.role?.name ?? '',
 });
 
+const lista = (valor: unknown): string[] =>
+  Array.isArray(valor) ? valor.filter((item): item is string => typeof item === 'string') : [];
+
 export default {
   async me(ctx) {
     const user = ctx.state.user;
@@ -73,6 +76,18 @@ export default {
        */
       accessGranted: Boolean(profile?.accessGranted || profile?.submissionStatus === 'approved'),
       profileId: profile?.documentId ?? null,
+      /*
+       * Progresso na trilha de quem entrou.
+       *
+       * Os campos são privados no cadastro (member/schema.json): o sanitizador
+       * do Strapi os tira de toda resposta — inclusive das relações populadas,
+       * onde a limpeza feita no controller de integrantes não alcançava, e de
+       * filtros, que deixavam adivinhar o conteúdo sem lê-lo. Por aqui sai só o
+       * progresso de quem está perguntando.
+       */
+      trailProgress: lista(profile?.trailProgress),
+      completedTrailItems: lista(profile?.completedTrailItems),
+      completedTrailCourses: lista(profile?.completedTrailCourses),
     };
   },
 

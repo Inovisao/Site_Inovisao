@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyWriteRules, canReview, promoteApprovedMember, restrictReads } from '../src/utils/submission';
-import { hideTrailProgress } from '../src/utils/memberValidation';
+import { attachTrailSummary } from '../src/utils/memberValidation';
 import {
   createRevision,
   decideRevision,
@@ -281,22 +281,31 @@ test('a course finished together with an edited bio still goes through review', 
 });
 
 test('who studied what stays inside the portal', async () => {
-  // A API devolve todo campo que não for escondido: sem isto, qualquer visitante
-  // lia em /api/members o que cada integrante estudou.
-  const registro = {
-    name: 'Alguém',
-    submittedByUsername: 'alguem',
-    trailProgress: ['etapa-1'],
+  // Os campos são privados no cadastro, então o Strapi já os tira de toda
+  // resposta. O que a auditoria ainda precisa é a contagem — e ela não pode
+  // chegar a quem não está logado.
+  const bruto = {
+    documentId: 'perfil',
+    trailProgress: ['etapa-1', 'etapa-2'],
     completedTrailItems: ['git-intro'],
     completedTrailCourses: ['curso-git'],
   };
+  const strapi = { documents: () => ({ findMany: async () => [bruto] }) };
+  const resposta = () => [{ documentId: 'perfil', submittedByUsername: 'alguem' } as Record<string, unknown>];
 
-  const visitante = hideTrailProgress(registro, 'none');
-  assert.deepEqual(Object.keys(visitante ?? {}).sort(), ['name', 'submittedByUsername']);
+  const doVisitante = resposta();
+  await attachTrailSummary(strapi as never, doVisitante, 'none');
+  assert.equal(doVisitante[0].trailSummary, undefined, 'visitante não recebe nem a contagem');
 
-  // A própria pessoa e quem audita continuam vendo.
-  assert.deepEqual(hideTrailProgress(registro, 'own', 'alguem'), registro);
-  assert.deepEqual(hideTrailProgress(registro, 'all'), registro);
-  // Outro integrante logado não vê o progresso alheio.
-  assert.equal(hideTrailProgress(registro, 'own', 'outra-pessoa')?.completedTrailCourses, undefined);
+  const deOutroIntegrante = resposta();
+  await attachTrailSummary(strapi as never, deOutroIntegrante, 'own', 'outra-pessoa');
+  assert.equal(deOutroIntegrante[0].trailSummary, undefined);
+
+  const daPropriaPessoa = resposta();
+  await attachTrailSummary(strapi as never, daPropriaPessoa, 'own', 'alguem');
+  assert.deepEqual(daPropriaPessoa[0].trailSummary, { steps: 2, items: 1, courses: 1 });
+
+  const deQuemAudita = resposta();
+  await attachTrailSummary(strapi as never, deQuemAudita, 'all');
+  assert.deepEqual(deQuemAudita[0].trailSummary, { steps: 2, items: 1, courses: 1 });
 });

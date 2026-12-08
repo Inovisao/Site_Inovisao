@@ -75,27 +75,52 @@ export const MEMBER_PROFILE_FIELDS = [
 ];
 
 /*
- * O progresso na trilha some das respostas públicas.
+ * Quanto cada pessoa já andou na trilha, para quem audita.
  *
- * Quem fez quais cursos é assunto de dentro do portal: a pessoa, quem audita e
- * mais ninguém. Sem isto, qualquer visitante lia em /api/members o que cada
- * integrante estudou — a API devolve todos os campos que não forem escondidos
- * aqui. A escrita continua livre (quem edita é o dono, ver PRIVATE_FIELDS em
- * submission.ts): isto é só o que sai na resposta.
+ * Os campos do progresso são privados no cadastro, então o Strapi os tira de
+ * toda resposta — é o que fecha o vazamento também nas relações populadas e
+ * nos filtros. Mas a auditoria mostra "x etapas concluídas" ao olhar uma
+ * pessoa, e isso continua valendo: em vez dos ids, sai só a contagem, que é o
+ * que a tela usa.
  */
 export const TRAIL_PROGRESS_FIELDS = ['trailProgress', 'completedTrailItems', 'completedTrailCourses'] as const;
 
-export function hideTrailProgress<T extends Record<string, unknown> & { submittedByUsername?: string | null }>(
-  entry: T | null,
+export interface TrailSummary {
+  steps: number;
+  items: number;
+  courses: number;
+}
+
+const contar = (valor: unknown): number => (Array.isArray(valor) ? valor.length : 0);
+
+export const trailSummary = (registro: Record<string, unknown> | null | undefined): TrailSummary => ({
+  steps: contar(registro?.trailProgress),
+  items: contar(registro?.completedTrailItems),
+  courses: contar(registro?.completedTrailCourses),
+});
+
+/**
+ * Junta a contagem a cada registro da resposta. Visitante não recebe nada:
+ * quanto alguém estudou é assunto de dentro do portal.
+ */
+export async function attachTrailSummary(
+  strapi: { documents: (uid: string) => { findMany: (params: unknown) => Promise<Record<string, unknown>[]> } },
+  entries: Array<Record<string, unknown>>,
   visibility: 'none' | 'own' | 'all',
   username?: string | null,
-): T | null {
-  if (!entry || visibility === 'all') return entry;
-  if (visibility === 'own' && !!username && entry.submittedByUsername === username) return entry;
+): Promise<void> {
+  if (visibility === 'none' || entries.length === 0) return;
 
-  const limpo = { ...entry };
-  for (const campo of TRAIL_PROGRESS_FIELDS) delete limpo[campo];
-  return limpo;
+  const ids = entries.map((entry) => entry.documentId).filter((id): id is string => typeof id === 'string');
+  if (ids.length === 0) return;
+
+  const brutos = await strapi.documents('api::member.member').findMany({ filters: { documentId: { $in: ids } } });
+  const porId = new Map(brutos.map((registro) => [registro.documentId as string, registro]));
+
+  for (const entry of entries) {
+    const proprio = visibility === 'own' && !!username && entry.submittedByUsername === username;
+    if (visibility === 'all' || proprio) entry.trailSummary = trailSummary(porId.get(entry.documentId as string));
+  }
 }
 
 export function applyMemberPrivacy(data: Record<string, unknown>): void {

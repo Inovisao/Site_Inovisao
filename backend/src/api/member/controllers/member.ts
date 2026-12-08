@@ -11,7 +11,7 @@
  */
 
 import { factories } from '@strapi/strapi';
-import { applyMemberPrivacy, hideTrailProgress, MEMBER_PROFILE_FIELDS, validateMemberProfile } from '../../../utils/memberValidation';
+import { applyMemberPrivacy, attachTrailSummary, MEMBER_PROFILE_FIELDS, validateMemberProfile } from '../../../utils/memberValidation';
 import {
   applyMemberRevision,
   createMemberRevision,
@@ -37,9 +37,8 @@ export default factories.createCoreController('api::member.member', ({ strapi })
     const response = await super.find(ctx);
     if (Array.isArray(response?.data)) {
       const visibility = await revisionVisibility(strapi, ctx.state.user);
-      response.data = response.data.map((entry) =>
-        hideTrailProgress(hideRevision(entry, visibility, ctx.state.user?.username), visibility, ctx.state.user?.username),
-      );
+      response.data = response.data.map((entry) => hideRevision(entry, visibility, ctx.state.user?.username));
+      await attachTrailSummary(strapi as never, response.data, visibility, ctx.state.user?.username);
     }
     return response;
   },
@@ -49,11 +48,8 @@ export default factories.createCoreController('api::member.member', ({ strapi })
     const response = await super.findOne(ctx);
     if (response?.data) {
       const visibility = await revisionVisibility(strapi, ctx.state.user);
-      response.data = hideTrailProgress(
-        hideRevision(response.data, visibility, ctx.state.user?.username),
-        visibility,
-        ctx.state.user?.username,
-      );
+      response.data = hideRevision(response.data, visibility, ctx.state.user?.username);
+      await attachTrailSummary(strapi as never, [response.data], visibility, ctx.state.user?.username);
     }
     return response;
   },

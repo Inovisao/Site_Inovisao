@@ -103,3 +103,28 @@ test.describe('no celular', () => {
     await expect(page.getByRole('menu').getByText('Em breve').first()).toBeVisible();
   });
 });
+
+test('o progresso de cada pessoa não sai na API pública, nem por relação', async ({ request }) => {
+  // A API devolve todo campo que não for privado, e uma relação populada traz o
+  // registro inteiro junto: já vazou por aí. Como são três campos e vários
+  // caminhos, o teste procura o nome deles na resposta inteira.
+  const proibidos = ['trailProgress', 'completedTrailItems', 'completedTrailCourses'];
+  const caminhos = [
+    '/api/members?pagination[pageSize]=200&populate=*',
+    '/api/projects?pagination[pageSize]=200&populate=*',
+    '/api/publications?pagination[pageSize]=200&populate=*',
+  ];
+
+  for (const caminho of caminhos) {
+    const resposta = await request.get(`${API}${caminho}`);
+    expect(resposta.ok(), `${caminho} deveria responder ao visitante`).toBeTruthy();
+    const corpo = await resposta.text();
+    for (const campo of proibidos) {
+      expect(corpo, `${campo} apareceu em ${caminho}`).not.toContain(campo);
+    }
+  }
+
+  // Filtrar por um campo privado também não pode servir de adivinhação.
+  const porFiltro = await request.get(`${API}/api/members?filters[completedTrailCourses][$notNull]=true`);
+  expect([400, 403]).toContain(porFiltro.status());
+});

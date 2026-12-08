@@ -163,13 +163,16 @@
       "default": false
     },
     "trailProgress": {
-      "type": "json"
+      "type": "json",
+      "private": true
     },
     "completedTrailItems": {
-      "type": "json"
+      "type": "json",
+      "private": true
     },
     "completedTrailCourses": {
-      "type": "json"
+      "type": "json",
+      "private": true
     },
     "reviewedByUsername": {
       "type": "string"

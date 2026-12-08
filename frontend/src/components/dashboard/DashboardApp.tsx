@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
@@ -23,8 +23,7 @@ import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } fr
 import DashboardTrail from './DashboardTrail';
 import { buildTrailProgress, DEMO_TRAIL_PROGRESS, TRAIL_COMPETENCIES } from './trail/trailCatalog';
 import { ProjectCover } from '../projects/ProjectsDirectory';
-import DemoDock, { type DemoPersona, type DevMemberStage } from './DemoDock';
-import DemoStageNav from './DemoStageNav';
+import type { DemoPersona, DevMemberStage } from './DemoDock';
 import DashboardUsers from './DashboardUsers';
 import MemberProfileTab from './MemberProfileTab';
 import { MemberPortalHeader, MemberPortalRail, useMemberPortalFlag } from './MemberPortalChrome';
@@ -80,6 +79,34 @@ interface DerivedActivity {
   title: string;
   action: string;
   time: string;
+}
+
+/*
+ * Ferramentas de demonstração (troca de persona e navegação entre etapas) só
+ * existem no servidor de desenvolvimento, mas, importadas no topo, viajavam no
+ * pacote do painel: todo mundo baixava um código que nunca ia rodar. Agora
+ * entram por import dinâmico atrás de import.meta.env.DEV, que o build troca
+ * por false e descarta — em produção o navegador nem pede o arquivo.
+ */
+const DemoDockLazy = lazy(() => import('./DemoDock'));
+const DemoStageNavLazy = lazy(() => import('./DemoStageNav'));
+
+function DemoDock(props: ComponentProps<typeof DemoDockLazy>) {
+  if (!import.meta.env.DEV) return null;
+  return (
+    <Suspense fallback={null}>
+      <DemoDockLazy {...props} />
+    </Suspense>
+  );
+}
+
+function DemoStageNav(props: ComponentProps<typeof DemoStageNavLazy>) {
+  if (!import.meta.env.DEV) return null;
+  return (
+    <Suspense fallback={null}>
+      <DemoStageNavLazy {...props} />
+    </Suspense>
+  );
 }
 
 const DEFAULT_VIEW_BY_PERSONA: Record<DemoPersona, string> = {
@@ -508,18 +535,15 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
   const mappedTrailSteps = useMemo(() => trailSteps.map((entity) => mapTrailStep(entity, locale)), [locale, trailSteps]);
 
-  // Etapas concluídas pela pessoa logada (guardadas no próprio cadastro).
-  const ownTrailProgress = useMemo<string[]>(
-    () => (Array.isArray(ownMember?.trailProgress) ? ownMember.trailProgress.filter((id): id is string => typeof id === 'string') : []),
-    [ownMember],
-  );
+  /*
+   * Progresso da pessoa logada. Vem de /api/session/me: no cadastro esses
+   * campos são privados, justamente para que o progresso de um integrante não
+   * saia na API pública nem nas relações populadas.
+   */
+  const ownTrailProgress = useMemo<string[]>(() => sessionInfo?.trailProgress ?? [], [sessionInfo]);
 
-  // Itens de competência e cursos concluídos: listas de ids no próprio cadastro
-  // (ver completedTrailItems/completedTrailCourses em member/schema.json).
-  const listaDoCadastro = (valor: unknown): string[] =>
-    Array.isArray(valor) ? valor.filter((id): id is string => typeof id === 'string') : [];
-  const ownTrailItems = useMemo(() => listaDoCadastro(ownMember?.completedTrailItems), [ownMember]);
-  const ownTrailCourses = useMemo(() => listaDoCadastro(ownMember?.completedTrailCourses), [ownMember]);
+  const ownTrailItems = useMemo(() => sessionInfo?.completedTrailItems ?? [], [sessionInfo]);
+  const ownTrailCourses = useMemo(() => sessionInfo?.completedTrailCourses ?? [], [sessionInfo]);
 
   // A porcentagem de cada módulo sai da contagem dos itens, não do banco.
   const trailProgress = useMemo(
@@ -658,7 +682,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     (member: StrapiMemberEntity): DossierSection[] => {
       const d = content.review.dossier;
       const mapped = mapMember(member, locale);
-      const completed = Array.isArray(member.trailProgress) ? member.trailProgress.length : 0;
+      const completed = member.trailSummary?.steps ?? 0;
       const memberProjects = projects.filter(
         (project) =>
           project.owner?.documentId === member.documentId ||
@@ -997,7 +1021,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       ? members.filter((member) => member.status !== 'former' && member.documentId !== profileId)
       : members.filter((member) => member.advisor?.documentId === profileId);
     return base.map((member) => {
-      const done = Array.isArray(member.trailProgress) ? member.trailProgress.length : 0;
+      const done = member.trailSummary?.steps ?? 0;
       const pending = [member, ...projects.filter((project) => project.submittedByUsername === member.submittedByUsername)].filter(
         (entity) => entity.submissionStatus === 'pending',
       ).length;
