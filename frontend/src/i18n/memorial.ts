@@ -125,7 +125,7 @@ export interface MemorialTranslations {
     communityHeading: string;
     community: Array<SourcedEntry & { period: string; description: string }>;
   };
-  // Destaque para o CurrÃ­culo Lattes, onde estÃ¡ o registro completo da produÃ§Ã£o dele.
+  // Destaque para o Currículo Lattes, onde está o registro completo da produção dele.
   lattesHighlight: MemorialHighlight;
   // Destaque para o canal no YouTube, com as aulas e os ensinamentos dele.
   youtubeHighlight: MemorialHighlight;
