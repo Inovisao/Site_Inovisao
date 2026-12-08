@@ -1,0 +1,68 @@
+name: Publicar imagem da API
+
+# Roda dentro do próprio repositório: não depende de nenhum GitHub App de
+# terceiro ser aprovado pela organização (ver docs/docker.md). O host de
+# produção só precisa puxar a imagem publicada aqui.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    # Mexer no site não gera imagem nova da API.
+    paths:
+      - 'backend/**'
+      - '.github/workflows/publicar-imagem.yml'
+  # Para publicar à mão sem precisar de um commit novo.
+  workflow_dispatch:
+
+concurrency:
+  group: imagem-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    name: Construir e publicar no GHCR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Sem isto o GITHUB_TOKEN não consegue escrever no GHCR.
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Necessário para o cache de camadas (type=gha) e para o build multi-etapa.
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Entrar no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          # Token do próprio workflow: nenhum segredo precisa ser cadastrado.
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Nomes e etiquetas da imagem
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # Minúsculas: o GHCR não aceita maiúsculas no nome da imagem.
+          images: ghcr.io/${{ github.repository_owner }}/inovisao-api
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=long
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Construir e publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            STRAPI_ADMIN_BACKEND_URL=${{ vars.STRAPI_ADMIN_BACKEND_URL }}
+          # Cache entre execuções: sem ele cada publicação reinstala as
+          # dependências e reconstrói o painel admin do zero.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
