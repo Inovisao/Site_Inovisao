@@ -62,6 +62,10 @@ interface DashboardTrailProps {
   completed: string[];
   // Ausente para quem ainda não tem cadastro (o progresso vive no cadastro).
   onToggle?: (stepId: string, done: boolean) => Promise<void>;
+  // Conclui (ou desfaz) um item de competência e um curso. Ausentes para quem
+  // ainda não tem cadastro: o progresso mora nele.
+  onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
+  onToggleCourse?: (courseId: string, done: boolean) => Promise<void>;
   // Quem define as etapas (Host e coordenadores) ganha o formulário.
   canEdit: boolean;
   rawSteps: StrapiTrailStepEntity[];
@@ -268,13 +272,18 @@ function CompetencyCard({
   progress,
   locale,
   trail,
+  onToggleItem,
 }: {
   competency: TrailCompetency;
   index: number;
   progress: TrailProgress;
   locale: Locale;
   trail: DashboardTranslations['trail'];
+  onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
 }) {
+  // Enquanto a gravação não volta, o item já aparece marcado: a trilha é uma
+  // lista de afazeres, e esperar o servidor para ver o risco no papel trava a mão.
+  const [gravando, setGravando] = useState<string | null>(null);
   const { status, percent } = moduleProgress(progress, competency.moduleId);
   const started = status === 'in-progress' || status === 'completed' || status === 'awaiting-review';
   const style = STATUS_STYLES[status];
@@ -325,9 +334,25 @@ function CompetencyCard({
             <li key={item.id} className="border-t border-[#eceff5]">
               <button
                 type="button"
-                className={`flex min-h-10 w-full items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING}`}
+                className={`flex min-h-10 w-full items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING} ${
+                  onToggleItem ? 'hover:bg-[#f6f8fe]' : ''
+                } ${gravando === item.id ? 'opacity-60' : ''}`}
                 aria-label={`${label} (${done ? trail.competencies.itemDone : trail.competencies.itemPending})`}
-                {...soonProps(trail.comingSoon)}
+                aria-pressed={onToggleItem ? done : undefined}
+                disabled={gravando === item.id}
+                onClick={
+                  onToggleItem
+                    ? async () => {
+                        setGravando(item.id);
+                        try {
+                          await onToggleItem(item.id, !done);
+                        } finally {
+                          setGravando(null);
+                        }
+                      }
+                    : undefined
+                }
+                {...(onToggleItem ? {} : soonProps(trail.comingSoon))}
               >
                 {done ? (
                   <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#39b06b] text-white">
@@ -347,17 +372,46 @@ function CompetencyCard({
   );
 }
 
-function CourseCard({ course, index, locale, trail }: { course: TrailCourse; index: number; locale: Locale; trail: DashboardTranslations['trail'] }) {
+function CourseCard({
+  course,
+  index,
+  locale,
+  trail,
+  done,
+  onToggleCourse,
+}: {
+  course: TrailCourse;
+  index: number;
+  locale: Locale;
+  trail: DashboardTranslations['trail'];
+  done: boolean;
+  onToggleCourse?: (courseId: string, done: boolean) => Promise<void>;
+}) {
   const viewClass = `${SMALL_BUTTON} h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold`;
+  const [gravando, setGravando] = useState(false);
   return (
-    <Reveal as="article" delay={(index % 3) * 0.05} className="flex gap-3 rounded-[14px] border border-[#e2e6f0] bg-white p-3 min-[1800px]:gap-5">
+    <Reveal
+      as="article"
+      delay={(index % 3) * 0.05}
+      className={`flex gap-3 rounded-[14px] border p-3 min-[1800px]:gap-5 ${
+        done ? 'border-[#39b06b]/40 bg-[#f3fbf6]' : 'border-[#e2e6f0] bg-white'
+      }`}
+    >
       <span className="h-[104px] w-[112px] shrink-0 overflow-hidden rounded-[12px] sm:h-[118px] sm:w-[112px] min-[1800px]:w-[148px]">
         <CourseArt kind={course.illustration} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col py-0.5">
-        <span className="w-fit rounded-md bg-[#eceffa] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#101d70]">
-          {trail.courses.categories[course.category]}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-fit rounded-md bg-[#eceffa] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#101d70]">
+            {trail.courses.categories[course.category]}
+          </span>
+          {done && (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#e4f6ec] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#1d7a46]">
+              <Icon.check className="h-3 w-3" strokeWidth={3.2} />
+              {trail.courses.doneLabel}
+            </span>
+          )}
+        </div>
         <h4 className="mt-1.5 text-[1.02rem] font-extrabold leading-tight text-[#101d70]">{course.title[locale]}</h4>
         <p className="mt-1 line-clamp-2 text-[0.82rem] leading-snug text-[#3b4566]">{course.description[locale]}</p>
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 whitespace-nowrap pt-2.5 text-[0.78rem] text-[#2c3557]">
@@ -369,13 +423,36 @@ function CourseCard({ course, index, locale, trail }: { course: TrailCourse; ind
             <Icon.clock className="h-4 w-4" />
             {fill(trail.courses.hours, { count: course.hours })}
           </span>
+          {/* Quem conclui é a própria pessoa: não há como o site saber que ela
+              terminou um curso que mora em outro lugar. */}
+          {onToggleCourse && (
+            <button
+              type="button"
+              disabled={gravando}
+              aria-pressed={done}
+              onClick={async () => {
+                setGravando(true);
+                try {
+                  await onToggleCourse(course.id, !done);
+                } finally {
+                  setGravando(false);
+                }
+              }}
+              className={`${SMALL_BUTTON} ml-auto h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold ${
+                gravando ? 'opacity-60' : ''
+              } ${done ? 'text-[#1d7a46]' : ''}`}
+            >
+              <Icon.check className="h-3.5 w-3.5" strokeWidth={2.6} />
+              {done ? trail.courses.undoLabel : trail.courses.markLabel}
+            </button>
+          )}
           {course.url ? (
-            <a href={course.url} target="_blank" rel="noreferrer" className={`${viewClass} ml-auto`}>
+            <a href={course.url} target="_blank" rel="noreferrer" className={`${viewClass} ${onToggleCourse ? '' : 'ml-auto'}`}>
               {trail.courses.viewLabel}
               <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
             </a>
           ) : (
-            <button type="button" className={`${viewClass} ml-auto`} {...soonProps(trail.comingSoon)}>
+            <button type="button" className={`${viewClass} ${onToggleCourse ? '' : 'ml-auto'}`} {...soonProps(trail.comingSoon)}>
               {trail.courses.viewLabel}
               <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
             </button>
@@ -394,6 +471,8 @@ export default function DashboardTrail({
   steps,
   completed,
   onToggle,
+  onToggleItem,
+  onToggleCourse,
   canEdit,
   rawSteps,
   jwt,
@@ -627,7 +706,15 @@ export default function DashboardTrail({
           />
           <div className="mt-6 grid grid-cols-1 gap-[14px] md:grid-cols-2 2xl:grid-cols-4 [&>*]:min-w-0">
             {TRAIL_COMPETENCIES.map((competency, index) => (
-              <CompetencyCard key={competency.id} competency={competency} index={index} progress={progress} locale={locale} trail={trail} />
+              <CompetencyCard
+                key={competency.id}
+                competency={competency}
+                index={index}
+                progress={progress}
+                locale={locale}
+                trail={trail}
+                onToggleItem={onToggleItem}
+              />
             ))}
           </div>
         </section>
@@ -747,7 +834,15 @@ export default function DashboardTrail({
             <>
               <div className="mt-4 grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
                 {pageCourses.map((course, index) => (
-                  <CourseCard key={course.id} course={course} index={index} locale={locale} trail={trail} />
+                  <CourseCard
+                    key={course.id}
+                    course={course}
+                    index={index}
+                    locale={locale}
+                    trail={trail}
+                    done={progress.completedCourses.includes(course.id)}
+                    onToggleCourse={onToggleCourse}
+                  />
                 ))}
               </div>
               <div className="mt-5">

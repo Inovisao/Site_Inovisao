@@ -100,6 +100,9 @@ interface StrapiMemberEntity {
   advisor?: { documentId?: string; name?: string } | null;
   // Etapas da trilha concluídas (documentIds), marcadas pela própria pessoa.
   trailProgress?: unknown;
+  // Itens de competência e cursos da trilha concluídos (listas de ids).
+  completedTrailItems?: unknown;
+  completedTrailCourses?: unknown;
   reviewedByUsername?: string | null;
   // Edição de um cadastro já publicado, à espera de decisão (ver backend/src/utils/memberRevision.ts).
   pendingChanges?: MemberRevision | null;

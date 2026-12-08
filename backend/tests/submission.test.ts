@@ -243,3 +243,38 @@ test('approving a profile turns the candidate account into a member account', as
   await promoteApprovedMember(strapiFor('approved', 'candidate') as never, undefined);
   assert.deepEqual(updates, [], 'sem registro, nada acontece');
 });
+
+test('finishing a course does not send the profile back to the review queue', async () => {
+  // O progresso é da pessoa, não do site: quem concluiu um curso não pode
+  // desaparecer da página de Integrantes até alguém reaprovar o cadastro.
+  const data: Record<string, unknown> = {
+    completedTrailItems: ['git-intro'],
+    completedTrailCourses: ['curso-git'],
+    trailProgress: ['etapa-1'],
+  };
+  const { ctx } = context(data, user(4, 'integrante', 'authenticated'), 'perfil');
+  const strapi = {
+    documents: () => ({
+      findOne: async () => ({ documentId: 'perfil', submissionStatus: 'approved', submittedBy: { id: 4 } }),
+      findMany: async () => [],
+    }),
+  };
+
+  assert.equal(await applyWriteRules(strapi as never, ctx as never, 'api::member.member', 'update'), true);
+  assert.equal(data.submissionStatus, undefined, 'o cadastro aprovado continua no ar');
+});
+
+test('a course finished together with an edited bio still goes through review', async () => {
+  // Misturar progresso com conteúdo do site não serve de atalho para publicar.
+  const data: Record<string, unknown> = { completedTrailCourses: ['curso-git'], bio: 'texto novo' };
+  const { ctx } = context(data, user(4, 'integrante', 'authenticated'), 'perfil');
+  const strapi = {
+    documents: () => ({
+      findOne: async () => ({ documentId: 'perfil', submissionStatus: 'approved', submittedBy: { id: 4 } }),
+      findMany: async () => [],
+    }),
+  };
+
+  assert.equal(await applyWriteRules(strapi as never, ctx as never, 'api::member.member', 'update'), true);
+  assert.equal(data.submissionStatus, 'pending');
+});

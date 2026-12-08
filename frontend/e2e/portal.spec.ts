@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SESSOES } from './sessoes';
 
+const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
+
 /*
  * Portal: o que cada papel enxerga depois de entrar. São os caminhos onde já
  * apareceram dois bugs de acesso — pessoa aprovada presa na tela de espera —
@@ -63,6 +65,40 @@ test.describe('integrante', () => {
     await marcar(marcadaAntes);
     // Devolve ao estado original, para o teste não deixar rastro no banco.
     await marcar(!marcadaAntes);
+  });
+
+  test('concluir um curso fica gravado e não tira o cadastro do ar', async ({ page, request }) => {
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await page.mouse.move(900, 400);
+
+    const concluir = page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first();
+    await expect(concluir).toBeVisible();
+    const jaConcluido = (await concluir.getAttribute('aria-pressed')) === 'true';
+
+    const gravacao = page.waitForResponse(
+      (resposta) => resposta.url().includes('/api/members/') && resposta.request().method() === 'PUT',
+    );
+    await concluir.click();
+    const resposta = await gravacao;
+    expect(resposta.ok(), `a conclusão deveria ser gravada (HTTP ${resposta.status()})`).toBeTruthy();
+    await expect(concluir).toHaveAttribute('aria-pressed', String(!jaConcluido));
+
+    // Recarrega: o que importa é ter ficado gravado, não ter mudado na tela.
+    await page.reload();
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await page.mouse.move(900, 400);
+    await expect(page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first()).toHaveAttribute(
+      'aria-pressed',
+      String(!jaConcluido),
+    );
+
+    // Progresso é assunto da pessoa: o cadastro aprovado continua no site.
+    const publicos = await (await request.get(`${API}/api/members?pagination[pageSize]=200`)).json();
+    expect(publicos.data.every((m: { submissionStatus: string }) => m.submissionStatus === 'approved')).toBe(true);
+
+    // Devolve ao estado original, para o teste não deixar rastro no banco.
+    await page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first().click();
   });
 
   test('os cursos da trilha combinam pesquisa, filtros e paginação', async ({ page }) => {

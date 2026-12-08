@@ -21,7 +21,7 @@ import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import DashboardTrail from './DashboardTrail';
-import { DEMO_TRAIL_PROGRESS, EMPTY_TRAIL_PROGRESS } from './trail/trailCatalog';
+import { buildTrailProgress, DEMO_TRAIL_PROGRESS, TRAIL_COMPETENCIES } from './trail/trailCatalog';
 import { ProjectCover } from '../projects/ProjectsDirectory';
 import DemoDock, { type DemoPersona, type DevMemberStage } from './DemoDock';
 import DemoStageNav from './DemoStageNav';
@@ -514,6 +514,19 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     [ownMember],
   );
 
+  // Itens de competência e cursos concluídos: listas de ids no próprio cadastro
+  // (ver completedTrailItems/completedTrailCourses em member/schema.json).
+  const listaDoCadastro = (valor: unknown): string[] =>
+    Array.isArray(valor) ? valor.filter((id): id is string => typeof id === 'string') : [];
+  const ownTrailItems = useMemo(() => listaDoCadastro(ownMember?.completedTrailItems), [ownMember]);
+  const ownTrailCourses = useMemo(() => listaDoCadastro(ownMember?.completedTrailCourses), [ownMember]);
+
+  // A porcentagem de cada módulo sai da contagem dos itens, não do banco.
+  const trailProgress = useMemo(
+    () => buildTrailProgress(TRAIL_COMPETENCIES, ownTrailItems, ownTrailCourses),
+    [ownTrailCourses, ownTrailItems],
+  );
+
   const ownProfile = useMemo(
     () => (ownMember ? mapMember(ownMember, locale) : null),
     [locale, ownMember],
@@ -609,6 +622,31 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       await load();
     },
     [load, ownMember, ownTrailProgress, session],
+  );
+
+  /*
+   * Concluir (ou desfazer) um item de competência e um curso. Grava a lista
+   * inteira: é um campo privado do cadastro, então a escrita não devolve o
+   * registro para a auditoria (ver PRIVATE_FIELDS em backend/src/utils/submission.ts).
+   */
+  const gravarTrilha = useCallback(
+    async (campo: 'completedTrailItems' | 'completedTrailCourses', atual: string[], id: string, done: boolean) => {
+      if (!session || !ownMember) return;
+      const proxima = done ? [...new Set([...atual, id])] : atual.filter((valor) => valor !== id);
+      await updateEntry('members', ownMember.documentId, { [campo]: proxima }, session.jwt);
+      await load();
+    },
+    [load, ownMember, session],
+  );
+
+  const toggleTrailItem = useCallback(
+    (itemId: string, done: boolean) => gravarTrilha('completedTrailItems', ownTrailItems, itemId, done),
+    [gravarTrilha, ownTrailItems],
+  );
+
+  const toggleTrailCourse = useCallback(
+    (courseId: string, done: boolean) => gravarTrilha('completedTrailCourses', ownTrailCourses, courseId, done),
+    [gravarTrilha, ownTrailCourses],
   );
 
   /*
@@ -1598,8 +1636,11 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
               <DashboardTrail
                 content={content}
                 locale={locale}
-                // Ainda não há progresso real por módulo; o modo de demonstração mostra um módulo em andamento.
-                progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : EMPTY_TRAIL_PROGRESS}
+                // No modo de demonstração, um módulo em andamento; para quem entrou de
+                // verdade, o que está gravado no próprio cadastro.
+                progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : trailProgress}
+                onToggleItem={ownMember ? toggleTrailItem : undefined}
+                onToggleCourse={ownMember ? toggleTrailCourse : undefined}
                 // "Adicionar curso": só Host e coordenadores (papéis vindos da sessão validada pelo servidor).
                 canManageCourses={canReview}
                 steps={mappedTrailSteps}

@@ -80,6 +80,8 @@ export interface TrailProgress {
   modules: Record<string, ModuleProgress>;
   // Itens das competências já concluídos.
   completedItems: string[];
+  // Cursos marcados como concluídos pela própria pessoa.
+  completedCourses: string[];
 }
 
 const l = (pt: string, en: string): Localized => ({ 'pt-BR': pt, en });
@@ -494,13 +496,52 @@ export function queryCourses(
 }
 
 // Ninguém começou nada: é o que a pessoa vê enquanto não há progresso real por módulo.
-export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [] };
+export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [], completedCourses: [] };
 
 // Só no modo de demonstração do painel: mostra um módulo em andamento.
 export const DEMO_TRAIL_PROGRESS: TrailProgress = {
   modules: { git: { status: 'in-progress', percent: 35 } },
   completedItems: ['git-intro', 'git-repos'],
+  completedCourses: [],
 };
+
+/*
+ * Monta o progresso a partir do que está gravado no cadastro da pessoa.
+ *
+ * O que o servidor guarda são duas listas de ids — itens de competência e
+ * cursos concluídos. A porcentagem de cada módulo é contada aqui, e não
+ * gravada, porque o catálogo muda: um módulo que ganha um item novo recalcula
+ * sozinho, em vez de ficar eternamente em "100%" com uma etapa a mais por
+ * fazer. Ids que não existem mais no catálogo são ignorados pela mesma razão.
+ */
+export function buildTrailProgress(
+  competencies: TrailCompetency[],
+  completedItems: string[],
+  completedCourses: string[] = [],
+): TrailProgress {
+  const concluidos = new Set(completedItems);
+  const total = new Map<string, number>();
+  const feitos = new Map<string, number>();
+
+  for (const competency of competencies) {
+    for (const item of competency.items) {
+      total.set(competency.moduleId, (total.get(competency.moduleId) ?? 0) + 1);
+      if (concluidos.has(item.id)) feitos.set(competency.moduleId, (feitos.get(competency.moduleId) ?? 0) + 1);
+    }
+  }
+
+  const modules: Record<string, ModuleProgress> = {};
+  for (const [moduleId, quantos] of total) {
+    const prontos = feitos.get(moduleId) ?? 0;
+    const percent = quantos === 0 ? 0 : Math.round((prontos / quantos) * 100);
+    modules[moduleId] = {
+      status: prontos === 0 ? 'not-started' : prontos === quantos ? 'completed' : 'in-progress',
+      percent,
+    };
+  }
+
+  return { modules, completedItems, completedCourses };
+}
 
 export function moduleProgress(progress: TrailProgress, moduleId: string): ModuleProgress {
   return progress.modules[moduleId] ?? { status: 'not-started', percent: 0 };

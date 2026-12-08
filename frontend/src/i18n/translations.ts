@@ -230,6 +230,10 @@ export interface DashboardTranslations {
       addLabel: string;
       allLabel: string;
       viewLabel: string;
+      // Conclusão do curso, marcada pela própria pessoa.
+      markLabel: string;
+      undoLabel: string;
+      doneLabel: string;
       filterLabel: string;
       hours: string;
       categories: { git: string; python: string; ai: string; vision: string; data: string };
@@ -1213,6 +1217,9 @@ export const translations: Record<Locale, Translations> = {
           addLabel: 'Add course',
           allLabel: 'All',
           viewLabel: 'View course',
+          markLabel: 'Mark as done',
+          undoLabel: 'Undo',
+          doneLabel: 'Done',
           filterLabel: 'Filter courses by category',
           hours: '~ {count} hours',
           categories: { git: 'Git', python: 'Python', ai: 'AI', vision: 'Computer Vision', data: 'Data' },
@@ -2050,6 +2057,9 @@ export const translations: Record<Locale, Translations> = {
           addLabel: 'Adicionar curso',
           allLabel: 'Todos',
           viewLabel: 'Ver curso',
+          markLabel: 'Concluí',
+          undoLabel: 'Desfazer',
+          doneLabel: 'Concluído',
           filterLabel: 'Filtrar cursos por categoria',
           hours: '~ {count} horas',
           categories: { git: 'Git', python: 'Python', ai: 'IA', vision: 'Visão Computacional', data: 'Dados' },

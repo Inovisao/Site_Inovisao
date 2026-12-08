@@ -35,7 +35,10 @@ const DECISION_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt', 'revisi
 const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted', 'reviewedByUsername'];
 // Campos pessoais que não vão para o site: o autor escreve sem devolver o
 // registro para a fila (o progresso na trilha de conhecimento, por exemplo).
-const PRIVATE_FIELDS = ['trailProgress'];
+// Campos que são da pessoa, não do site: mexer neles não devolve o cadastro
+// para a fila de auditoria. O progresso na trilha é o caso típico — concluir um
+// curso não muda nada do que o público vê.
+const PRIVATE_FIELDS = ['trailProgress', 'completedTrailItems', 'completedTrailCourses'];
 
 /**
  * Acompanha a decisão com o acesso ao portal.
