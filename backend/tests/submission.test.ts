@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyWriteRules, canReview, promoteApprovedMember, restrictReads } from '../src/utils/submission';
+import { hideTrailProgress } from '../src/utils/memberValidation';
 import {
   createRevision,
   decideRevision,
@@ -277,4 +278,25 @@ test('a course finished together with an edited bio still goes through review', 
 
   assert.equal(await applyWriteRules(strapi as never, ctx as never, 'api::member.member', 'update'), true);
   assert.equal(data.submissionStatus, 'pending');
+});
+
+test('who studied what stays inside the portal', async () => {
+  // A API devolve todo campo que não for escondido: sem isto, qualquer visitante
+  // lia em /api/members o que cada integrante estudou.
+  const registro = {
+    name: 'Alguém',
+    submittedByUsername: 'alguem',
+    trailProgress: ['etapa-1'],
+    completedTrailItems: ['git-intro'],
+    completedTrailCourses: ['curso-git'],
+  };
+
+  const visitante = hideTrailProgress(registro, 'none');
+  assert.deepEqual(Object.keys(visitante ?? {}).sort(), ['name', 'submittedByUsername']);
+
+  // A própria pessoa e quem audita continuam vendo.
+  assert.deepEqual(hideTrailProgress(registro, 'own', 'alguem'), registro);
+  assert.deepEqual(hideTrailProgress(registro, 'all'), registro);
+  // Outro integrante logado não vê o progresso alheio.
+  assert.equal(hideTrailProgress(registro, 'own', 'outra-pessoa')?.completedTrailCourses, undefined);
 });

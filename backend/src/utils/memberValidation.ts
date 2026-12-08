@@ -74,6 +74,30 @@ export const MEMBER_PROFILE_FIELDS = [
   'links',
 ];
 
+/*
+ * O progresso na trilha some das respostas públicas.
+ *
+ * Quem fez quais cursos é assunto de dentro do portal: a pessoa, quem audita e
+ * mais ninguém. Sem isto, qualquer visitante lia em /api/members o que cada
+ * integrante estudou — a API devolve todos os campos que não forem escondidos
+ * aqui. A escrita continua livre (quem edita é o dono, ver PRIVATE_FIELDS em
+ * submission.ts): isto é só o que sai na resposta.
+ */
+export const TRAIL_PROGRESS_FIELDS = ['trailProgress', 'completedTrailItems', 'completedTrailCourses'] as const;
+
+export function hideTrailProgress<T extends Record<string, unknown> & { submittedByUsername?: string | null }>(
+  entry: T | null,
+  visibility: 'none' | 'own' | 'all',
+  username?: string | null,
+): T | null {
+  if (!entry || visibility === 'all') return entry;
+  if (visibility === 'own' && !!username && entry.submittedByUsername === username) return entry;
+
+  const limpo = { ...entry };
+  for (const campo of TRAIL_PROGRESS_FIELDS) delete limpo[campo];
+  return limpo;
+}
+
 export function applyMemberPrivacy(data: Record<string, unknown>): void {
   if (data.birthDateHidden) data.birthDate = null;
   if (data.bioOptOut) {
