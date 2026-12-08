@@ -22,7 +22,10 @@ const config = (): Core.MiddlewareHandler => async (ctx, next) => {
   const leituraAnonima =
     ctx.method === 'GET' && !ctx.request.header.authorization && ctx.path.startsWith('/api/') && ctx.status === 200;
 
-  ctx.set('Vary', 'Authorization');
+  // ctx.vary acrescenta; ctx.set substituiria o Vary que o CORS já colocou
+  // (Origin), e uma resposta guardada para uma origem seria servida a outra.
+  ctx.vary('Authorization');
+  ctx.vary('Origin');
 
   if (!leituraAnonima) {
     ctx.set('Cache-Control', 'private, no-store');

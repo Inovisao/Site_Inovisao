@@ -73,6 +73,8 @@ const config = (params: Core.Config.Shared.ConfigParams): Core.Config.Middleware
   'strapi::public',
   // Cache das leituras anônimas (ver src/middlewares/cachePublico.ts).
   'global::cachePublico',
+  // Revisão pendente só no registro principal (ver src/middlewares/revisaoPrivada.ts).
+  'global::revisaoPrivada',
 ];
 
 export default config;

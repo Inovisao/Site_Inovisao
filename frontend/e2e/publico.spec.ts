@@ -142,3 +142,54 @@ test('a leitura pública pode ficar em cache; a de quem está logado, não', asy
   });
   expect(comToken.headers()['cache-control']).toContain('no-store');
 });
+
+test('revisão pendente não aparece para o visitante, nem dentro de uma relação', async ({ request }) => {
+  // Uma revisão guarda o texto novo antes de alguém aprovar. Para o teste valer,
+  // ele mesmo cria uma: sem isso, passaria só porque não havia nenhuma no banco.
+  const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
+  const entrada = await request.post(`${API}/api/auth/local`, {
+    data: { identifier: 'demo.integrante', password: senha },
+  });
+  expect(entrada.ok(), 'a conta de demonstração precisa existir').toBeTruthy();
+  const { jwt } = await entrada.json();
+  const comToken = { headers: { Authorization: `Bearer ${jwt}` } };
+
+  const sessao = await (await request.get(`${API}/api/session/me`, comToken)).json();
+  expect(sessao.profileStatus, 'o perfil precisa estar aprovado para virar revisão').toBe('approved');
+
+  const marca = `rascunho-que-nao-pode-vazar-${Date.now()}`;
+  const edicao = await request.put(`${API}/api/members/${sessao.profileId}`, {
+    data: { data: { bio: marca } },
+    ...comToken,
+  });
+  expect(edicao.ok(), 'a edição do próprio cadastro deveria virar revisão').toBeTruthy();
+
+  try {
+    for (const caminho of ['/api/members?populate=*', '/api/projects?populate=*', '/api/publications?populate=*']) {
+      const resposta = await request.get(`${API}${caminho}&pagination[pageSize]=200`);
+      expect(resposta.ok()).toBeTruthy();
+      const corpo = await resposta.text();
+      expect(corpo, `o rascunho apareceu em ${caminho}`).not.toContain(marca);
+
+      const dados = JSON.parse(corpo);
+      const vazou: string[] = [];
+      const procurar = (valor: unknown, onde: string) => {
+        if (Array.isArray(valor)) return valor.forEach((item, i) => procurar(item, `${onde}[${i}]`));
+        if (valor && typeof valor === 'object') {
+          for (const [chave, dentro] of Object.entries(valor as Record<string, unknown>)) {
+            if (chave === 'pendingChanges' && dentro !== null) vazou.push(`${onde}.${chave}`);
+            procurar(dentro, `${onde}.${chave}`);
+          }
+        }
+      };
+      procurar(dados.data, caminho);
+      expect(vazou, `revisão pendente visível em ${vazou.join(', ')}`).toEqual([]);
+    }
+  } finally {
+    // Desfaz a revisão, para o teste não deixar rastro na fila de auditoria.
+    await request.put(`${API}/api/members/${sessao.profileId}`, {
+      data: { data: { bio: null } },
+      ...comToken,
+    });
+  }
+});
