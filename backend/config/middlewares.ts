@@ -71,6 +71,8 @@ const config = (params: Core.Config.Shared.ConfigParams): Core.Config.Middleware
   'strapi::session',
   'strapi::favicon',
   'strapi::public',
+  // Cache das leituras anônimas (ver src/middlewares/cachePublico.ts).
+  'global::cachePublico',
 ];
 
 export default config;

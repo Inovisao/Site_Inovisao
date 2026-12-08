@@ -309,3 +309,17 @@ test('who studied what stays inside the portal', async () => {
   await attachTrailSummary(strapi as never, deQuemAudita, 'all');
   assert.deepEqual(deQuemAudita[0].trailSummary, { steps: 2, items: 1, courses: 1 });
 });
+
+test('trail progress never lands inside a pending revision', async () => {
+  // Uma edição de bio feita junto com um curso concluído vira revisão: o
+  // progresso não pode ir junto no pendingChanges, que quem audita lê.
+  const anterior = { bio: 'antiga', completedTrailCourses: [] as string[] };
+  const fields = diffRevisionFields(anterior, {
+    bio: 'nova',
+    completedTrailCourses: ['curso-git'],
+    completedTrailItems: ['git-intro'],
+    trailProgress: ['etapa-1'],
+  });
+
+  assert.deepEqual(Object.keys(fields), ['bio']);
+});

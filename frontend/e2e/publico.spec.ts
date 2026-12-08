@@ -128,3 +128,17 @@ test('o progresso de cada pessoa não sai na API pública, nem por relação', a
   const porFiltro = await request.get(`${API}/api/members?filters[completedTrailCourses][$notNull]=true`);
   expect([400, 403]).toContain(porFiltro.status());
 });
+
+test('a leitura pública pode ficar em cache; a de quem está logado, não', async ({ request }) => {
+  const publica = await request.get(`${API}/api/members?pagination[pageSize]=1`);
+  expect(publica.ok()).toBeTruthy();
+  // Sem isto, cada visitante faz o Strapi consultar o banco de novo.
+  expect(publica.headers()['cache-control']).toContain('public');
+  expect(publica.headers()['vary']).toContain('Authorization');
+
+  // Com credencial, a resposta depende de quem perguntou e não pode ser guardada.
+  const comToken = await request.get(`${API}/api/members?pagination[pageSize]=1`, {
+    headers: { Authorization: 'Bearer token-invalido' },
+  });
+  expect(comToken.headers()['cache-control']).toContain('no-store');
+});

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { getNavItems, isActiveRoute, type NavItem } from '../../config/navigation';
 import { getMoreMenuItems } from '../../config/moreMenu';
@@ -6,7 +6,13 @@ import type { Locale } from '../../i18n/config';
 import { navigate } from 'astro:transitions/client';
 import { getEquivalentPath, ROUTES } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
-import LoginPanel from './LoginPanel';
+/*
+ * A entrada do portal só aparece quando alguém pede. Importada no topo, ela
+ * viajava em toda página pública — mais de 100 KB de formulário, validação e
+ * máscara de senha baixados por quem só veio ler as publicações. Com import
+ * dinâmico, o arquivo é pedido no clique.
+ */
+const LoginPanel = lazy(() => import('./LoginPanel'));
 import { OPEN_LOGIN_EVENT, OPEN_REGISTER_EVENT } from '../../lib/loginEvent';
 
 interface NavigationProps {
@@ -443,14 +449,16 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
     </motion.header>
     <AnimatePresence>
       {loginOpen && (
-        <LoginPanel
-          locale={locale}
-          onClose={() => setLoginOpen(false)}
-          onRegister={() => {
-            setLoginOpen(false);
-            goToRegister();
-          }}
-        />
+        <Suspense fallback={null}>
+          <LoginPanel
+            locale={locale}
+            onClose={() => setLoginOpen(false)}
+            onRegister={() => {
+              setLoginOpen(false);
+              goToRegister();
+            }}
+          />
+        </Suspense>
       )}
     </AnimatePresence>
     </>
