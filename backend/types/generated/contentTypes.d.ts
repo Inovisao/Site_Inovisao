@@ -666,6 +666,8 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
     category: Schema.Attribute.Enumeration<
       ['coordinator', 'researchers', 'volunteers', 'collaborators']
     >;
+    completedTrailCourses: Schema.Attribute.JSON & Schema.Attribute.Private;
+    completedTrailItems: Schema.Attribute.JSON & Schema.Attribute.Private;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -717,7 +719,7 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
       'plugin::users-permissions.user'
     >;
     submittedByUsername: Schema.Attribute.String;
-    trailProgress: Schema.Attribute.JSON;
+    trailProgress: Schema.Attribute.JSON & Schema.Attribute.Private;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
