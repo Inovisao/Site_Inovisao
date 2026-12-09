@@ -193,3 +193,26 @@ test('revisão pendente não aparece para o visitante, nem dentro de uma relaç�
     });
   }
 });
+
+test('cada página se apresenta para buscadores e para quem compartilha o link', async ({ page }) => {
+  // Um link do laboratório colado numa conversa precisa mostrar título, texto e
+  // imagem; sem Open Graph parece link quebrado.
+  for (const caminho of ['/pt-br', '/pt-br/integrantes', '/publications']) {
+    await page.goto(caminho);
+    for (const seletor of [
+      'meta[property="og:title"]',
+      'meta[property="og:description"]',
+      'meta[property="og:image"]',
+      'link[rel="canonical"]',
+      'link[hreflang="pt-BR"]',
+      'link[hreflang="en"]',
+    ]) {
+      await expect(page.locator(seletor), `${caminho} sem ${seletor}`).toHaveCount(1);
+    }
+  }
+
+  // O que é de quem já tem conta não deve ser indexado.
+  const robots = await (await page.request.get('/robots.txt')).text();
+  expect(robots).toContain('Disallow: /pt-br/painel');
+  expect((await page.request.get('/sitemap.xml')).ok()).toBeTruthy();
+});

@@ -175,7 +175,15 @@ Mesma conta do R2 (passo 2).
 
    ```ini
    PUBLIC_STRAPI_URL=https://sua-api.onrender.com
+   PUBLIC_SITE_URL=https://inovisao.ucdb.br
    ```
+
+   `PUBLIC_SITE_URL` é o endereço público do próprio site. É o que torna
+   absolutas a URL canônica, as versões de idioma e a imagem de
+   compartilhamento, e o que faz o `sitemap.xml` sair preenchido — sem ela o
+   site funciona igual, mas buscador e aplicativo de mensagem não conseguem
+   usar esses endereços. Use o domínio final; se ainda não houver, o endereço
+   provisório serve e troca-se depois.
 
    Ela entra no site **no momento do build**: se mudar, publique de novo.
 
@@ -320,6 +328,7 @@ não funciona.
 | `INOVISAO_EMAIL_CONFIRMATION` | Render | `true` após o passo 5 |
 | `INOVISAO_DEV_ADMIN_ENABLED`, `INOVISAO_DEV_SEED_ENABLED` | Render | sempre `false` em produção |
 | `PUBLIC_STRAPI_URL` | **Cloudflare Pages** | endereço da API (passo 3) |
+| `PUBLIC_SITE_URL` | **Cloudflare Pages** | endereço público do site, para canônica, hreflang e sitemap |
 
 Só uma variável mora no Pages. Se você está procurando onde colar algo e não é
 `PUBLIC_STRAPI_URL`, é no Render.

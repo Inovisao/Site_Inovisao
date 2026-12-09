@@ -10,6 +10,7 @@ name: Publicar o site
 #   CLOUDFLARE_ACCOUNT_ID — identificador da conta, no painel do R2/Pages
 # Variável (Settings → Variables → Actions):
 #   PUBLIC_STRAPI_URL     — endereço da API, embutido no site no momento do build
+#   PUBLIC_SITE_URL       — endereço do próprio site, para canônica, hreflang e sitemap
 on:
   push:
     branches: [main]
@@ -44,6 +45,7 @@ jobs:
       - name: Construir o site
         env:
           PUBLIC_STRAPI_URL: ${{ vars.PUBLIC_STRAPI_URL }}
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
         run: npm --prefix frontend run build
 
       - name: Enviar ao Cloudflare Pages
