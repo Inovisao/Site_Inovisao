@@ -205,6 +205,21 @@ painel.
   nosniff`. Se não aparecer, o `_headers` não foi publicado — confira o *Root
   directory*.
 
+### 4.1 Sem conectar o repositório (enquanto a organização estiver sem dono)
+
+O workflow `.github/workflows/publicar-site.yml` faz o mesmo sem GitHub App
+nenhum: constrói e envia os arquivos prontos com `wrangler`. Para ligá-lo, crie
+o projeto no Pages uma vez (**Create → Pages → Upload assets**, nome `inovisao`)
+e cadastre no repositório, em Settings:
+
+- *Secrets → Actions*: `CLOUDFLARE_API_TOKEN` (permissão "Cloudflare Pages:
+  Edit") e `CLOUDFLARE_ACCOUNT_ID`.
+- *Variables → Actions*: `PUBLIC_STRAPI_URL`, que entra no site no build.
+
+Um projeto criado por envio direto não pode depois ser conectado ao Git; se a
+titularidade da organização for resolvida e você preferir a conexão, crie outro
+projeto.
+
 ### 4.1 Domínio próprio
 
 Quando a UCDB apontar o DNS: **Pages → Custom domains → Set up a domain**, e siga
