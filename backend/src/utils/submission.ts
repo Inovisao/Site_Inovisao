@@ -377,6 +377,44 @@ export async function ensureTrailEditor(strapi: Core.Strapi, ctx: RequestContext
  * e, ao mesmo tempo, presa na tela de espera do portal — o papel da conta diz
  * uma coisa e o cadastro, outra.
  */
+/**
+ * Acerta quem ficou para trás: conta ainda em Candidato com cadastro já
+ * aprovado.
+ *
+ * A promoção acontece quando a aprovação passa pelo portal, mas nem toda
+ * aprovação passa por lá — aprovar pelo admin do Strapi, ou um cadastro criado
+ * já aprovado (os dados de demonstração fazem isso), deixa a conta parada em
+ * Candidato. Enquanto o papel era quase igual, ninguém notava; agora que a
+ * trilha é só de integrante, esse resto de história tiraria o material de
+ * alguém que o laboratório já aceitou.
+ */
+export async function promoteApprovedMembers(strapi: Core.Strapi): Promise<number> {
+  const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: 'authenticated' } });
+  const candidato = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: CANDIDATE_ROLE_TYPE } });
+  if (!role || !candidato) return 0;
+
+  const aprovados = (await strapi.documents('api::member.member').findMany({
+    filters: { submissionStatus: 'approved' },
+    populate: ['submittedBy'] as never,
+    limit: 1000,
+  })) as Array<{ submittedBy?: { id?: number } | null }>;
+
+  const ids = aprovados.map((membro) => membro.submittedBy?.id).filter((id): id is number => typeof id === 'number');
+  if (ids.length === 0) return 0;
+
+  // Uma a uma: updateMany não escreve relação, e o papel é uma — em lote o
+  // Strapi recusa com "Update requires data". São poucas contas.
+  const pendentes = (await strapi.query('plugin::users-permissions.user').findMany({
+    where: { id: { $in: ids }, role: candidato.id },
+  })) as Array<{ id: number }>;
+
+  for (const conta of pendentes) {
+    await strapi.query('plugin::users-permissions.user').update({ where: { id: conta.id }, data: { role: role.id } });
+  }
+
+  return pendentes.length;
+}
+
 export async function promoteApprovedMember(strapi: Core.Strapi, documentId?: string): Promise<void> {
   if (!documentId) return;
 

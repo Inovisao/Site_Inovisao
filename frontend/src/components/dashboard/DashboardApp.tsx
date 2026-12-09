@@ -5,7 +5,7 @@ import type { Locale } from '../../i18n/config';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
 import { ROUTES } from '../../i18n/routes';
 import { clearSession, completeGoogleLogin, getSession, GOOGLE_TOKEN_PARAM, SESSION_EXPIRED_EVENT, type Session } from '../../lib/auth';
-import { fetchSessionInfo, listEntries, updateEntry, type SessionInfo } from '../../lib/adminApi';
+import { fetchSessionInfo, listEntries, updateEntry, type Collection, type SessionInfo } from '../../lib/adminApi';
 import { DEMO_PARAM, demoRegisterUrl, LOCAL_DEV_ADMIN_USERNAME } from '../../lib/demoFlow';
 import { mapEvent, mapMember, mapProject, mapTrailStep, StrapiError } from '../../lib/strapi';
 import type {
@@ -376,6 +376,21 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     }
   }, []);
 
+/*
+ * A trilha é de quem já é integrante: a conta de candidato recebe 403 nessas
+ * listas, e isso é o esperado, não uma falha. Devolver vazio mantém o painel
+ * dela inteiro — é lá que ela preenche o próprio cadastro — em vez de derrubar
+ * a tela por um conteúdo que ela nem veria.
+ */
+async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
+  try {
+    return await listEntries<T>(colecao, jwt);
+  } catch (erro) {
+    if (erro instanceof StrapiError && erro.status === 403) return [];
+    throw erro;
+  }
+}
+
   const load = useCallback(async () => {
     if (!session) return;
     setStatus('loading');
@@ -387,10 +402,10 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
         listEntries<StrapiProjectEntity>('projects', session.jwt),
         listEntries<StrapiEventEntity>('events', session.jwt),
         listEntries<StrapiPublicationEntity>('publications', session.jwt),
-        listEntries<StrapiTrailStepEntity>('trail-steps', session.jwt),
-        listEntries<StrapiTrailCourse>('trail-courses', session.jwt),
-        listEntries<StrapiTrailModule>('trail-modules', session.jwt),
-        listEntries<StrapiTrailCompetency>('trail-competencies', session.jwt),
+        daTrilha<StrapiTrailStepEntity>('trail-steps', session.jwt),
+        daTrilha<StrapiTrailCourse>('trail-courses', session.jwt),
+        daTrilha<StrapiTrailModule>('trail-modules', session.jwt),
+        daTrilha<StrapiTrailCompetency>('trail-competencies', session.jwt),
         fetchSessionInfo(session.jwt),
       ]);
       setMembers(memberList);

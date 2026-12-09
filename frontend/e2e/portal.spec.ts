@@ -405,6 +405,21 @@ test.describe('coordenação define a trilha pela tela', () => {
   });
 });
 
+test('quem ainda é candidato não alcança a trilha pela API', async ({ request }) => {
+  // O painel já esconde a trilha de quem espera análise, mas esconder na tela
+  // não é impedir: sem a permissão separada, bastava chamar a API.
+  const candidata = comToken('candidata');
+  for (const colecao of ['trail-steps', 'trail-courses', 'trail-modules', 'trail-competencies', 'trail-competency-items']) {
+    const resposta = await request.get(`${API}/api/${colecao}`, candidata);
+    expect(resposta.status(), `${colecao} não devia responder a candidata`).toBe(403);
+  }
+
+  // E o painel dela continua de pé, que é o que ela usa para se cadastrar.
+  const sessao = await request.get(`${API}/api/session/me`, candidata);
+  expect(sessao.ok()).toBeTruthy();
+  expect((await sessao.json()).roleType).toBe('candidate');
+});
+
 test('módulos, competências e itens: coordenação define, integrante só lê', async ({ request }) => {
   const integrante = comToken('integrante');
   const coordenador = comToken('coordenador');
