@@ -14,7 +14,7 @@ import type {
  * campo. Cada registro é endereçado pelo seu documentId.
  */
 
-export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps' | 'trail-courses';
+export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps' | 'trail-courses' | 'trail-modules' | 'trail-competencies' | 'trail-competency-items';
 
 export const COLLECTION_POPULATE: Record<Collection, string> = {
   members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[advisor]=true',
@@ -23,6 +23,10 @@ export const COLLECTION_POPULATE: Record<Collection, string> = {
   publications: 'populate[members]=true',
   'trail-steps': '',
   'trail-courses': '',
+  'trail-modules': '',
+  // A tela monta a trilha a partir da competência: precisa do módulo e dos itens.
+  'trail-competencies': 'populate[module]=true&populate[items]=true',
+  'trail-competency-items': 'populate[competency]=true',
 };
 
 interface ListResponse<T> {

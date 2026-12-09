@@ -28,7 +28,9 @@ import {
   type TrailCourse,
   type TrailModule,
   type TrailProgress,
+  type StrapiTrailCompetency,
   type StrapiTrailCourse,
+  type StrapiTrailModule,
 } from './trail/trailCatalog';
 import { CourseArt, FeatureGlyph, Icon, STATUS_STYLES } from './trail/TrailVisuals';
 
@@ -67,6 +69,11 @@ interface DashboardTrailProps {
   courses?: TrailCourse[];
   // Os mesmos cursos como vieram do Strapi, para o formulário de cadastro.
   rawCourses?: StrapiTrailCourse[];
+  // Trilha cadastrada pela coordenação; vazia cai no catálogo de demonstração.
+  modules?: TrailModule[];
+  competencies?: TrailCompetency[];
+  rawModules?: StrapiTrailModule[];
+  rawCompetencies?: StrapiTrailCompetency[];
   // Conclui (ou desfaz) um item de competência e um curso. Ausentes para quem
   // ainda não tem cadastro: o progresso mora nele.
   onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
@@ -477,6 +484,10 @@ export default function DashboardTrail({
   completed,
   courses: cursosCadastrados,
   rawCourses = [],
+  modules: modulosCadastrados,
+  competencies: competenciasCadastradas,
+  rawModules = [],
+  rawCompetencies = [],
   onToggle,
   onToggleItem,
   onToggleCourse,
@@ -493,7 +504,9 @@ export default function DashboardTrail({
   const [cadastroAberto, setCadastroAberto] = useState(false);
   const [coursePage, setCoursePage] = useState(1);
 
-  const summary = useMemo(() => summarizeTrail(TRAIL_MODULES, progress), [progress]);
+  const modulos = modulosCadastrados ?? TRAIL_MODULES;
+  const competencias = competenciasCadastradas ?? TRAIL_COMPETENCIES;
+  const summary = useMemo(() => summarizeTrail(modulos, progress), [modulos, progress]);
   const catalogo = cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : DEMO_COURSES;
   const courses = useMemo(
     () => queryCourses(catalogo, courseQuery, locale, (category) => trail.courses.categories[category]),
@@ -581,6 +594,68 @@ export default function DashboardTrail({
         value: valor,
         label: valor,
       })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  // A trilha em si. O módulo de cada competência e a competência de cada item
+  // vêm da lista do que já existe: digitar o id à mão quebraria o vínculo.
+  const moduleFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    { name: 'description', kind: 'textarea', translatable: true },
+    {
+      name: 'icon',
+      kind: 'select',
+      options: (['branch', 'code', 'image', 'brain', 'checklist', 'trophy'] as const).map((valor) => ({
+        value: valor,
+        label: valor,
+      })),
+    },
+    { name: 'estimatedMinutes', kind: 'number' },
+    { name: 'activities', kind: 'number' },
+    { name: 'featureTitle', kind: 'text', translatable: true },
+    { name: 'featureDescription', kind: 'textarea', translatable: true },
+    {
+      name: 'featureIcon',
+      kind: 'select',
+      options: (['github', 'branch', 'code', 'image', 'brain', 'checklist', 'trophy'] as const).map((valor) => ({
+        value: valor,
+        label: valor,
+      })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const competencyFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    { name: 'description', kind: 'textarea', translatable: true },
+    {
+      name: 'icon',
+      kind: 'select',
+      options: (['branch', 'python', 'image', 'brain'] as const).map((valor) => ({ value: valor, label: valor })),
+    },
+    {
+      name: 'tag',
+      kind: 'select',
+      options: [
+        { value: 'beginner', label: trail.competencies.tags.beginner },
+        { value: 'next-step', label: trail.competencies.tags.nextStep },
+      ],
+    },
+    {
+      name: 'module',
+      kind: 'relationOne',
+      options: rawModules.map((modulo) => ({ value: modulo.documentId, label: modulo.title })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const competencyItemFields: FieldDef[] = [
+    { name: 'label', kind: 'text', required: true, translatable: true },
+    {
+      name: 'competency',
+      kind: 'relationOne',
+      options: rawCompetencies.map((competencia) => ({ value: competencia.documentId, label: competencia.title })),
     },
     { name: 'displayOrder', kind: 'number' },
   ];
@@ -733,7 +808,7 @@ export default function DashboardTrail({
           <p className="mt-2 text-[clamp(0.95rem,1.13vw,1.13rem)] leading-relaxed text-[#3b4566]">{trail.modules.paragraph}</p>
         </div>
         <div className="mt-8 grid grid-cols-1 gap-[23px] lg:grid-cols-2 [&>*]:min-w-0">
-          {TRAIL_MODULES.map((module, index) => (
+          {modulos.map((module, index) => (
             <ModuleCard key={module.id} module={module} index={index} progress={progress} locale={locale} trail={trail} />
           ))}
         </div>
@@ -749,7 +824,7 @@ export default function DashboardTrail({
             description={trail.competencies.paragraph}
           />
           <div className="mt-6 grid grid-cols-1 gap-[14px] md:grid-cols-2 2xl:grid-cols-4 [&>*]:min-w-0">
-            {TRAIL_COMPETENCIES.map((competency, index) => (
+            {competencias.map((competency, index) => (
               <CompetencyCard
                 key={competency.id}
                 competency={competency}
@@ -992,7 +1067,54 @@ export default function DashboardTrail({
             )}
 
             {canEdit ? (
-              <div className="mt-5 border-t border-[#eceff5] pt-5">
+              <div className="mt-5 space-y-5 border-t border-[#eceff5] pt-5">
+                {/* A trilha em si: o que cada módulo é, o que ele cobra e o que
+                    a pessoa marca como feito. Os três ficam juntos porque um
+                    depende do outro para fazer sentido. */}
+                <ManagePanel
+                  collection="trail-modules"
+                  labels={content.manage}
+                  formLabels={content.manage.trailModules}
+                  stateLabels={content.states}
+                  fields={moduleFields}
+                  rows={rawModules.map((modulo) => ({ documentId: modulo.documentId, label: modulo.title }))}
+                  entityById={new Map(rawModules.map((m) => [m.documentId, m as unknown as Record<string, unknown>]))}
+                  jwt={jwt}
+                  onChanged={onChanged}
+                />
+                <ManagePanel
+                  collection="trail-competencies"
+                  labels={content.manage}
+                  formLabels={content.manage.trailCompetencies}
+                  stateLabels={content.states}
+                  fields={competencyFields}
+                  rows={rawCompetencies.map((c) => ({ documentId: c.documentId, label: c.title }))}
+                  entityById={new Map(rawCompetencies.map((c) => [c.documentId, c as unknown as Record<string, unknown>]))}
+                  jwt={jwt}
+                  onChanged={onChanged}
+                />
+                <ManagePanel
+                  collection="trail-competency-items"
+                  labels={content.manage}
+                  formLabels={content.manage.trailCompetencyItems}
+                  stateLabels={content.states}
+                  fields={competencyItemFields}
+                  rows={rawCompetencies.flatMap((c) =>
+                    (c.items ?? []).map((item) => ({ documentId: item.documentId, label: `${c.title} — ${item.label}` })),
+                  )}
+                  entityById={
+                    new Map(
+                      rawCompetencies.flatMap((c) =>
+                        (c.items ?? []).map((item) => [
+                          item.documentId,
+                          { ...item, competency: { documentId: c.documentId } } as unknown as Record<string, unknown>,
+                        ]),
+                      ),
+                    )
+                  }
+                  jwt={jwt}
+                  onChanged={onChanged}
+                />
                 <ManagePanel
                   collection="trail-steps"
                   labels={content.manage}

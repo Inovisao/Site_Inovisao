@@ -393,6 +393,10 @@ export interface DashboardTranslations {
     trailSteps: DashboardFormTranslations;
     // Cursos da trilha, cadastrados pela coordenação (ver api/trail-course).
     trailCourses: DashboardFormTranslations;
+    // A trilha em si: módulos, competências e os itens de cada competência.
+    trailModules: DashboardFormTranslations;
+    trailCompetencies: DashboardFormTranslations;
+    trailCompetencyItems: DashboardFormTranslations;
     publicationKinds: { journal: string; conference: string; thesis: string; chapter: string; other: string };
   };
 }
@@ -1468,6 +1472,50 @@ export const translations: Record<Locale, Translations> = {
             displayOrder: 'Display order',
           },
         },
+        trailModules: {
+          heading: 'Trail modules',
+          emptyState: 'No module defined yet.',
+          newLabel: 'New module',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this module permanently?',
+          fields: {
+            title: 'Title',
+            description: 'Description',
+            icon: 'Icon',
+            featureTitle: 'Highlight title',
+            featureDescription: 'Highlight text',
+            featureIcon: 'Highlight icon',
+            estimatedMinutes: 'Minutes',
+            activities: 'Activities',
+            displayOrder: 'Order',
+          },
+        },
+        trailCompetencies: {
+          heading: 'Competencies',
+          emptyState: 'No competency defined yet.',
+          newLabel: 'New competency',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this competency permanently?',
+          fields: {
+            title: 'Title',
+            description: 'Description',
+            icon: 'Icon',
+            tag: 'Badge',
+            module: 'Module',
+            displayOrder: 'Order',
+          },
+        },
+        trailCompetencyItems: {
+          heading: 'Competency items',
+          emptyState: 'No item defined yet.',
+          newLabel: 'New item',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this item permanently?',
+          fields: { label: 'Item', competency: 'Competency', displayOrder: 'Order' },
+        },
         trailCourses: {
           heading: 'Trail courses',
           emptyState: 'No course registered yet.',
@@ -2325,6 +2373,50 @@ export const translations: Record<Locale, Translations> = {
             members: 'Integrantes do laboratório entre os autores',
             displayOrder: 'Ordem de exibição',
           },
+        },
+        trailModules: {
+          heading: 'Módulos da trilha',
+          emptyState: 'Nenhum módulo definido ainda.',
+          newLabel: 'Novo módulo',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este módulo definitivamente?',
+          fields: {
+            title: 'Título',
+            description: 'Descrição',
+            icon: 'Ícone',
+            featureTitle: 'Título do destaque',
+            featureDescription: 'Texto do destaque',
+            featureIcon: 'Ícone do destaque',
+            estimatedMinutes: 'Minutos',
+            activities: 'Atividades',
+            displayOrder: 'Ordem',
+          },
+        },
+        trailCompetencies: {
+          heading: 'Competências',
+          emptyState: 'Nenhuma competência definida ainda.',
+          newLabel: 'Nova competência',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir esta competência definitivamente?',
+          fields: {
+            title: 'Título',
+            description: 'Descrição',
+            icon: 'Ícone',
+            tag: 'Selo',
+            module: 'Módulo',
+            displayOrder: 'Ordem',
+          },
+        },
+        trailCompetencyItems: {
+          heading: 'Itens das competências',
+          emptyState: 'Nenhum item definido ainda.',
+          newLabel: 'Novo item',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este item definitivamente?',
+          fields: { label: 'Item', competency: 'Competência', displayOrder: 'Ordem' },
         },
         trailCourses: {
           heading: 'Cursos da trilha',

@@ -555,6 +555,93 @@ export function courseFromEntity(entity: StrapiTrailCourse): TrailCourse {
   };
 }
 
+/*
+ * Módulos e competências vindos do Strapi.
+ *
+ * Mesma conversão dos cursos: o cadastro guarda o português e, quando houver, o
+ * inglês; a tela espera os dois. O id usado em toda a trilha é o documentId —
+ * no caso do item de competência é ele que fica gravado no progresso de cada
+ * pessoa, então editar o texto do item não apaga o que alguém já concluiu.
+ */
+export interface StrapiTrailModule {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  icon?: ModuleIcon | null;
+  featureTitle?: string | null;
+  featureTitleEn?: string | null;
+  featureDescription?: string | null;
+  featureDescriptionEn?: string | null;
+  featureIcon?: FeatureIcon | null;
+  estimatedMinutes?: number | null;
+  activities?: number | null;
+  displayOrder?: number | null;
+}
+
+export interface StrapiTrailCompetencyItem {
+  documentId: string;
+  label: string;
+  labelEn?: string | null;
+  displayOrder?: number | null;
+}
+
+export interface StrapiTrailCompetency {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  icon?: CompetencyIcon | null;
+  tag?: CompetencyTag | null;
+  module?: { documentId: string } | null;
+  items?: StrapiTrailCompetencyItem[] | null;
+  displayOrder?: number | null;
+}
+
+const doisIdiomas = (pt: string | null | undefined, en: string | null | undefined): Localized => ({
+  'pt-BR': pt ?? '',
+  en: en?.trim() ? en : (pt ?? ''),
+});
+
+const porOrdem = <T extends { displayOrder?: number | null; documentId: string }>(a: T, b: T) =>
+  (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.documentId.localeCompare(b.documentId);
+
+export function moduleFromEntity(entity: StrapiTrailModule): TrailModule {
+  return {
+    id: entity.documentId,
+    title: doisIdiomas(entity.title, entity.titleEn),
+    description: doisIdiomas(entity.description, entity.descriptionEn),
+    icon: entity.icon ?? 'checklist',
+    feature: {
+      // Sem destaque próprio, o card repete o do módulo em vez de ficar vazio.
+      title: doisIdiomas(entity.featureTitle ?? entity.title, entity.featureTitleEn ?? entity.titleEn),
+      description: doisIdiomas(entity.featureDescription ?? entity.description, entity.featureDescriptionEn ?? entity.descriptionEn),
+      icon: entity.featureIcon ?? 'github',
+    },
+    estimatedMinutes: entity.estimatedMinutes ?? 0,
+    activities: entity.activities ?? 0,
+  };
+}
+
+export function competencyFromEntity(entity: StrapiTrailCompetency): TrailCompetency {
+  return {
+    id: entity.documentId,
+    moduleId: entity.module?.documentId ?? '',
+    title: doisIdiomas(entity.title, entity.titleEn),
+    description: doisIdiomas(entity.description, entity.descriptionEn),
+    icon: entity.icon ?? 'branch',
+    tag: entity.tag ?? 'beginner',
+    items: [...(entity.items ?? [])].sort(porOrdem).map((item) => ({
+      id: item.documentId,
+      label: doisIdiomas(item.label, item.labelEn),
+    })),
+  };
+}
+
+export const sortByOrder = porOrdem;
+
 export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [], completedCourses: [] };
 
 // Só no modo de demonstração do painel: mostra um módulo em andamento.

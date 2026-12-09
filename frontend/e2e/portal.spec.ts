@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SESSOES } from './sessoes';
+import { comToken, SESSOES } from './sessoes';
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
 
@@ -289,24 +289,20 @@ test.describe('sessão vencida', () => {
 test('link de curso com esquema perigoso é recusado pelo servidor', async ({ request }) => {
   // Quem cadastra é confiável, mas uma conta de coordenação comprometida não é:
   // um "javascript:..." salvo aqui executaria no navegador de quem clicasse.
-  const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
-  const entrada = await request.post(`${API}/api/auth/local`, {
-    data: { identifier: 'demo.coordenador', password: senha },
-  });
-  const comToken = { headers: { Authorization: `Bearer ${(await entrada.json()).jwt}` } };
+  const autenticado = comToken('coordenador');
 
   const recusado = await request.post(`${API}/api/trail-courses`, {
     data: { data: { title: 'Curso com link ruim', category: 'git', level: 'beginner', url: 'javascript:alert(1)' } },
-    ...comToken,
+    ...autenticado,
   });
   expect(recusado.status()).toBe(400);
 
   const aceito = await request.post(`${API}/api/trail-courses`, {
     data: { data: { title: 'Curso com link bom', category: 'git', level: 'beginner', url: 'https://exemplo.br/curso' } },
-    ...comToken,
+    ...autenticado,
   });
   expect(aceito.ok()).toBeTruthy();
-  await request.delete(`${API}/api/trail-courses/${(await aceito.json()).data.documentId}`, comToken);
+  await request.delete(`${API}/api/trail-courses/${(await aceito.json()).data.documentId}`, autenticado);
 });
 
 test.describe('coordenação na trilha', () => {
@@ -343,17 +339,12 @@ test.describe('coordenação na trilha', () => {
 });
 
 test('curso da trilha: integrante lê, coordenação cadastra, visitante não vê', async ({ request }) => {
-  const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
-  const entrar = async (usuario: string) => {
-    const resposta = await request.post(`${API}/api/auth/local`, { data: { identifier: usuario, password: senha } });
-    expect(resposta.ok(), `${usuario} deveria conseguir entrar`).toBeTruthy();
-    return { headers: { Authorization: `Bearer ${(await resposta.json()).jwt}` } };
-  };
+
 
   // A trilha é interna ao portal: sem sessão, nem a lista.
   expect([401, 403]).toContain((await request.get(`${API}/api/trail-courses`)).status());
 
-  const integrante = await entrar('demo.integrante');
+  const integrante = comToken('integrante');
   expect((await request.get(`${API}/api/trail-courses`, integrante)).ok()).toBeTruthy();
 
   // Quem não coordena não define a trilha.
@@ -363,7 +354,7 @@ test('curso da trilha: integrante lê, coordenação cadastra, visitante não v�
   });
   expect(tentativa.status()).toBe(403);
 
-  const coordenador = await entrar('demo.coordenador');
+  const coordenador = comToken('coordenador');
   const criado = await request.post(`${API}/api/trail-courses`, {
     data: { data: { title: 'Curso de teste', category: 'python', level: 'intermediate', hours: 8 } },
     ...coordenador,
@@ -380,15 +371,43 @@ test('curso da trilha: integrante lê, coordenação cadastra, visitante não v�
   expect((await request.delete(`${API}/api/trail-courses/${data.documentId}`, coordenador)).ok()).toBeTruthy();
 });
 
+test.describe('coordenação define a trilha pela tela', () => {
+  test.use({ storageState: SESSOES.coordenador });
+
+  test('um módulo cadastrado substitui a trilha de demonstração', async ({ page, request }) => {
+    const autenticado = comToken('coordenador');
+
+    const titulo = `Módulo pela tela ${Date.now()}`;
+    const criado = await request.post(`${API}/api/trail-modules`, {
+      data: { data: { title: titulo, icon: 'brain', estimatedMinutes: 45, activities: 2 } },
+      ...autenticado,
+    });
+    expect(criado.ok()).toBeTruthy();
+    const moduloId = (await criado.json()).data.documentId;
+
+    try {
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await page.mouse.move(900, 400);
+
+      // Com trilha cadastrada, a de demonstração sai inteira de cena.
+      // Aparece no destaque do próximo módulo e na lista; basta encontrar um.
+      await expect(page.getByRole('heading', { name: titulo }).first()).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole('heading', { name: 'Git e GitHub' }).first()).toBeHidden();
+
+      // E a coordenação encontra os formulários dos três.
+      for (const secao of ['Módulos da trilha', 'Competências', 'Itens das competências']) {
+        await expect(page.getByText(secao, { exact: true }).first()).toBeVisible();
+      }
+    } finally {
+      await request.delete(`${API}/api/trail-modules/${moduloId}`, autenticado);
+    }
+  });
+});
+
 test('módulos, competências e itens: coordenação define, integrante só lê', async ({ request }) => {
-  const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
-  const entrar = async (usuario: string) => {
-    const resposta = await request.post(`${API}/api/auth/local`, { data: { identifier: usuario, password: senha } });
-    expect(resposta.ok()).toBeTruthy();
-    return { headers: { Authorization: `Bearer ${(await resposta.json()).jwt}` } };
-  };
-  const integrante = await entrar('demo.integrante');
-  const coordenador = await entrar('demo.coordenador');
+  const integrante = comToken('integrante');
+  const coordenador = comToken('coordenador');
 
   for (const colecao of ['trail-modules', 'trail-competencies', 'trail-competency-items']) {
     // Interno ao portal: visitante não vê a trilha.

@@ -21,7 +21,19 @@ import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import DashboardTrail from './DashboardTrail';
-import { buildTrailProgress, courseFromEntity, DEMO_TRAIL_PROGRESS, TRAIL_COMPETENCIES, type StrapiTrailCourse } from './trail/trailCatalog';
+import {
+  buildTrailProgress,
+  competencyFromEntity,
+  courseFromEntity,
+  DEMO_TRAIL_PROGRESS,
+  moduleFromEntity,
+  sortByOrder,
+  TRAIL_COMPETENCIES,
+  TRAIL_MODULES,
+  type StrapiTrailCompetency,
+  type StrapiTrailCourse,
+  type StrapiTrailModule,
+} from './trail/trailCatalog';
 import { ProjectCover } from '../projects/ProjectsDirectory';
 import type { DemoPersona, DevMemberStage } from './DemoDock';
 import DashboardUsers from './DashboardUsers';
@@ -303,6 +315,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const [publications, setPublications] = useState<StrapiPublicationEntity[]>([]);
   const [trailSteps, setTrailSteps] = useState<StrapiTrailStepEntity[]>([]);
   const [trailCourses, setTrailCourses] = useState<StrapiTrailCourse[]>([]);
+  const [trailModules, setTrailModules] = useState<StrapiTrailModule[]>([]);
+  const [trailCompetencies, setTrailCompetencies] = useState<StrapiTrailCompetency[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Tela aberta no painel (uma por vez) — atividades e agenda moram na visão geral.
   const [activeView, setActiveView] = useState('dashboard-overview');
@@ -367,13 +381,16 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     setStatus('loading');
 
     try {
-      const [memberList, projectList, eventList, publicationList, stepList, courseList, info] = await Promise.all([
+      const [memberList, projectList, eventList, publicationList, stepList, courseList, moduleList, competencyList, info] =
+        await Promise.all([
         listEntries<StrapiMemberEntity>('members', session.jwt),
         listEntries<StrapiProjectEntity>('projects', session.jwt),
         listEntries<StrapiEventEntity>('events', session.jwt),
         listEntries<StrapiPublicationEntity>('publications', session.jwt),
         listEntries<StrapiTrailStepEntity>('trail-steps', session.jwt),
         listEntries<StrapiTrailCourse>('trail-courses', session.jwt),
+        listEntries<StrapiTrailModule>('trail-modules', session.jwt),
+        listEntries<StrapiTrailCompetency>('trail-competencies', session.jwt),
         fetchSessionInfo(session.jwt),
       ]);
       setMembers(memberList);
@@ -381,6 +398,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       setEvents(eventList);
       setPublications(publicationList);
       setTrailCourses(courseList);
+      setTrailModules(moduleList);
+      setTrailCompetencies(competencyList);
       setTrailSteps(stepList);
       setSessionInfo(info);
       setStatus('ready');
@@ -541,6 +560,22 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
    * segue mostrando o catálogo de demonstração: uma trilha vazia no primeiro
    * dia não ajudaria ninguém a entender para que a página serve.
    */
+  /*
+   * A trilha cadastrada substitui a de demonstração inteira — módulos e
+   * competências juntos. Misturar as duas deixaria competência de arquivo
+   * apontando para módulo que não existe mais, e o progresso contaria errado.
+   */
+  const trilhaCadastrada = trailModules.length > 0;
+  const mappedTrailModules = useMemo(
+    () => (trilhaCadastrada ? [...trailModules].sort(sortByOrder).map(moduleFromEntity) : TRAIL_MODULES),
+    [trailModules, trilhaCadastrada],
+  );
+  const mappedTrailCompetencies = useMemo(
+    () =>
+      trilhaCadastrada ? [...trailCompetencies].sort(sortByOrder).map(competencyFromEntity) : TRAIL_COMPETENCIES,
+    [trailCompetencies, trilhaCadastrada],
+  );
+
   const mappedTrailCourses = useMemo(() => trailCourses.map(courseFromEntity), [trailCourses]);
 
   const mappedTrailSteps = useMemo(() => trailSteps.map((entity) => mapTrailStep(entity, locale)), [locale, trailSteps]);
@@ -557,8 +592,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
 
   // A porcentagem de cada módulo sai da contagem dos itens, não do banco.
   const trailProgress = useMemo(
-    () => buildTrailProgress(TRAIL_COMPETENCIES, ownTrailItems, ownTrailCourses),
-    [ownTrailCourses, ownTrailItems],
+    () => buildTrailProgress(mappedTrailCompetencies, ownTrailItems, ownTrailCourses),
+    [mappedTrailCompetencies, ownTrailCourses, ownTrailItems],
   );
 
   const ownProfile = useMemo(
@@ -1685,6 +1720,10 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : trailProgress}
                 courses={mappedTrailCourses}
                 rawCourses={trailCourses}
+                modules={mappedTrailModules}
+                competencies={mappedTrailCompetencies}
+                rawModules={trailModules}
+                rawCompetencies={trailCompetencies}
                 onToggleItem={ownMember ? toggleTrailItem : undefined}
                 onToggleCourse={ownMember ? toggleTrailCourse : undefined}
                 // "Adicionar curso": só Host e coordenadores (papéis vindos da sessão validada pelo servidor).
