@@ -214,12 +214,16 @@ function ModuleCard({
   progress,
   locale,
   trail,
+  onOpen,
 }: {
   module: TrailModule;
   index: number;
   progress: TrailProgress;
   locale: Locale;
   trail: DashboardTranslations['trail'];
+  // Leva às competências deste módulo. Ausente quando o módulo não tem
+  // nenhuma: botão que não leva a lugar nenhum é pior que botão nenhum.
+  onOpen?: () => void;
 }) {
   const { status, percent } = moduleProgress(progress, module.id);
   const style = STATUS_STYLES[status];
@@ -264,14 +268,16 @@ function ModuleCard({
             </span>
             <span className="w-11 shrink-0 text-right text-[1rem] font-semibold tabular-nums text-[#1b2559]">{percent}%</span>
           </div>
-          <button
-            type="button"
-            className={`${SMALL_BUTTON} h-[42px] w-[46px] sm:-mt-6`}
-            aria-label={fill(trail.modules.openLabel, { title })}
-            {...soonProps(trail.comingSoon)}
-          >
-            <Icon.chevronRight className="h-5 w-5" strokeWidth={2.2} />
-          </button>
+          {onOpen && (
+            <button
+              type="button"
+              className={`${SMALL_BUTTON} h-[42px] w-[46px] sm:-mt-6`}
+              aria-label={fill(trail.modules.openLabel, { title })}
+              onClick={onOpen}
+            >
+              <Icon.chevronRight className="h-5 w-5" strokeWidth={2.2} />
+            </button>
+          )}
         </div>
       </div>
     </Reveal>
@@ -318,8 +324,9 @@ function CompetencyCard({
   return (
     <Reveal
       as="article"
+      id={`trail-competency-${competency.id}`}
       delay={index * 0.06}
-      className={`flex flex-col rounded-[16px] border px-4 pb-2 pt-4 sm:px-[18px] sm:pt-[18px] ${
+      className={`flex scroll-mt-28 flex-col rounded-[16px] border px-4 pb-2 pt-4 sm:px-[18px] sm:pt-[18px] ${
         started ? style.card : 'border-[#e2e6f0] bg-white'
       }`}
     >
@@ -808,9 +815,21 @@ export default function DashboardTrail({
           <p className="mt-2 text-[clamp(0.95rem,1.13vw,1.13rem)] leading-relaxed text-[#3b4566]">{trail.modules.paragraph}</p>
         </div>
         <div className="mt-8 grid grid-cols-1 gap-[23px] lg:grid-cols-2 [&>*]:min-w-0">
-          {modulos.map((module, index) => (
-            <ModuleCard key={module.id} module={module} index={index} progress={progress} locale={locale} trail={trail} />
-          ))}
+          {modulos.map((module, index) => {
+            // A primeira competência do módulo é o destino do botão do card.
+            const primeira = competencias.find((competency) => competency.moduleId === module.id);
+            return (
+              <ModuleCard
+                key={module.id}
+                module={module}
+                index={index}
+                progress={progress}
+                locale={locale}
+                trail={trail}
+                onOpen={primeira ? () => scrollTo(`trail-competency-${primeira.id}`) : undefined}
+              />
+            );
+          })}
         </div>
       </section>
 

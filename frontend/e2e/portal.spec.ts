@@ -498,3 +498,23 @@ test('módulos, competências e itens: coordenação define, integrante só lê'
   await request.delete(`${API}/api/trail-competencies/${competenciaId}`, coordenador);
   await request.delete(`${API}/api/trail-modules/${moduloId}`, coordenador);
 });
+
+test.describe('trilha: navegar do módulo à competência', () => {
+  test.use({ storageState: SESSOES.integrante });
+
+  test('o botão do módulo leva às competências dele, em vez de dizer "em breve"', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await page.mouse.move(900, 400);
+
+    const abrir = page.getByRole('button', { name: /^Abrir / }).first();
+    await expect(abrir).toBeVisible();
+    // Um botão que não leva a lugar nenhum é pior que botão nenhum.
+    await expect(abrir).not.toHaveAttribute('title', /breve|soon/i);
+
+    await abrir.click();
+    // A competência de destino fica visível depois da rolagem.
+    const competencia = page.locator('[id^="trail-competency-"]').first();
+    await expect(competencia).toBeInViewport({ timeout: 10000 });
+  });
+});

@@ -161,15 +161,18 @@ interface RevealProps {
   className?: string;
   delay?: number;
   as?: 'div' | 'section' | 'li' | 'article';
+  // Âncora, para quem precisa ser alvo de rolagem (ver a trilha).
+  id?: string;
 }
 
 /** Entrada por rolagem: sobe 14px e aparece, uma vez. Respeita prefers-reduced-motion. */
-export function Reveal({ children, className, delay = 0, as = 'div' }: RevealProps) {
+export function Reveal({ children, className, delay = 0, as = 'div', id }: RevealProps) {
   const shouldReduceMotion = useReducedMotion();
   const Component = motion[as];
 
   return (
     <Component
+      id={id}
       className={className}
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
