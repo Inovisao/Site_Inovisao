@@ -21,7 +21,7 @@ import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import DashboardTrail from './DashboardTrail';
-import { buildTrailProgress, DEMO_TRAIL_PROGRESS, TRAIL_COMPETENCIES } from './trail/trailCatalog';
+import { buildTrailProgress, courseFromEntity, DEMO_TRAIL_PROGRESS, TRAIL_COMPETENCIES, type StrapiTrailCourse } from './trail/trailCatalog';
 import { ProjectCover } from '../projects/ProjectsDirectory';
 import type { DemoPersona, DevMemberStage } from './DemoDock';
 import DashboardUsers from './DashboardUsers';
@@ -302,6 +302,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const [events, setEvents] = useState<StrapiEventEntity[]>([]);
   const [publications, setPublications] = useState<StrapiPublicationEntity[]>([]);
   const [trailSteps, setTrailSteps] = useState<StrapiTrailStepEntity[]>([]);
+  const [trailCourses, setTrailCourses] = useState<StrapiTrailCourse[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Tela aberta no painel (uma por vez) — atividades e agenda moram na visão geral.
   const [activeView, setActiveView] = useState('dashboard-overview');
@@ -366,18 +367,20 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
     setStatus('loading');
 
     try {
-      const [memberList, projectList, eventList, publicationList, stepList, info] = await Promise.all([
+      const [memberList, projectList, eventList, publicationList, stepList, courseList, info] = await Promise.all([
         listEntries<StrapiMemberEntity>('members', session.jwt),
         listEntries<StrapiProjectEntity>('projects', session.jwt),
         listEntries<StrapiEventEntity>('events', session.jwt),
         listEntries<StrapiPublicationEntity>('publications', session.jwt),
         listEntries<StrapiTrailStepEntity>('trail-steps', session.jwt),
+        listEntries<StrapiTrailCourse>('trail-courses', session.jwt),
         fetchSessionInfo(session.jwt),
       ]);
       setMembers(memberList);
       setProjects(projectList);
       setEvents(eventList);
       setPublications(publicationList);
+      setTrailCourses(courseList);
       setTrailSteps(stepList);
       setSessionInfo(info);
       setStatus('ready');
@@ -532,6 +535,13 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
         : null),
     [effectivePersona, members, ownMember],
   );
+
+  /*
+   * Cursos cadastrados pela coordenação. Enquanto não houver nenhum, a tela
+   * segue mostrando o catálogo de demonstração: uma trilha vazia no primeiro
+   * dia não ajudaria ninguém a entender para que a página serve.
+   */
+  const mappedTrailCourses = useMemo(() => trailCourses.map(courseFromEntity), [trailCourses]);
 
   const mappedTrailSteps = useMemo(() => trailSteps.map((entity) => mapTrailStep(entity, locale)), [locale, trailSteps]);
 
@@ -1673,6 +1683,8 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
                 // No modo de demonstração, um módulo em andamento; para quem entrou de
                 // verdade, o que está gravado no próprio cadastro.
                 progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : trailProgress}
+                courses={mappedTrailCourses}
+                rawCourses={trailCourses}
                 onToggleItem={ownMember ? toggleTrailItem : undefined}
                 onToggleCourse={ownMember ? toggleTrailCourse : undefined}
                 // "Adicionar curso": só Host e coordenadores (papéis vindos da sessão validada pelo servidor).

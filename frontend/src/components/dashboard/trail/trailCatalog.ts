@@ -496,6 +496,46 @@ export function queryCourses(
 }
 
 // Ninguém começou nada: é o que a pessoa vê enquanto não há progresso real por módulo.
+/*
+ * Curso vindo do Strapi.
+ *
+ * A tela foi escrita para o catálogo em arquivo, onde cada texto já vem nos
+ * dois idiomas; o cadastro guarda o português e, opcionalmente, o inglês. Sem
+ * tradução, o inglês cai no português — melhor do que um campo vazio na tela de
+ * quem escolheu English.
+ */
+export interface StrapiTrailCourse {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  category?: CourseCategory | null;
+  level?: CourseLevel | null;
+  hours?: number | null;
+  illustration?: CourseIllustration | null;
+  url?: string | null;
+  displayOrder?: number | null;
+}
+
+export function courseFromEntity(entity: StrapiTrailCourse): TrailCourse {
+  const dois = (pt: string | null | undefined, en: string | null | undefined): Localized => ({
+    'pt-BR': pt ?? '',
+    en: en?.trim() ? en : (pt ?? ''),
+  });
+
+  return {
+    id: entity.documentId,
+    category: entity.category ?? 'data',
+    title: dois(entity.title, entity.titleEn),
+    description: dois(entity.description, entity.descriptionEn),
+    level: entity.level ?? 'beginner',
+    hours: entity.hours ?? 0,
+    illustration: entity.illustration ?? 'layers',
+    url: entity.url?.trim() ? entity.url : undefined,
+  };
+}
+
 export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [], completedCourses: [] };
 
 // Só no modo de demonstração do painel: mostra um módulo em andamento.

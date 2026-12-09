@@ -28,6 +28,7 @@ import {
   type TrailCourse,
   type TrailModule,
   type TrailProgress,
+  type StrapiTrailCourse,
 } from './trail/trailCatalog';
 import { CourseArt, FeatureGlyph, Icon, STATUS_STYLES } from './trail/TrailVisuals';
 
@@ -62,6 +63,10 @@ interface DashboardTrailProps {
   completed: string[];
   // Ausente para quem ainda não tem cadastro (o progresso vive no cadastro).
   onToggle?: (stepId: string, done: boolean) => Promise<void>;
+  // Cursos cadastrados pela coordenação; vazio cai no catálogo de demonstração.
+  courses?: TrailCourse[];
+  // Os mesmos cursos como vieram do Strapi, para o formulário de cadastro.
+  rawCourses?: StrapiTrailCourse[];
   // Conclui (ou desfaz) um item de competência e um curso. Ausentes para quem
   // ainda não tem cadastro: o progresso mora nele.
   onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
@@ -470,6 +475,8 @@ export default function DashboardTrail({
   canManageCourses,
   steps,
   completed,
+  courses: cursosCadastrados,
+  rawCourses = [],
   onToggle,
   onToggleItem,
   onToggleCourse,
@@ -482,12 +489,15 @@ export default function DashboardTrail({
   const shouldReduceMotion = useReducedMotion();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [courseQuery, setCourseQuery] = useState<CourseQuery>(EMPTY_COURSE_QUERY);
+  // O cadastro de cursos fica recolhido: quem vem estudar não precisa vê-lo.
+  const [cadastroAberto, setCadastroAberto] = useState(false);
   const [coursePage, setCoursePage] = useState(1);
 
   const summary = useMemo(() => summarizeTrail(TRAIL_MODULES, progress), [progress]);
+  const catalogo = cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : DEMO_COURSES;
   const courses = useMemo(
-    () => queryCourses(DEMO_COURSES, courseQuery, locale, (category) => trail.courses.categories[category]),
-    [courseQuery, locale, trail],
+    () => queryCourses(catalogo, courseQuery, locale, (category) => trail.courses.categories[category]),
+    [catalogo, courseQuery, locale, trail],
   );
   const pageCount = Math.max(1, Math.ceil(courses.length / COURSES_PER_PAGE));
   const currentPage = Math.min(coursePage, pageCount);
@@ -538,6 +548,40 @@ export default function DashboardTrail({
     },
     { name: 'url', kind: 'text' },
     { name: 'description', kind: 'textarea', translatable: true },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const courseFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    {
+      name: 'category',
+      kind: 'select',
+      options: (['git', 'python', 'ai', 'vision', 'data'] as const).map((category) => ({
+        value: category,
+        label: trail.courses.categories[category],
+      })),
+    },
+    {
+      name: 'level',
+      kind: 'select',
+      options: (['beginner', 'intermediate', 'advanced'] as const).map((level) => ({
+        value: level,
+        label: trail.courses.levels[level],
+      })),
+    },
+    { name: 'hours', kind: 'number' },
+    { name: 'url', kind: 'text' },
+    { name: 'description', kind: 'textarea', translatable: true },
+    // A ilustração é escolhida entre as que a tela sabe desenhar; sem upload,
+    // o cartão nunca fica com uma imagem fora do padrão do portal.
+    {
+      name: 'illustration',
+      kind: 'select',
+      options: (['git-laptop', 'python', 'image-data', 'ai-chip', 'git-flow', 'layers'] as const).map((valor) => ({
+        value: valor,
+        label: valor,
+      })),
+    },
     { name: 'displayOrder', kind: 'number' },
   ];
 
@@ -732,8 +776,10 @@ export default function DashboardTrail({
               canManageCourses ? (
                 <button
                   type="button"
+                  aria-expanded={cadastroAberto}
+                  aria-controls="trail-courses-cadastro"
+                  onClick={() => setCadastroAberto((aberto) => !aberto)}
                   className={`inline-flex h-[46px] shrink-0 items-center gap-3 rounded-[10px] bg-[#1b2560] px-6 text-[1rem] font-semibold text-white shadow-[0_10px_22px_-14px_rgba(19,32,111,0.8)] ${FOCUS_RING}`}
-                  {...soonProps(trail.comingSoon)}
                 >
                   <Icon.plus className="h-5 w-5" strokeWidth={2.2} />
                   {trail.courses.addLabel}
@@ -741,6 +787,22 @@ export default function DashboardTrail({
               ) : undefined
             }
           />
+
+          {canManageCourses && cadastroAberto && (
+            <div id="trail-courses-cadastro" className="mt-5 rounded-[14px] border border-[#e2e6f0] bg-[#fbfcff] p-4">
+              <ManagePanel
+                collection="trail-courses"
+                labels={content.manage}
+                formLabels={content.manage.trailCourses}
+                stateLabels={content.states}
+                fields={courseFields}
+                rows={rawCourses.map((curso) => ({ documentId: curso.documentId, label: curso.title }))}
+                entityById={new Map(rawCourses.map((curso) => [curso.documentId, curso as unknown as Record<string, unknown>]))}
+                jwt={jwt}
+                onChanged={onChanged}
+              />
+            </div>
+          )}
 
           {/* Pesquisa e filtros: tudo combinado, resultado na hora. */}
           <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center" role="search" aria-label={trail.courses.filterLabel}>

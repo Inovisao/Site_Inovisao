@@ -286,6 +286,39 @@ test.describe('sessão vencida', () => {
   });
 });
 
+test.describe('coordenação na trilha', () => {
+  test.use({ storageState: SESSOES.coordenador });
+
+  test('cadastra um curso pela tela e ele aparece na lista', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await page.mouse.move(900, 400);
+
+    // O cadastro fica recolhido: quem vem estudar não precisa vê-lo.
+    const abrir = page.getByRole('button', { name: 'Adicionar curso' });
+    await expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    await abrir.click();
+
+    const cadastro = page.locator('#trail-courses-cadastro');
+    await expect(cadastro).toBeVisible();
+    await cadastro.getByRole('button', { name: /Novo curso/ }).click();
+
+    const titulo = `Curso pela tela ${Date.now()}`;
+    await cadastro.getByLabel('Título').first().fill(titulo);
+    await cadastro.getByLabel('Horas').fill('6');
+
+    const gravacao = page.waitForResponse(
+      (r) => r.url().includes('/api/trail-courses') && r.request().method() === 'POST',
+    );
+    await cadastro.getByRole('button', { name: /Salvar|Cadastrar/ }).first().click();
+    const resposta = await gravacao;
+    expect(resposta.ok(), `o curso deveria ser gravado (HTTP ${resposta.status()})`).toBeTruthy();
+
+    // O catálogo de demonstração sai de cena assim que existe curso de verdade.
+    await expect(page.getByRole('heading', { name: titulo })).toBeVisible({ timeout: 15000 });
+  });
+});
+
 test('curso da trilha: integrante lê, coordenação cadastra, visitante não vê', async ({ request }) => {
   const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
   const entrar = async (usuario: string) => {

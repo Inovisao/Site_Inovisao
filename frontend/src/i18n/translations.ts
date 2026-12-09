@@ -391,6 +391,8 @@ export interface DashboardTranslations {
     events: DashboardFormTranslations;
     publications: DashboardFormTranslations;
     trailSteps: DashboardFormTranslations;
+    // Cursos da trilha, cadastrados pela coordenação (ver api/trail-course).
+    trailCourses: DashboardFormTranslations;
     publicationKinds: { journal: string; conference: string; thesis: string; chapter: string; other: string };
   };
 }
@@ -1466,6 +1468,24 @@ export const translations: Record<Locale, Translations> = {
             displayOrder: 'Display order',
           },
         },
+        trailCourses: {
+          heading: 'Trail courses',
+          emptyState: 'No course registered yet.',
+          newLabel: 'New course',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this course permanently?',
+          fields: {
+            title: 'Title',
+            description: 'Description',
+            url: 'Link to the course',
+            category: 'Area',
+            level: 'Level',
+            hours: 'Hours',
+            illustration: 'Illustration',
+            displayOrder: 'Order',
+          },
+        },
         trailSteps: {
           heading: 'Trail steps',
           emptyState: 'No step defined yet.',
@@ -2304,6 +2324,24 @@ export const translations: Record<Locale, Translations> = {
             abstract: 'Resumo',
             members: 'Integrantes do laboratório entre os autores',
             displayOrder: 'Ordem de exibição',
+          },
+        },
+        trailCourses: {
+          heading: 'Cursos da trilha',
+          emptyState: 'Nenhum curso cadastrado ainda.',
+          newLabel: 'Novo curso',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este curso definitivamente?',
+          fields: {
+            title: 'Título',
+            description: 'Descrição',
+            url: 'Link do curso',
+            category: 'Área',
+            level: 'Nível',
+            hours: 'Horas',
+            illustration: 'Ilustração',
+            displayOrder: 'Ordem',
           },
         },
         trailSteps: {

@@ -14,7 +14,7 @@ import type {
  * campo. Cada registro é endereçado pelo seu documentId.
  */
 
-export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps';
+export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps' | 'trail-courses';
 
 export const COLLECTION_POPULATE: Record<Collection, string> = {
   members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[advisor]=true',
@@ -22,6 +22,7 @@ export const COLLECTION_POPULATE: Record<Collection, string> = {
   events: '',
   publications: 'populate[members]=true',
   'trail-steps': '',
+  'trail-courses': '',
 };
 
 interface ListResponse<T> {
