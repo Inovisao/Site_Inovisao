@@ -844,7 +844,7 @@ export const translations: Record<Locale, Translations> = {
       formerMembersHeading: 'Former Members',
       states: {
         loading: 'Loading members…',
-        error: 'Could not load the members. Check that the backend is running.',
+        error: 'We could not load the team right now. Please try again in a moment.',
         retry: 'Try again',
       },
     },
@@ -885,7 +885,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Loading projects…',
-        error: 'Could not load the projects. Check that the backend is running.',
+        error: 'We could not load the projects right now. Please try again in a moment.',
         retry: 'Try again',
       },
     },
@@ -920,7 +920,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Loading publications…',
-        error: 'Could not load the publications. Check that the backend is running.',
+        error: 'We could not load the publications right now. Please try again in a moment.',
         retry: 'Try again',
       },
     },
@@ -1087,7 +1087,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Loading data…',
-        error: 'Could not talk to the server. Check that the backend is running.',
+        error: 'We could not reach the server. Try again — if it keeps failing, let the coordination know.',
         retry: 'Try again',
         saving: 'Saving…',
         saved: 'Saved.',
@@ -1746,7 +1746,7 @@ export const translations: Record<Locale, Translations> = {
       formerMembersHeading: 'Membros Anteriores',
       states: {
         loading: 'Carregando integrantes…',
-        error: 'Não foi possível carregar os integrantes. Verifique se o backend está no ar.',
+        error: 'Não conseguimos carregar os integrantes agora. Tente de novo em instantes.',
         retry: 'Tentar novamente',
       },
     },
@@ -1787,7 +1787,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Carregando projetos…',
-        error: 'Não foi possível carregar os projetos. Verifique se o backend está no ar.',
+        error: 'Não conseguimos carregar os projetos agora. Tente de novo em instantes.',
         retry: 'Tentar novamente',
       },
     },
@@ -1822,7 +1822,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Carregando publicações…',
-        error: 'Não foi possível carregar as publicações. Verifique se o backend está no ar.',
+        error: 'Não conseguimos carregar as publicações agora. Tente de novo em instantes.',
         retry: 'Tentar novamente',
       },
     },
@@ -1989,7 +1989,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Carregando dados…',
-        error: 'Não foi possível falar com o servidor. Verifique se o backend está no ar.',
+        error: 'Não conseguimos falar com o servidor. Tente de novo; se continuar, avise a coordenação.',
         retry: 'Tentar novamente',
         saving: 'Salvando…',
         saved: 'Salvo.',

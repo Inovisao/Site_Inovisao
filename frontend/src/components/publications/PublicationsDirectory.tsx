@@ -141,7 +141,7 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
         </div>
 
         <p className="sr-only" aria-live="polite">
-          {content.resultsLabel.replace('{count}', String(visible.length))}
+          {status === 'ready' ? content.resultsLabel.replace('{count}', String(visible.length)) : ''}
         </p>
 
         {status !== 'ready' && <DataState status={status} labels={content.states} onRetry={reload} />}

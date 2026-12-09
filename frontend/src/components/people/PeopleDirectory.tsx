@@ -89,8 +89,10 @@ export default function PeopleDirectory({ content, locale }: PeopleDirectoryProp
           })}
         </div>
 
+        {/* Só anuncia a contagem quando ela é verdade: em erro, quem usa leitor
+            de tela ouvia "0 integrantes exibidos" antes de ouvir o que houve. */}
         <p className="sr-only" aria-live="polite">
-          {content.resultsLabel.replace('{count}', String(members.length))}
+          {status === 'ready' ? content.resultsLabel.replace('{count}', String(members.length)) : ''}
         </p>
 
         {status !== 'ready' && <DataState status={status} labels={content.states} onRetry={reload} />}
@@ -144,7 +146,9 @@ export default function PeopleDirectory({ content, locale }: PeopleDirectoryProp
           </a>
         </div>
 
-        {selectedFilter === 'all' && (
+        {/* Sem antigos integrantes (ou sem dados), o título ficava sozinho na
+            página, anunciando uma seção que não existe. */}
+        {selectedFilter === 'all' && formerMembers.length > 0 && (
           <FormerMembersSection
             heading={content.formerMembersHeading}
             members={formerMembers}

@@ -277,7 +277,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
         </div>
 
         <p className="sr-only" aria-live="polite">
-          {content.resultsLabel.replace('{count}', String(projects.length))}
+          {status === 'ready' ? content.resultsLabel.replace('{count}', String(projects.length)) : ''}
         </p>
 
         {status !== 'ready' && <DataState status={status} labels={content.states} onRetry={reload} />}

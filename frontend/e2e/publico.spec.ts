@@ -216,3 +216,20 @@ test('cada página se apresenta para buscadores e para quem compartilha o link',
   expect(robots).toContain('Disallow: /pt-br/painel');
   expect((await page.request.get('/sitemap.xml')).ok()).toBeTruthy();
 });
+
+test('com a API fora do ar, o visitante entende o que houve', async ({ page }) => {
+  // Produção real: o servidor da API pode estar dormindo ou caído. Quem visita
+  // o site do laboratório não administra servidor nenhum — a mensagem precisa
+  // falar com ela, e a página não pode afirmar o que não sabe.
+  await page.route('**/api/members**', (rota) => rota.abort());
+  await page.goto('/pt-br/integrantes');
+
+  const aviso = page.getByRole('alert').or(page.getByText(/não conseguimos carregar/i)).first();
+  await expect(aviso).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/backend/i)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
+
+  // Nem contagem inventada, nem título de seção sem nada embaixo.
+  await expect(page.getByText(/integrantes exibidos/i)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Membros Anteriores' })).toHaveCount(0);
+});
