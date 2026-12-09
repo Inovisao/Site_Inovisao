@@ -34,6 +34,21 @@ export function setSession(session: Session) {
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
+/*
+ * A sessão morreu no meio do caminho.
+ *
+ * O token tem prazo, e uma aba aberta desde ontem continua tentando gravar com
+ * ele. Antes, isso só aparecia como "não foi possível salvar" e a pessoa
+ * repetia o clique sem entender. Agora quem recebe 401 avisa o painel, que
+ * volta para a entrada em vez de insistir com uma credencial vencida.
+ */
+export const SESSION_EXPIRED_EVENT = 'inovisao:sessao-expirada';
+
+export function announceExpiredSession() {
+  clearSession();
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+}
+
 export function clearSession() {
   window.localStorage.removeItem(SESSION_KEY);
 }

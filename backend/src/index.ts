@@ -9,6 +9,7 @@ import {
 } from './utils/submission';
 import { seedDevData } from './utils/devSeed';
 import { applyAuthSettings } from './utils/authSettings';
+import { ensureIndices } from './utils/indices';
 
 // Conteúdos que o site consome e que a área de integrantes cadastra.
 const CONTENT_TYPES = [
@@ -190,6 +191,8 @@ export default {
     const hostRole = await ensureHostRole(strapi);
     await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS, ...REVIEWER_ACTIONS]);
     await applyAuthSettings(strapi);
+    // Depois da criação das tabelas, ao contrário da migration (ver utils/indices.ts).
+    await ensureIndices(strapi);
     await ensureLocalDevAdmin(strapi, hostRole);
     await seedDevData(strapi, process.env[DEV_ADMIN_PASSWORD_ENV]);
   },

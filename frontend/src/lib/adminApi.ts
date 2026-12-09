@@ -1,4 +1,4 @@
-import { authHeaders } from './auth';
+import { authHeaders, announceExpiredSession } from './auth';
 import { invalidateStrapiCache, STRAPI_URL, StrapiError } from './strapi';
 import type {
   StrapiEventEntity,
@@ -45,6 +45,9 @@ async function request<T>(path: string, jwt: string, init?: RequestInit): Promis
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    // 401 é credencial vencida ou inválida: a sessão acabou. 403 é outra coisa
+    // — a pessoa está logada e aquilo não é dela —, e não pode derrubar ninguém.
+    if (response.status === 401) announceExpiredSession();
     throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
   }
 

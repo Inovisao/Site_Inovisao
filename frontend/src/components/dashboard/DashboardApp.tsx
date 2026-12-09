@@ -4,7 +4,7 @@ import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } 
 import type { Locale } from '../../i18n/config';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
 import { ROUTES } from '../../i18n/routes';
-import { clearSession, completeGoogleLogin, getSession, GOOGLE_TOKEN_PARAM, type Session } from '../../lib/auth';
+import { clearSession, completeGoogleLogin, getSession, GOOGLE_TOKEN_PARAM, SESSION_EXPIRED_EVENT, type Session } from '../../lib/auth';
 import { fetchSessionInfo, listEntries, updateEntry, type SessionInfo } from '../../lib/adminApi';
 import { DEMO_PARAM, demoRegisterUrl, LOCAL_DEV_ADMIN_USERNAME } from '../../lib/demoFlow';
 import { mapEvent, mapMember, mapProject, mapTrailStep, StrapiError } from '../../lib/strapi';
@@ -637,6 +637,16 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
       setActiveView(sections.find((section) => !section.locked)?.id ?? sections[0].id);
     }
   }, [activeView, locale, memberNeedsTrail, needsRegistration, sections]);
+
+  /*
+   * Credencial vencida no meio do uso: o painel volta para a entrada em vez de
+   * continuar tentando gravar com um token que o servidor já recusa.
+   */
+  useEffect(() => {
+    const expirou = () => setSession(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, expirou);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expirou);
+  }, []);
 
   const toggleTrailStep = useCallback(
     async (stepId: string, done: boolean) => {

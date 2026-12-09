@@ -263,3 +263,25 @@ test.describe('host', () => {
     await expect(page.getByText('Ana Clara Ribeiro', { exact: true })).toBeVisible();
   });
 });
+
+test.describe('sessão vencida', () => {
+  test.use({ storageState: SESSOES.integrante });
+
+  test('credencial recusada devolve a pessoa para a entrada, em vez de falhar calada', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+    await expect(page.getByRole('navigation', { name: 'Seções do painel' })).toBeVisible();
+
+    // O token vive na memória da aba, então vencê-lo de fora não adianta: quem
+    // decide é o servidor. Aqui ele responde como responderia a um token velho.
+    await page.route('**/api/members/**', (rota) =>
+      rota.fulfill({ status: 401, contentType: 'application/json', body: '{"error":{"message":"Invalid credentials"}}' }),
+    );
+
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await page.mouse.move(900, 400);
+    await page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first().click();
+
+    // Em vez de "não foi possível salvar", o portal pede a entrada de novo.
+    await expect(page.getByRole('button', { name: 'Abrir login' })).toBeVisible({ timeout: 15000 });
+  });
+});
