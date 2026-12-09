@@ -863,6 +863,100 @@ export interface ApiPublicationPublication extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiTrailCompetencyItemTrailCompetencyItem
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'trail_competency_items';
+  info: {
+    description: 'Item de uma compet\u00EAncia: \u00E9 o que a pessoa marca como conclu\u00EDdo.';
+    displayName: 'Trail competency item';
+    pluralName: 'trail-competency-items';
+    singularName: 'trail-competency-item';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    competency: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::trail-competency.trail-competency'
+    >;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    label: Schema.Attribute.String & Schema.Attribute.Required;
+    labelEn: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-competency-item.trail-competency-item'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiTrailCompetencyTrailCompetency
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'trail_competencies';
+  info: {
+    description: 'Compet\u00EAncia da trilha; acompanha o progresso do m\u00F3dulo a que pertence.';
+    displayName: 'Trail competency';
+    pluralName: 'trail-competencies';
+    singularName: 'trail-competency';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    descriptionEn: Schema.Attribute.Text;
+    displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    icon: Schema.Attribute.Enumeration<['branch', 'python', 'image', 'brain']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'branch'>;
+    items: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-competency-item.trail-competency-item'
+    >;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-competency.trail-competency'
+    > &
+      Schema.Attribute.Private;
+    module: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::trail-module.trail-module'
+    >;
+    publishedAt: Schema.Attribute.DateTime;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
+    tag: Schema.Attribute.Enumeration<['beginner', 'next-step']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'beginner'>;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    titleEn: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiTrailCourseTrailCourse extends Struct.CollectionTypeSchema {
   collectionName: 'trail_courses';
   info: {
@@ -914,6 +1008,63 @@ export interface ApiTrailCourseTrailCourse extends Struct.CollectionTypeSchema {
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     url: Schema.Attribute.String;
+  };
+}
+
+export interface ApiTrailModuleTrailModule extends Struct.CollectionTypeSchema {
+  collectionName: 'trail_modules';
+  info: {
+    description: 'M\u00F3dulo da trilha de conhecimento, definido pela coordena\u00E7\u00E3o no portal.';
+    displayName: 'Trail module';
+    pluralName: 'trail-modules';
+    singularName: 'trail-module';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    activities: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    competencies: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-competency.trail-competency'
+    >;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    descriptionEn: Schema.Attribute.Text;
+    displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    estimatedMinutes: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    featureDescription: Schema.Attribute.Text;
+    featureDescriptionEn: Schema.Attribute.Text;
+    featureIcon: Schema.Attribute.Enumeration<
+      ['github', 'branch', 'code', 'image', 'brain', 'checklist', 'trophy']
+    > &
+      Schema.Attribute.DefaultTo<'github'>;
+    featureTitle: Schema.Attribute.String;
+    featureTitleEn: Schema.Attribute.String;
+    icon: Schema.Attribute.Enumeration<
+      ['branch', 'code', 'image', 'brain', 'checklist', 'trophy']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'branch'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-module.trail-module'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    titleEn: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
   };
 }
 
@@ -1486,7 +1637,10 @@ declare module '@strapi/strapi' {
       'api::member.member': ApiMemberMember;
       'api::project.project': ApiProjectProject;
       'api::publication.publication': ApiPublicationPublication;
+      'api::trail-competency-item.trail-competency-item': ApiTrailCompetencyItemTrailCompetencyItem;
+      'api::trail-competency.trail-competency': ApiTrailCompetencyTrailCompetency;
       'api::trail-course.trail-course': ApiTrailCourseTrailCourse;
+      'api::trail-module.trail-module': ApiTrailModuleTrailModule;
       'api::trail-step.trail-step': ApiTrailStepTrailStep;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;

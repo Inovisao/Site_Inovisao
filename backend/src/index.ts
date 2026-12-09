@@ -20,6 +20,9 @@ const CONTENT_TYPES = [
   // A trilha só é lida pelo site público? Não: é interna. Fica de fora do papel público abaixo.
   'api::trail-step.trail-step',
   'api::trail-course.trail-course',
+  'api::trail-module.trail-module',
+  'api::trail-competency.trail-competency',
+  'api::trail-competency-item.trail-competency-item',
 ] as const;
 
 // O que o site público lê (a trilha de conhecimento é interna ao portal).

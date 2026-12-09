@@ -379,3 +379,59 @@ test('curso da trilha: integrante lê, coordenação cadastra, visitante não v�
   // Limpa, para o teste não deixar curso de teste na trilha de ninguém.
   expect((await request.delete(`${API}/api/trail-courses/${data.documentId}`, coordenador)).ok()).toBeTruthy();
 });
+
+test('módulos, competências e itens: coordenação define, integrante só lê', async ({ request }) => {
+  const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
+  const entrar = async (usuario: string) => {
+    const resposta = await request.post(`${API}/api/auth/local`, { data: { identifier: usuario, password: senha } });
+    expect(resposta.ok()).toBeTruthy();
+    return { headers: { Authorization: `Bearer ${(await resposta.json()).jwt}` } };
+  };
+  const integrante = await entrar('demo.integrante');
+  const coordenador = await entrar('demo.coordenador');
+
+  for (const colecao of ['trail-modules', 'trail-competencies', 'trail-competency-items']) {
+    // Interno ao portal: visitante não vê a trilha.
+    expect([401, 403]).toContain((await request.get(`${API}/api/${colecao}`)).status());
+    expect((await request.get(`${API}/api/${colecao}`, integrante)).ok()).toBeTruthy();
+    // Quem não coordena não define a trilha.
+    const tentativa = await request.post(`${API}/api/${colecao}`, {
+      data: { data: { title: 'x', label: 'x' } },
+      ...integrante,
+    });
+    expect(tentativa.status(), `${colecao} deveria recusar quem não coordena`).toBe(403);
+  }
+
+  // O caminho inteiro: módulo → competência → item, cada um preso ao anterior.
+  const modulo = await request.post(`${API}/api/trail-modules`, {
+    data: { data: { title: 'Módulo de teste', icon: 'code', estimatedMinutes: 90, activities: 3 } },
+    ...coordenador,
+  });
+  expect(modulo.ok(), `módulo deveria ser criado (HTTP ${modulo.status()})`).toBeTruthy();
+  const moduloId = (await modulo.json()).data.documentId;
+
+  const competencia = await request.post(`${API}/api/trail-competencies`, {
+    data: { data: { title: 'Competência de teste', icon: 'python', tag: 'beginner', module: { set: [moduloId] } } },
+    ...coordenador,
+  });
+  expect(competencia.ok(), `competência deveria ser criada (HTTP ${competencia.status()})`).toBeTruthy();
+  const competenciaId = (await competencia.json()).data.documentId;
+
+  const item = await request.post(`${API}/api/trail-competency-items`, {
+    data: { data: { label: 'Item de teste', competency: { set: [competenciaId] } } },
+    ...coordenador,
+  });
+  expect(item.ok(), `item deveria ser criado (HTTP ${item.status()})`).toBeTruthy();
+
+  // A competência precisa voltar com seu módulo e seus itens, que é como a tela monta a trilha.
+  const relida = await (
+    await request.get(`${API}/api/trail-competencies/${competenciaId}?populate=*`, integrante)
+  ).json();
+  expect(relida.data.module?.documentId).toBe(moduloId);
+  expect(relida.data.items).toHaveLength(1);
+
+  // Limpa na ordem inversa, para não deixar competência órfã.
+  await request.delete(`${API}/api/trail-competency-items/${(await item.json()).data.documentId}`, coordenador);
+  await request.delete(`${API}/api/trail-competencies/${competenciaId}`, coordenador);
+  await request.delete(`${API}/api/trail-modules/${moduloId}`, coordenador);
+});

@@ -1,0 +1,92 @@
+{
+  "kind": "collectionType",
+  "collectionName": "trail_modules",
+  "info": {
+    "singularName": "trail-module",
+    "pluralName": "trail-modules",
+    "displayName": "Trail module",
+    "description": "Módulo da trilha de conhecimento, definido pela coordenação no portal."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "titleEn": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    },
+    "descriptionEn": {
+      "type": "text"
+    },
+    "icon": {
+      "type": "enumeration",
+      "enum": [
+        "branch",
+        "code",
+        "image",
+        "brain",
+        "checklist",
+        "trophy"
+      ],
+      "default": "branch",
+      "required": true
+    },
+    "featureTitle": {
+      "type": "string"
+    },
+    "featureTitleEn": {
+      "type": "string"
+    },
+    "featureDescription": {
+      "type": "text"
+    },
+    "featureDescriptionEn": {
+      "type": "text"
+    },
+    "featureIcon": {
+      "type": "enumeration",
+      "enum": [
+        "github",
+        "branch",
+        "code",
+        "image",
+        "brain",
+        "checklist",
+        "trophy"
+      ],
+      "default": "github"
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "default": 0
+    },
+    "activities": {
+      "type": "integer",
+      "default": 0
+    },
+    "displayOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "submittedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "submittedByUsername": {
+      "type": "string"
+    },
+    "competencies": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::trail-competency.trail-competency",
+      "mappedBy": "module"
+    }
+  }
+}
