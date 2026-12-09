@@ -36,6 +36,27 @@ primeira atualização, com o banco ainda apontando para elas).
 
 ---
 
+## Antes de tudo: o repositório está numa organização sem dono
+
+O único dono da organização no GitHub faleceu, e **ninguém pode aprovar a
+instalação de apps de terceiros** — é isso que Render, Vercel e Cloudflare Pages
+pedem para ler o repositório. Enquanto a titularidade não for resolvida com o
+suporte do GitHub, os passos abaixo que dizem "conecte o repositório" não vão
+funcionar.
+
+O caminho que funciona hoje passa por dentro do próprio repositório, onde o
+GitHub Actions roda sem precisar de aprovação de ninguém:
+
+- **A API** é publicada como imagem no GHCR e o host só puxa a imagem — ver
+  [docker.md](docker.md), que também traz o `docker compose` para subir tudo na
+  sua máquina antes.
+- **O site** é publicado por token pelo Actions (`wrangler pages deploy`), sem
+  conectar o Pages ao Git.
+
+O resto deste roteiro (banco, fotos, e-mail, Google, variáveis) vale igual nos
+dois caminhos. Os índices do banco e a passagem do SQLite para o Postgres estão
+em [banco.md](banco.md).
+
 ## 1. Neon — o banco
 
 1. Crie a conta em [neon.tech](https://neon.tech) e um projeto. Região: a mais
