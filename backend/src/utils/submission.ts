@@ -64,7 +64,8 @@ export type SubmissionUid =
   | 'api::project.project'
   | 'api::event.event'
   | 'api::publication.publication'
-  | 'api::trail-step.trail-step';
+  | 'api::trail-step.trail-step'
+  | 'api::trail-course.trail-course';
 
 interface AuthenticatedUser {
   id: number;

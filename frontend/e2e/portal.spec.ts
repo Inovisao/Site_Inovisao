@@ -285,3 +285,41 @@ test.describe('sessão vencida', () => {
     await expect(page.getByRole('button', { name: 'Abrir login' })).toBeVisible({ timeout: 15000 });
   });
 });
+
+test('curso da trilha: integrante lê, coordenação cadastra, visitante não vê', async ({ request }) => {
+  const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
+  const entrar = async (usuario: string) => {
+    const resposta = await request.post(`${API}/api/auth/local`, { data: { identifier: usuario, password: senha } });
+    expect(resposta.ok(), `${usuario} deveria conseguir entrar`).toBeTruthy();
+    return { headers: { Authorization: `Bearer ${(await resposta.json()).jwt}` } };
+  };
+
+  // A trilha é interna ao portal: sem sessão, nem a lista.
+  expect([401, 403]).toContain((await request.get(`${API}/api/trail-courses`)).status());
+
+  const integrante = await entrar('demo.integrante');
+  expect((await request.get(`${API}/api/trail-courses`, integrante)).ok()).toBeTruthy();
+
+  // Quem não coordena não define a trilha.
+  const tentativa = await request.post(`${API}/api/trail-courses`, {
+    data: { data: { title: 'Curso de quem não pode', category: 'git', level: 'beginner' } },
+    ...integrante,
+  });
+  expect(tentativa.status()).toBe(403);
+
+  const coordenador = await entrar('demo.coordenador');
+  const criado = await request.post(`${API}/api/trail-courses`, {
+    data: { data: { title: 'Curso de teste', category: 'python', level: 'intermediate', hours: 8 } },
+    ...coordenador,
+  });
+  expect(criado.ok(), `a coordenação deveria cadastrar (HTTP ${criado.status()})`).toBeTruthy();
+  const { data } = await criado.json();
+  // Quem cadastrou é carimbado depois da resposta (ver stampSubmitter), então a
+  // conferência é na releitura, que é onde isso precisa estar de fato.
+  const relido = await (await request.get(`${API}/api/trail-courses/${data.documentId}`, coordenador)).json();
+  expect(relido.data.submittedByUsername, 'o curso guarda quem cadastrou').toBe('demo.coordenador');
+  expect(relido.data.hours).toBe(8);
+
+  // Limpa, para o teste não deixar curso de teste na trilha de ninguém.
+  expect((await request.delete(`${API}/api/trail-courses/${data.documentId}`, coordenador)).ok()).toBeTruthy();
+});

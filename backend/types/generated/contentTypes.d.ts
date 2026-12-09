@@ -863,6 +863,60 @@ export interface ApiPublicationPublication extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiTrailCourseTrailCourse extends Struct.CollectionTypeSchema {
+  collectionName: 'trail_courses';
+  info: {
+    description: 'Curso da trilha de conhecimento, cadastrado pela coordena\u00E7\u00E3o no portal.';
+    displayName: 'Trail course';
+    pluralName: 'trail-courses';
+    singularName: 'trail-course';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    category: Schema.Attribute.Enumeration<
+      ['git', 'python', 'ai', 'vision', 'data']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'git'>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
+    descriptionEn: Schema.Attribute.Text;
+    displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    hours: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    illustration: Schema.Attribute.Enumeration<
+      ['git-laptop', 'python', 'image-data', 'ai-chip', 'git-flow', 'layers']
+    > &
+      Schema.Attribute.DefaultTo<'layers'>;
+    level: Schema.Attribute.Enumeration<
+      ['beginner', 'intermediate', 'advanced']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'beginner'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-course.trail-course'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    titleEn: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    url: Schema.Attribute.String;
+  };
+}
+
 export interface ApiTrailStepTrailStep extends Struct.CollectionTypeSchema {
   collectionName: 'trail_steps';
   info: {
@@ -1432,6 +1486,7 @@ declare module '@strapi/strapi' {
       'api::member.member': ApiMemberMember;
       'api::project.project': ApiProjectProject;
       'api::publication.publication': ApiPublicationPublication;
+      'api::trail-course.trail-course': ApiTrailCourseTrailCourse;
       'api::trail-step.trail-step': ApiTrailStepTrailStep;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
