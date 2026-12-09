@@ -405,6 +405,35 @@ test.describe('coordenação define a trilha pela tela', () => {
   });
 });
 
+test('rebaixar alguém tira o acesso junto, e a subida não desfaz isso', async ({ request }) => {
+  // A subida promove conta aprovada que ficou em Candidato. Se rebaixar não
+  // retirasse o acesso, a decisão de quem audita seria desfeita no reinício.
+  const host = comToken('host');
+  const contas = await (await request.get(`${API}/api/session/users`, host)).json();
+  const alvo = contas.find((conta: { username: string; roleType: string }) => conta.username === 'demo.integrante');
+  expect(alvo, 'o integrante de demonstração precisa existir').toBeTruthy();
+
+  const rebaixar = await request.put(`${API}/api/session/users/${alvo.id}`, {
+    data: { roleType: 'candidate' },
+    ...host,
+  });
+  expect(rebaixar.ok(), `o Host deveria poder rebaixar (HTTP ${rebaixar.status()})`).toBeTruthy();
+
+  try {
+    // O cadastro acompanha: sem acesso, a reconciliação da subida não o devolve.
+    const perfis = await (await request.get(`${API}/api/members?pagination[pageSize]=200`, host)).json();
+    const perfil = perfis.data.find((m: { submittedByUsername: string }) => m.submittedByUsername === 'demo.integrante');
+    expect(perfil?.accessGranted, 'rebaixar precisa retirar o acesso').toBe(false);
+  } finally {
+    await request.put(`${API}/api/session/users/${alvo.id}`, { data: { roleType: 'authenticated' }, ...host });
+    const perfis = await (await request.get(`${API}/api/members?pagination[pageSize]=200`, host)).json();
+    const perfil = perfis.data.find((m: { submittedByUsername: string }) => m.submittedByUsername === 'demo.integrante');
+    if (perfil) {
+      await request.put(`${API}/api/members/${perfil.documentId}`, { data: { data: { accessGranted: true } }, ...host });
+    }
+  }
+});
+
 test('quem ainda é candidato não alcança a trilha pela API', async ({ request }) => {
   // O painel já esconde a trilha de quem espera análise, mas esconder na tela
   // não é impedir: sem a permissão separada, bastava chamar a API.

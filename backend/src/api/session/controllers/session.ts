@@ -124,6 +124,25 @@ export default {
     if (Object.keys(data).length === 0) return ctx.badRequest('Nothing to update');
 
     await strapi.query('plugin::users-permissions.user').update({ where: { id: userId }, data });
+
+    /*
+     * Rebaixar para Candidato é tirar alguém do portal; o cadastro precisa
+     * acompanhar. Sem isso ficariam duas verdades — conta de candidato, perfil
+     * com acesso — e a reconciliação da subida devolveria o papel no próximo
+     * reinício, desfazendo a decisão de quem audita.
+     */
+    if (roleType === CANDIDATE_ROLE_TYPE) {
+      const perfil = (await strapi.documents('api::member.member').findMany({
+        filters: { submittedBy: { id: userId } },
+        limit: 1,
+      })) as Array<{ documentId: string }>;
+      if (perfil[0]) {
+        await strapi
+          .documents('api::member.member')
+          .update({ documentId: perfil[0].documentId, data: { accessGranted: false } as never });
+      }
+    }
+
     const updated = await strapi
       .query('plugin::users-permissions.user')
       .findOne({ where: { id: userId }, populate: ['role'] });

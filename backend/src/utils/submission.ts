@@ -393,8 +393,13 @@ export async function promoteApprovedMembers(strapi: Core.Strapi): Promise<numbe
   const candidato = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: CANDIDATE_ROLE_TYPE } });
   if (!role || !candidato) return 0;
 
+  /*
+   * Só quem está aprovado E com acesso. Rebaixar alguém para Candidato é uma
+   * decisão do Host, e retirar o acesso é o que a torna explícita: sem este
+   * filtro, o próximo reinício desfaria a decisão em silêncio.
+   */
   const aprovados = (await strapi.documents('api::member.member').findMany({
-    filters: { submissionStatus: 'approved' },
+    filters: { submissionStatus: 'approved', accessGranted: { $ne: false } },
     populate: ['submittedBy'] as never,
     limit: 1000,
   })) as Array<{ submittedBy?: { id?: number } | null }>;
