@@ -518,6 +518,25 @@ export interface StrapiTrailCourse {
   displayOrder?: number | null;
 }
 
+/*
+ * Só http(s) vira link.
+ *
+ * O endereço é digitado por gente, e um "javascript:..." salvo no cadastro
+ * executaria no navegador de quem clicasse no cartão. O servidor também
+ * recusa (ver api/trail-course), mas a tela não confia nisso: o dado pode ter
+ * entrado por outro caminho, como o admin do Strapi.
+ */
+export function linkSeguro(url: string | null | undefined): string | undefined {
+  const texto = url?.trim();
+  if (!texto) return undefined;
+  try {
+    const analisado = new URL(texto);
+    return analisado.protocol === 'https:' || analisado.protocol === 'http:' ? analisado.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function courseFromEntity(entity: StrapiTrailCourse): TrailCourse {
   const dois = (pt: string | null | undefined, en: string | null | undefined): Localized => ({
     'pt-BR': pt ?? '',
@@ -532,7 +551,7 @@ export function courseFromEntity(entity: StrapiTrailCourse): TrailCourse {
     level: entity.level ?? 'beginner',
     hours: entity.hours ?? 0,
     illustration: entity.illustration ?? 'layers',
-    url: entity.url?.trim() ? entity.url : undefined,
+    url: linkSeguro(entity.url),
   };
 }
 

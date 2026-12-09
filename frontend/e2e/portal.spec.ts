@@ -286,6 +286,29 @@ test.describe('sessão vencida', () => {
   });
 });
 
+test('link de curso com esquema perigoso é recusado pelo servidor', async ({ request }) => {
+  // Quem cadastra é confiável, mas uma conta de coordenação comprometida não é:
+  // um "javascript:..." salvo aqui executaria no navegador de quem clicasse.
+  const senha = process.env.INOVISAO_DEV_ADMIN_PASSWORD ?? 'Inovisao@2026';
+  const entrada = await request.post(`${API}/api/auth/local`, {
+    data: { identifier: 'demo.coordenador', password: senha },
+  });
+  const comToken = { headers: { Authorization: `Bearer ${(await entrada.json()).jwt}` } };
+
+  const recusado = await request.post(`${API}/api/trail-courses`, {
+    data: { data: { title: 'Curso com link ruim', category: 'git', level: 'beginner', url: 'javascript:alert(1)' } },
+    ...comToken,
+  });
+  expect(recusado.status()).toBe(400);
+
+  const aceito = await request.post(`${API}/api/trail-courses`, {
+    data: { data: { title: 'Curso com link bom', category: 'git', level: 'beginner', url: 'https://exemplo.br/curso' } },
+    ...comToken,
+  });
+  expect(aceito.ok()).toBeTruthy();
+  await request.delete(`${API}/api/trail-courses/${(await aceito.json()).data.documentId}`, comToken);
+});
+
 test.describe('coordenação na trilha', () => {
   test.use({ storageState: SESSOES.coordenador });
 
