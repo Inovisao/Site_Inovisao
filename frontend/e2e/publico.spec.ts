@@ -250,3 +250,13 @@ test.describe('no celular, nenhuma página escapa da tela', () => {
     }
   });
 });
+
+test('datas aparecem como data, não como código', async ({ page }) => {
+  // O cadastro guarda a data inteira; a tela mostrava "2015-03-01 - 2020-12-15",
+  // que ninguém lê como data — e em inglês seria entendido ao contrário.
+  await page.goto('/pt-br/integrantes');
+  await page.getByRole('button', { name: /Abrir detalhes de/ }).first().waitFor();
+
+  const comIso = await page.getByText(/\d{4}-\d{2}-\d{2}/).count();
+  expect(comIso, 'alguma data ainda aparece no formato do banco').toBe(0);
+});

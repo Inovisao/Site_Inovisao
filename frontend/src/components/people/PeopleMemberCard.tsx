@@ -147,6 +147,32 @@ function MemberPhoto({ member, portraitLabel, highlighted = false }: { member: P
   );
 }
 
+/*
+ * Período de quem já passou pelo laboratório.
+ *
+ * O cadastro guarda a data inteira e a tela mostrava "2015-03-01 - 2020-12-15",
+ * que ninguém lê como data — e em inglês seria lido ao contrário. Mês e ano
+ * bastam para a informação que o cartão dá, e saem no idioma da página.
+ *
+ * O idioma vem do <html lang> em vez de descer por propriedade: este cartão é
+ * usado em seis lugares, e todos herdam o mesmo idioma do layout.
+ */
+function periodoLegivel(inicio?: string | null, fim?: string | null): string {
+  const idioma = typeof document === 'undefined' ? 'pt-BR' : document.documentElement.lang || 'pt-BR';
+  const formato = new Intl.DateTimeFormat(idioma, { month: 'short', year: 'numeric' });
+
+  const mostrar = (valor?: string | null) => {
+    if (!valor) return '';
+    const data = new Date(valor);
+    return Number.isNaN(data.getTime()) ? valor : formato.format(data);
+  };
+
+  const de = mostrar(inicio);
+  const ate = mostrar(fim);
+  if (de && ate) return `${de} – ${ate}`;
+  return de || ate;
+}
+
 interface PeopleMemberCardProps {
   member: PeopleCardMember;
   portraitLabel: string;
@@ -179,7 +205,7 @@ export default function PeopleMemberCard({
 }: PeopleMemberCardProps) {
   const isFormerMember = member.status === 'former';
   const primaryDetail = isFormerMember ? member.academicBackground : member.role;
-  const secondaryDetail = isFormerMember ? `${member.startDate} - ${member.endDate}` : member.researchArea;
+  const secondaryDetail = isFormerMember ? periodoLegivel(member.startDate, member.endDate) : member.researchArea;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!interactive || !onOpen) return;
