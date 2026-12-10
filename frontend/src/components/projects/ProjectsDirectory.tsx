@@ -306,9 +306,12 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                     lastTriggerRef.current = event.currentTarget;
                     setOpenedProjectId(project.id);
                   }}
-                  aria-label={content.details.openLabel.replace('{title}', project.title)}
+                  /* Sem aria-label: ele apagava o título visível do nome
+                     acessível, e quem usa comando de voz falava o nome do
+                     projeto sem efeito. A ação vai como texto só para leitores. */
                   className="flex h-full w-full items-stretch p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#202863]"
                 >
+                  <span className="sr-only">{content.details.openLabel.replace('{title}', project.title)}</span>
                   <ProjectCover
                     project={project}
                     coverLabel={content.coverLabel}

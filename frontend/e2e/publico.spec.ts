@@ -28,7 +28,9 @@ test('a navegação leva às quatro páginas públicas, nos dois idiomas', async
 test('integrantes aprovados aparecem e o painel de detalhes abre', async ({ page }) => {
   await page.goto('/pt-br/integrantes');
 
-  const cartoes = page.getByRole('button', { name: /^Abrir detalhes de/ });
+  // O nome acessível do cartão é o texto dele, terminando na ação — é o que
+  // faz comando de voz funcionar com o nome que está na tela.
+  const cartoes = page.getByRole('button', { name: /Abrir detalhes de/ });
   await expect(cartoes.first()).toBeVisible();
   const total = await cartoes.count();
   expect(total).toBeGreaterThan(0);
@@ -63,7 +65,7 @@ test('o que está pendente de auditoria não vaza para o site', async ({ page, r
   expect(data.every((registro: { submissionStatus: string }) => registro.submissionStatus === 'approved')).toBe(true);
 
   await page.goto('/pt-br/integrantes');
-  await expect(page.getByRole('button', { name: /^Abrir detalhes de/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Abrir detalhes de/ }).first()).toBeVisible();
   expect(await page.getByText('Pendente', { exact: true }).count()).toBe(0);
 });
 
@@ -232,4 +234,19 @@ test('com a API fora do ar, o visitante entende o que houve', async ({ page }) =
   // Nem contagem inventada, nem título de seção sem nada embaixo.
   await expect(page.getByText(/integrantes exibidos/i)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Membros Anteriores' })).toHaveCount(0);
+});
+
+test.describe('no celular, nenhuma página escapa da tela', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('as páginas públicas não rolam de lado', async ({ page }) => {
+    // Rolagem horizontal em telefone é o defeito de layout mais comum e o mais
+    // chato: a pessoa arrasta para ler e o texto foge.
+    for (const caminho of ['/pt-br', '/pt-br/integrantes', '/pt-br/projetos', '/pt-br/publicacoes', '/pt-br/cadastro', '/pt-br/hemerson-pistori']) {
+      await page.goto(caminho);
+      await page.waitForLoadState('networkidle');
+      const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(sobra, `${caminho} rola ${sobra}px de lado`).toBeLessThanOrEqual(1);
+    }
+  });
 });

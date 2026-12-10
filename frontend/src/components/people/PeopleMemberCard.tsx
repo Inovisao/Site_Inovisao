@@ -196,7 +196,12 @@ export default function PeopleMemberCard({
       id={includeAnchorId ? memberAnchorId(member.name) : undefined}
       tabIndex={interactive ? 0 : -1}
       role={interactive ? 'button' : undefined}
-      aria-label={interactive ? openLabel : undefined}
+      /*
+       * Sem aria-label: ele substituía todo o texto do cartão por "Abrir
+       * detalhes de Fulano", e quem usa comando de voz dizia o nome que está na
+       * tela sem que nada acontecesse. O nome acessível passa a ser o próprio
+       * conteúdo, com a ação dita por um texto só para leitores, no fim.
+       */
       onClick={interactive ? onOpen : undefined}
       onKeyDown={handleKeyDown}
       className={`group relative flex h-full scroll-mt-28 flex-col overflow-visible rounded-xl border border-[#202863]/[0.08] bg-white p-3 pb-5 shadow-[0_8px_22px_rgba(32,40,99,0.08)] transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(32,40,99,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2 ${
@@ -221,7 +226,7 @@ export default function PeopleMemberCard({
         <p
           className={`${
             isFormerMember
-              ? 'mt-auto pt-2 text-[0.82rem] leading-snug text-[#8390ab]'
+              ? 'mt-auto pt-2 text-[0.82rem] leading-snug text-[#5a6a92]'
               : 'mt-2.5 text-[0.9rem] leading-relaxed text-[#53617c]'
           } ${highlights.secondary ? `${CARD_HIGHLIGHT} px-1` : ''}`}
         >
@@ -230,6 +235,9 @@ export default function PeopleMemberCard({
       </div>
 
       {!isFormerMember && <MemberBadge role={member.role} />}
+      {/* A ação do cartão, para quem não vê que ele é clicável. Vai no fim: o
+          leitor anuncia primeiro quem é a pessoa, depois o que dá para fazer. */}
+      {interactive && openLabel && <span className="sr-only">{openLabel}</span>}
     </motion.article>
   );
 }
