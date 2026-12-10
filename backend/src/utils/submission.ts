@@ -399,7 +399,13 @@ export async function promoteApprovedMembers(strapi: Core.Strapi): Promise<numbe
    * filtro, o próximo reinício desfaria a decisão em silêncio.
    */
   const aprovados = (await strapi.documents('api::member.member').findMany({
-    filters: { submissionStatus: 'approved', accessGranted: { $ne: false } },
+    // Nulo conta como "tem acesso": em SQL, `!= false` descarta linha nula, e é
+    // exatamente assim que nasce um cadastro criado direto no admin do Strapi
+    // ou vindo de antes deste campo existir — os que esta rotina veio consertar.
+    filters: {
+      submissionStatus: 'approved',
+      $or: [{ accessGranted: true }, { accessGranted: { $null: true } }],
+    },
     populate: ['submittedBy'] as never,
     limit: 1000,
   })) as Array<{ submittedBy?: { id?: number } | null }>;

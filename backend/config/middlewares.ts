@@ -13,21 +13,29 @@ import type { Core } from '@strapi/strapi';
  * `npm run dev`, o build servido em preview e o ambiente dos testes de ponta a
  * ponta), para ninguém precisar configurar nada para rodar o projeto.
  */
-const DEV_ORIGINS = [
-  'http://localhost:4321',
-  'http://localhost:4322',
-  'http://localhost:4325',
-  'http://localhost:4330',
-  'http://127.0.0.1:4321',
-];
+/*
+ * Em desenvolvimento, qualquer endereço local serve.
+ *
+ * Antes era uma lista de portas (4321, 4330…), e quem subisse o site em outra
+ * porta tomava um erro de CORS que não diz o que é: o preflight passa, a
+ * chamada falha, e a tela fica vazia sem explicação. Em produção nada disso
+ * vale — lá só entra o que INOVISAO_SITE_ORIGINS declarar.
+ */
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
-const siteOrigins = ({ env }: Core.Config.Shared.ConfigParams): string[] => {
+const siteOrigins = ({ env }: Core.Config.Shared.ConfigParams) => {
   const configuradas = env('INOVISAO_SITE_ORIGINS', '')
     .split(',')
     .map((origem: string) => origem.trim())
     .filter(Boolean);
 
-  return env('NODE_ENV') === 'production' ? configuradas : [...configuradas, ...DEV_ORIGINS];
+  if (env('NODE_ENV') === 'production') return configuradas;
+
+  // Função, não lista: é assim que o Strapi deixa decidir por requisição.
+  return (ctx: { request: { header: { origin?: string } } }) => {
+    const pedida = ctx.request.header.origin;
+    return pedida && LOCAL.test(pedida) ? [...configuradas, pedida] : configuradas;
+  };
 };
 
 /*
