@@ -104,7 +104,7 @@ interface StrapiMemberEntity {
    * entrou lê o seu em /api/session/me). Para a auditoria, o servidor junta só
    * a contagem — ver attachTrailSummary em backend/src/utils/memberValidation.ts.
    */
-  trailSummary?: { steps: number; items: number; courses: number };
+  trailSummary?: { steps: number; items: number; courses: number; exercises: number };
   reviewedByUsername?: string | null;
   // Edição de um cadastro já publicado, à espera de decisão (ver backend/src/utils/memberRevision.ts).
   pendingChanges?: MemberRevision | null;

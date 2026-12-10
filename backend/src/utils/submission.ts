@@ -38,7 +38,7 @@ const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted', 'r
 // Campos que são da pessoa, não do site: mexer neles não devolve o cadastro
 // para a fila de auditoria. O progresso na trilha é o caso típico — concluir um
 // curso não muda nada do que o público vê.
-const PRIVATE_FIELDS = ['trailProgress', 'completedTrailItems', 'completedTrailCourses'];
+const PRIVATE_FIELDS = ['trailProgress', 'completedTrailItems', 'completedTrailCourses', 'completedTrailExercises'];
 
 /**
  * Acompanha a decisão com o acesso ao portal.
@@ -68,7 +68,8 @@ export type SubmissionUid =
   | 'api::trail-course.trail-course'
   | 'api::trail-module.trail-module'
   | 'api::trail-competency.trail-competency'
-  | 'api::trail-competency-item.trail-competency-item';
+  | 'api::trail-competency-item.trail-competency-item'
+  | 'api::trail-exercise.trail-exercise';
 
 interface AuthenticatedUser {
   id: number;

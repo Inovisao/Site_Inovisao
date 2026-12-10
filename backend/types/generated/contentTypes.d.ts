@@ -667,6 +667,7 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
       ['coordinator', 'researchers', 'volunteers', 'collaborators']
     >;
     completedTrailCourses: Schema.Attribute.JSON & Schema.Attribute.Private;
+    completedTrailExercises: Schema.Attribute.JSON & Schema.Attribute.Private;
     completedTrailItems: Schema.Attribute.JSON & Schema.Attribute.Private;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -923,6 +924,10 @@ export interface ApiTrailCompetencyTrailCompetency
     description: Schema.Attribute.Text;
     descriptionEn: Schema.Attribute.Text;
     displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    exercises: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-exercise.trail-exercise'
+    >;
     icon: Schema.Attribute.Enumeration<['branch', 'python', 'image', 'brain']> &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'branch'>;
@@ -1008,6 +1013,57 @@ export interface ApiTrailCourseTrailCourse extends Struct.CollectionTypeSchema {
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     url: Schema.Attribute.String;
+  };
+}
+
+export interface ApiTrailExerciseTrailExercise
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'trail_exercises';
+  info: {
+    description: 'Exerc\u00EDcio de programa\u00E7\u00E3o da trilha, resolvido no portal em Python ou C++.';
+    displayName: 'Trail exercise';
+    pluralName: 'trail-exercises';
+    singularName: 'trail-exercise';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    competency: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::trail-competency.trail-competency'
+    >;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    displayOrder: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    expectedOutput: Schema.Attribute.Text;
+    hint: Schema.Attribute.Text;
+    hintEn: Schema.Attribute.Text;
+    language: Schema.Attribute.Enumeration<['python', 'cpp']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'python'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::trail-exercise.trail-exercise'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    starterCode: Schema.Attribute.Text;
+    statement: Schema.Attribute.Text;
+    statementEn: Schema.Attribute.Text;
+    stdin: Schema.Attribute.Text;
+    submittedBy: Schema.Attribute.Relation<
+      'oneToOne',
+      'plugin::users-permissions.user'
+    >;
+    submittedByUsername: Schema.Attribute.String;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+    titleEn: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
   };
 }
 
@@ -1640,6 +1696,7 @@ declare module '@strapi/strapi' {
       'api::trail-competency-item.trail-competency-item': ApiTrailCompetencyItemTrailCompetencyItem;
       'api::trail-competency.trail-competency': ApiTrailCompetencyTrailCompetency;
       'api::trail-course.trail-course': ApiTrailCourseTrailCourse;
+      'api::trail-exercise.trail-exercise': ApiTrailExerciseTrailExercise;
       'api::trail-module.trail-module': ApiTrailModuleTrailModule;
       'api::trail-step.trail-step': ApiTrailStepTrailStep;
       'plugin::content-releases.release': PluginContentReleasesRelease;

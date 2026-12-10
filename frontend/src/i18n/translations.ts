@@ -224,6 +224,35 @@ export interface DashboardTranslations {
     modules: { heading: string; paragraph: string; openLabel: string };
     statuses: { notStarted: string; inProgress: string; completed: string; locked: string; awaitingReview: string };
     competencies: { heading: string; paragraph: string; tags: { beginner: string; nextStep: string }; itemDone: string; itemPending: string };
+    // Exercícios de programação: enunciado, editor e terminal (ver trail/TrailExercise.tsx).
+    exercises: {
+      heading: string;
+      paragraph: string;
+      emptyState: string;
+      codigoLabel: string;
+      saidaLabel: string;
+      esperadoLabel: string;
+      rodar: string;
+      rodando: string;
+      reiniciar: string;
+      dica: string;
+      acertou: string;
+      saidaDiferente: string;
+      semSaida: string;
+      semRede: string;
+      semCompilador: string;
+      feito: string;
+      primeiraVez: string;
+    };
+    // Aulas do professor, reaproveitadas do memorial.
+    lectures: {
+      heading: string;
+      paragraph: string;
+      playLabel: string;
+      channelLabel: string;
+      externalChannelLabel: string;
+    };
+
     courses: {
       heading: string;
       paragraph: string;
@@ -397,6 +426,8 @@ export interface DashboardTranslations {
     trailModules: DashboardFormTranslations;
     trailCompetencies: DashboardFormTranslations;
     trailCompetencyItems: DashboardFormTranslations;
+    // Exercícios de programação da trilha (ver api/trail-exercise).
+    trailExercises: DashboardFormTranslations;
     publicationKinds: { journal: string; conference: string; thesis: string; chapter: string; other: string };
   };
 }
@@ -1217,6 +1248,32 @@ export const translations: Record<Locale, Translations> = {
           itemDone: 'completed',
           itemPending: 'pending',
         },
+        exercises: {
+          heading: 'Practice exercises',
+          paragraph: 'Write the code, run it and compare the output. Python runs in your own browser.',
+          emptyState: 'No exercise registered yet.',
+          codigoLabel: 'Your code',
+          saidaLabel: 'Output',
+          esperadoLabel: 'Expected output',
+          rodar: 'Run',
+          rodando: 'Running…',
+          reiniciar: 'Reset',
+          dica: 'Hint',
+          acertou: 'That is it — the output matches.',
+          saidaDiferente: 'It ran, but the output is different. Compare below.',
+          semSaida: '(the program printed nothing)',
+          semRede: 'We could not run your code now. Check your connection and try again.',
+          semCompilador: 'The C++ compiler is not configured on this site yet. Python exercises still work.',
+          feito: 'Done',
+          primeiraVez: 'The first Python run downloads the interpreter (a few MB). It is cached afterwards.',
+        },
+        lectures: {
+          heading: 'Lectures by professor Hemerson Pistori',
+          paragraph: 'Recordings from his own channel, on the foundations and the practice of what this trail teaches.',
+          playLabel: 'Play',
+          channelLabel: 'Channel of professor Hemerson Pistori',
+          externalChannelLabel: 'On the channel {canal}',
+        },
         courses: {
           heading: 'Keep Learning',
           paragraph: 'Deepen your knowledge with materials and courses recommended for your trail.',
@@ -1470,6 +1527,25 @@ export const translations: Record<Locale, Translations> = {
             abstract: 'Abstract',
             members: 'Lab members among the authors',
             displayOrder: 'Display order',
+          },
+        },
+        trailExercises: {
+          heading: 'Trail exercises',
+          emptyState: 'No exercise registered yet.',
+          newLabel: 'New exercise',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this exercise permanently?',
+          fields: {
+            title: 'Title',
+            language: 'Language',
+            statement: 'Statement',
+            starterCode: 'Starting code',
+            stdin: 'Input the program receives',
+            expectedOutput: 'Expected output',
+            hint: 'Hint',
+            competency: 'Competency',
+            displayOrder: 'Order',
           },
         },
         trailModules: {
@@ -2119,6 +2195,32 @@ export const translations: Record<Locale, Translations> = {
           itemDone: 'concluído',
           itemPending: 'pendente',
         },
+        exercises: {
+          heading: 'Exercícios para treinar',
+          paragraph: 'Escreva o código, execute e compare a saída. Python roda no seu próprio navegador.',
+          emptyState: 'Nenhum exercício cadastrado ainda.',
+          codigoLabel: 'Seu código',
+          saidaLabel: 'Saída',
+          esperadoLabel: 'Saída esperada',
+          rodar: 'Executar',
+          rodando: 'Executando…',
+          reiniciar: 'Recomeçar',
+          dica: 'Dica',
+          acertou: 'É isso — a saída confere.',
+          saidaDiferente: 'Executou, mas a saída saiu diferente. Compare abaixo.',
+          semSaida: '(o programa não imprimiu nada)',
+          semRede: 'Não conseguimos executar agora. Veja sua conexão e tente de novo.',
+          semCompilador: 'O compilador de C++ ainda não está configurado neste site. Os exercícios de Python funcionam.',
+          feito: 'Concluído',
+          primeiraVez: 'A primeira execução em Python baixa o interpretador (alguns MB). Depois disso fica no cache.',
+        },
+        lectures: {
+          heading: 'Aulas do professor Hemerson Pistori',
+          paragraph: 'Gravações do canal dele, sobre os fundamentos e a prática do que esta trilha ensina.',
+          playLabel: 'Assistir',
+          channelLabel: 'Canal do professor Hemerson Pistori',
+          externalChannelLabel: 'No canal {canal}',
+        },
         courses: {
           heading: 'Continue Aprendendo',
           paragraph: 'Aprofunde seus conhecimentos com materiais e cursos recomendados para a sua trilha.',
@@ -2372,6 +2474,25 @@ export const translations: Record<Locale, Translations> = {
             abstract: 'Resumo',
             members: 'Integrantes do laboratório entre os autores',
             displayOrder: 'Ordem de exibição',
+          },
+        },
+        trailExercises: {
+          heading: 'Exercícios da trilha',
+          emptyState: 'Nenhum exercício cadastrado ainda.',
+          newLabel: 'Novo exercício',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este exercício definitivamente?',
+          fields: {
+            title: 'Título',
+            language: 'Linguagem',
+            statement: 'Enunciado',
+            starterCode: 'Código inicial',
+            stdin: 'Entrada que o programa recebe',
+            expectedOutput: 'Saída esperada',
+            hint: 'Dica',
+            competency: 'Competência',
+            displayOrder: 'Ordem',
           },
         },
         trailModules: {

@@ -1,0 +1,70 @@
+{
+  "kind": "collectionType",
+  "collectionName": "trail_exercises",
+  "info": {
+    "singularName": "trail-exercise",
+    "pluralName": "trail-exercises",
+    "displayName": "Trail exercise",
+    "description": "Exercício de programação da trilha, resolvido no portal em Python ou C++."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "titleEn": {
+      "type": "string"
+    },
+    "statement": {
+      "type": "text"
+    },
+    "statementEn": {
+      "type": "text"
+    },
+    "language": {
+      "type": "enumeration",
+      "enum": [
+        "python",
+        "cpp"
+      ],
+      "default": "python",
+      "required": true
+    },
+    "starterCode": {
+      "type": "text"
+    },
+    "expectedOutput": {
+      "type": "text"
+    },
+    "stdin": {
+      "type": "text"
+    },
+    "hint": {
+      "type": "text"
+    },
+    "hintEn": {
+      "type": "text"
+    },
+    "competency": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::trail-competency.trail-competency",
+      "inversedBy": "exercises"
+    },
+    "displayOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "submittedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "submittedByUsername": {
+      "type": "string"
+    }
+  }
+}

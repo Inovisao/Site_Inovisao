@@ -28,11 +28,15 @@ import {
   type TrailCourse,
   type TrailModule,
   type TrailProgress,
+  type ExercicioDaTrilha,
   type StrapiTrailCompetency,
   type StrapiTrailCourse,
+  type StrapiTrailExercise,
   type StrapiTrailModule,
 } from './trail/trailCatalog';
 import { CourseArt, FeatureGlyph, Icon, STATUS_STYLES } from './trail/TrailVisuals';
+import TrailExercise from './trail/TrailExercise';
+import TrailLectures from './trail/TrailLectures';
 
 /**
  * Trilha de Conhecimento: uma página contínua com o resumo da trilha, os
@@ -74,6 +78,11 @@ interface DashboardTrailProps {
   competencies?: TrailCompetency[];
   rawModules?: StrapiTrailModule[];
   rawCompetencies?: StrapiTrailCompetency[];
+  // Exercícios de programação, com terminal (ver trail/TrailExercise.tsx).
+  exercises?: ExercicioDaTrilha[];
+  rawExercises?: StrapiTrailExercise[];
+  completedExercises?: string[];
+  onFinishExercise?: (exercicioId: string) => Promise<void>;
   // Conclui (ou desfaz) um item de competência e um curso. Ausentes para quem
   // ainda não tem cadastro: o progresso mora nele.
   onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
@@ -495,6 +504,10 @@ export default function DashboardTrail({
   competencies: competenciasCadastradas,
   rawModules = [],
   rawCompetencies = [],
+  exercises = [],
+  rawExercises = [],
+  completedExercises = [],
+  onFinishExercise,
   onToggle,
   onToggleItem,
   onToggleCourse,
@@ -659,6 +672,29 @@ export default function DashboardTrail({
 
   const competencyItemFields: FieldDef[] = [
     { name: 'label', kind: 'text', required: true, translatable: true },
+    {
+      name: 'competency',
+      kind: 'relationOne',
+      options: rawCompetencies.map((competencia) => ({ value: competencia.documentId, label: competencia.title })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const exerciseFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    {
+      name: 'language',
+      kind: 'select',
+      options: [
+        { value: 'python', label: 'Python' },
+        { value: 'cpp', label: 'C++' },
+      ],
+    },
+    { name: 'statement', kind: 'textarea', translatable: true },
+    { name: 'starterCode', kind: 'textarea' },
+    { name: 'stdin', kind: 'textarea' },
+    { name: 'expectedOutput', kind: 'textarea' },
+    { name: 'hint', kind: 'textarea', translatable: true },
     {
       name: 'competency',
       kind: 'relationOne',
@@ -1018,6 +1054,78 @@ export default function DashboardTrail({
             </>
           )}
         </section>
+      </Reveal>
+
+      {/* Exercícios: o código roda aqui mesmo, e a saída decide o acerto. */}
+      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+        <section aria-labelledby="trail-exercises-heading">
+          <SectionPanelHeader
+            id="trail-exercises-heading"
+            icon={<Icon.code className="h-8 w-8" />}
+            title={trail.exercises.heading}
+            description={trail.exercises.paragraph}
+          />
+
+          {exercises.length === 0 ? (
+            <p className="mt-5 text-[0.95rem] text-[#5a6a92]">{trail.exercises.emptyState}</p>
+          ) : (
+            <>
+              {/* Dito uma vez, no topo: o primeiro "Executar" em Python demora. */}
+              <p className="mt-4 rounded-[10px] bg-[#f4f7ff] px-3.5 py-2.5 text-[0.85rem] text-[#3b4566]">
+                {trail.exercises.primeiraVez}
+              </p>
+              <div className="mt-4 grid gap-4">
+                {exercises.map((exercicio) => (
+                  <TrailExercise
+                    key={exercicio.id}
+                    locale={locale}
+                    textos={trail.exercises}
+                    concluido={completedExercises.includes(exercicio.id)}
+                    onConcluir={onFinishExercise}
+                    exercicio={{
+                      id: exercicio.id,
+                      titulo: exercicio.titulo[locale],
+                      enunciado: exercicio.enunciado[locale],
+                      linguagem: exercicio.linguagem,
+                      codigoInicial: exercicio.codigoInicial,
+                      saidaEsperada: exercicio.saidaEsperada,
+                      entrada: exercicio.entrada,
+                      dica: exercicio.dica[locale],
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {canEdit && (
+            <div className="mt-5 border-t border-[#eceff5] pt-5">
+              <ManagePanel
+                collection="trail-exercises"
+                labels={content.manage}
+                formLabels={content.manage.trailExercises}
+                stateLabels={content.states}
+                fields={exerciseFields}
+                rows={rawExercises.map((item) => ({ documentId: item.documentId, label: item.title }))}
+                entityById={new Map(rawExercises.map((item) => [item.documentId, item as unknown as Record<string, unknown>]))}
+                jwt={jwt}
+                onChanged={onChanged}
+              />
+            </div>
+          )}
+        </section>
+      </Reveal>
+
+      {/* Aulas do professor: vêm do memorial, já conferidas na fonte. */}
+      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+        <TrailLectures
+          locale={locale}
+          heading={trail.lectures.heading}
+          paragraph={trail.lectures.paragraph}
+          playLabel={trail.lectures.playLabel}
+          channelLabel={trail.lectures.channelLabel}
+          externalChannelLabel={trail.lectures.externalChannelLabel}
+        />
       </Reveal>
 
       {/* Etapas definidas pela coordenação: concluí-las libera o restante do portal. */}

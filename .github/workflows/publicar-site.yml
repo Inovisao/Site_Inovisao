@@ -46,6 +46,7 @@ jobs:
         env:
           PUBLIC_STRAPI_URL: ${{ vars.PUBLIC_STRAPI_URL }}
           PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+          PUBLIC_RUNNER_URL: ${{ vars.PUBLIC_RUNNER_URL }}
         run: npm --prefix frontend run build
 
       - name: Enviar ao Cloudflare Pages

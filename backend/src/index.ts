@@ -24,6 +24,7 @@ const CONTENT_TYPES = [
   'api::trail-module.trail-module',
   'api::trail-competency.trail-competency',
   'api::trail-competency-item.trail-competency-item',
+  'api::trail-exercise.trail-exercise',
 ] as const;
 
 // O que o site público lê (a trilha de conhecimento é interna ao portal).
@@ -43,6 +44,7 @@ const TRAIL_CONTENT_TYPES = [
   'api::trail-module.trail-module',
   'api::trail-competency.trail-competency',
   'api::trail-competency-item.trail-competency-item',
+  'api::trail-exercise.trail-exercise',
 ] as const;
 
 // O site público só lê; quem está autenticado (integrante logado no painel) cadastra e edita.

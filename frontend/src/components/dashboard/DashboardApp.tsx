@@ -25,6 +25,7 @@ import {
   buildTrailProgress,
   competencyFromEntity,
   courseFromEntity,
+  exerciseFromEntity,
   DEMO_TRAIL_PROGRESS,
   moduleFromEntity,
   sortByOrder,
@@ -32,6 +33,7 @@ import {
   TRAIL_MODULES,
   type StrapiTrailCompetency,
   type StrapiTrailCourse,
+  type StrapiTrailExercise,
   type StrapiTrailModule,
 } from './trail/trailCatalog';
 import { ProjectCover } from '../projects/ProjectsDirectory';
@@ -317,6 +319,7 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const [trailCourses, setTrailCourses] = useState<StrapiTrailCourse[]>([]);
   const [trailModules, setTrailModules] = useState<StrapiTrailModule[]>([]);
   const [trailCompetencies, setTrailCompetencies] = useState<StrapiTrailCompetency[]>([]);
+  const [trailExercises, setTrailExercises] = useState<StrapiTrailExercise[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Tela aberta no painel (uma por vez) — atividades e agenda moram na visão geral.
   const [activeView, setActiveView] = useState('dashboard-overview');
@@ -386,7 +389,9 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   try {
     return await listEntries<T>(colecao, jwt);
   } catch (erro) {
-    if (erro instanceof StrapiError && erro.status === 403) return [];
+    // 404 cobre o servidor que ainda não tem este conteúdo publicado — o
+    // painel continua inteiro em vez de cair por uma seção que falta.
+    if (erro instanceof StrapiError && (erro.status === 403 || erro.status === 404)) return [];
     throw erro;
   }
 }
@@ -396,7 +401,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     setStatus('loading');
 
     try {
-      const [memberList, projectList, eventList, publicationList, stepList, courseList, moduleList, competencyList, info] =
+      const [memberList, projectList, eventList, publicationList, stepList, courseList, moduleList, competencyList, exerciseList, info] =
         await Promise.all([
         listEntries<StrapiMemberEntity>('members', session.jwt),
         listEntries<StrapiProjectEntity>('projects', session.jwt),
@@ -406,6 +411,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
         daTrilha<StrapiTrailCourse>('trail-courses', session.jwt),
         daTrilha<StrapiTrailModule>('trail-modules', session.jwt),
         daTrilha<StrapiTrailCompetency>('trail-competencies', session.jwt),
+        daTrilha<StrapiTrailExercise>('trail-exercises', session.jwt),
         fetchSessionInfo(session.jwt),
       ]);
       setMembers(memberList);
@@ -415,6 +421,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       setTrailCourses(courseList);
       setTrailModules(moduleList);
       setTrailCompetencies(competencyList);
+      setTrailExercises(exerciseList);
       setTrailSteps(stepList);
       setSessionInfo(info);
       setStatus('ready');
@@ -591,6 +598,12 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     [trailCompetencies, trilhaCadastrada],
   );
 
+  const mappedTrailExercises = useMemo(
+    () => [...trailExercises].sort(sortByOrder).map(exerciseFromEntity),
+    [trailExercises],
+  );
+  const ownTrailExercises = useMemo(() => sessionInfo?.completedTrailExercises ?? [], [sessionInfo]);
+
   const mappedTrailCourses = useMemo(() => trailCourses.map(courseFromEntity), [trailCourses]);
 
   const mappedTrailSteps = useMemo(() => trailSteps.map((entity) => mapTrailStep(entity, locale)), [locale, trailSteps]);
@@ -724,11 +737,17 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
    * registro para a auditoria (ver PRIVATE_FIELDS em backend/src/utils/submission.ts).
    */
   const gravarTrilha = useCallback(
-    async (campo: 'completedTrailItems' | 'completedTrailCourses', atual: string[], id: string, done: boolean) => {
+    async (campo: 'completedTrailItems' | 'completedTrailCourses' | 'completedTrailExercises', atual: string[], id: string, done: boolean) => {
       if (!session || !ownMember) return;
       const proxima = done ? [...new Set([...atual, id])] : atual.filter((valor) => valor !== id);
       await updateEntry('members', ownMember.documentId, { [campo]: proxima }, session.jwt);
-      await load();
+      /*
+       * Só a sessão é relida, e não o painel inteiro: o progresso mora nela
+       * (ver /api/session/me). Recarregar tudo desmontava a trilha, e quem
+       * acabava de rodar um exercício via o resultado sumir da tela junto com
+       * o selo de concluído aparecendo.
+       */
+      setSessionInfo(await fetchSessionInfo(session.jwt));
     },
     [load, ownMember, session],
   );
@@ -736,6 +755,11 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   const toggleTrailItem = useCallback(
     (itemId: string, done: boolean) => gravarTrilha('completedTrailItems', ownTrailItems, itemId, done),
     [gravarTrilha, ownTrailItems],
+  );
+
+  const concluirExercicio = useCallback(
+    (exercicioId: string) => gravarTrilha('completedTrailExercises', ownTrailExercises, exercicioId, true),
+    [gravarTrilha, ownTrailExercises],
   );
 
   const toggleTrailCourse = useCallback(
@@ -1739,6 +1763,10 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                 competencies={mappedTrailCompetencies}
                 rawModules={trailModules}
                 rawCompetencies={trailCompetencies}
+                exercises={mappedTrailExercises}
+                rawExercises={trailExercises}
+                completedExercises={ownTrailExercises}
+                onFinishExercise={ownMember ? concluirExercicio : undefined}
                 onToggleItem={ownMember ? toggleTrailItem : undefined}
                 onToggleCourse={ownMember ? toggleTrailCourse : undefined}
                 // "Adicionar curso": só Host e coordenadores (papéis vindos da sessão validada pelo servidor).

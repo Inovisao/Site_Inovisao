@@ -178,6 +178,19 @@ Mesma conta do R2 (passo 2).
    PUBLIC_SITE_URL=https://inovisao.ucdb.br
    ```
 
+   E, se quiser os exercícios de C++ funcionando, uma terceira:
+
+   ```ini
+   PUBLIC_RUNNER_URL=https://seu-executor/api/v2/piston/execute
+   ```
+
+   Os exercícios de Python rodam no navegador de quem estuda, sem servidor
+   nenhum. C++ precisa de um compilador de verdade: o portal envia o código
+   para um executor compatível com a API do Piston (o projeto é livre e pode
+   ser hospedado pelo laboratório). Sem essa variável, o exercício de C++ diz
+   que o compilador não está configurado — e os de Python continuam
+   funcionando.
+
    `PUBLIC_SITE_URL` é o endereço público do próprio site. É o que torna
    absolutas a URL canônica, as versões de idioma e a imagem de
    compartilhamento, e o que faz o `sitemap.xml` sair preenchido — sem ela o
@@ -329,6 +342,7 @@ não funciona.
 | `INOVISAO_DEV_ADMIN_ENABLED`, `INOVISAO_DEV_SEED_ENABLED` | Render | sempre `false` em produção |
 | `PUBLIC_STRAPI_URL` | **Cloudflare Pages** | endereço da API (passo 3) |
 | `PUBLIC_SITE_URL` | **Cloudflare Pages** | endereço público do site, para canônica, hreflang e sitemap |
+| `PUBLIC_RUNNER_URL` | **Cloudflare Pages** | executor de C++ dos exercícios da trilha (opcional; Python roda no navegador) |
 
 Só uma variável mora no Pages. Se você está procurando onde colar algo e não é
 `PUBLIC_STRAPI_URL`, é no Render.

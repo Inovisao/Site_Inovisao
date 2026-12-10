@@ -67,6 +67,12 @@
       "relation": "oneToMany",
       "target": "api::trail-competency-item.trail-competency-item",
       "mappedBy": "competency"
+    },
+    "exercises": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::trail-exercise.trail-exercise",
+      "mappedBy": "competency"
     }
   }
 }

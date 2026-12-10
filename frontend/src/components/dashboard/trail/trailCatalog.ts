@@ -642,6 +642,60 @@ export function competencyFromEntity(entity: StrapiTrailCompetency): TrailCompet
 
 export const sortByOrder = porOrdem;
 
+/*
+ * Exercício vindo do Strapi.
+ *
+ * O enunciado e a dica têm par em inglês; o código, a entrada e a saída
+ * esperada não: programa é programa em qualquer idioma, e traduzir a saída
+ * esperada só criaria dois gabaritos para o mesmo exercício.
+ */
+export interface StrapiTrailExercise {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  statement?: string | null;
+  statementEn?: string | null;
+  language?: 'python' | 'cpp' | null;
+  starterCode?: string | null;
+  expectedOutput?: string | null;
+  stdin?: string | null;
+  hint?: string | null;
+  hintEn?: string | null;
+  competency?: { documentId: string } | null;
+  displayOrder?: number | null;
+}
+
+export interface ExercicioDaTrilha {
+  id: string;
+  competencyId: string | null;
+  titulo: Localized;
+  enunciado: Localized;
+  linguagem: 'python' | 'cpp';
+  codigoInicial: string;
+  saidaEsperada: string;
+  entrada: string;
+  dica: Localized;
+}
+
+export function exerciseFromEntity(entity: StrapiTrailExercise): ExercicioDaTrilha {
+  const dois = (pt: string | null | undefined, en: string | null | undefined): Localized => ({
+    'pt-BR': pt ?? '',
+    en: en?.trim() ? en : (pt ?? ''),
+  });
+
+  return {
+    id: entity.documentId,
+    competencyId: entity.competency?.documentId ?? null,
+    titulo: dois(entity.title, entity.titleEn),
+    enunciado: dois(entity.statement, entity.statementEn),
+    linguagem: entity.language ?? 'python',
+    codigoInicial: entity.starterCode ?? '',
+    saidaEsperada: entity.expectedOutput ?? '',
+    entrada: entity.stdin ?? '',
+    dica: dois(entity.hint, entity.hintEn),
+  };
+}
+
 export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [], completedCourses: [] };
 
 // Só no modo de demonstração do painel: mostra um módulo em andamento.

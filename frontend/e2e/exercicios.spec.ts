@@ -1,0 +1,198 @@
+import { expect, test } from '@playwright/test';
+import { comToken, SESSOES } from './sessoes';
+
+const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
+
+/*
+ * Exercícios da trilha contra o servidor de verdade.
+ *
+ * A trilha é interna ao portal: visitante não alcança nem a leitura. E o
+ * exercício é material de ensino, então quem resolve (integrante) lê, e só a
+ * coordenação cadastra, edita e apaga. O teste cria o que precisa e apaga no
+ * fim, para não deixar exercício solto no banco da execução seguinte.
+ */
+
+test('exercício da trilha: visitante não vê, integrante lê, coordenação define', async ({ request }) => {
+  const integrante = comToken('integrante');
+  const coordenador = comToken('coordenador');
+
+  // Sem sessão não há leitura: 401 sem credencial, 403 com papel sem permissão.
+  expect([401, 403]).toContain((await request.get(`${API}/api/trail-exercises`)).status());
+  expect((await request.get(`${API}/api/trail-exercises`, integrante)).ok()).toBeTruthy();
+
+  // Quem resolve o exercício não cadastra exercício.
+  const tentativa = await request.post(`${API}/api/trail-exercises`, {
+    data: { data: { title: 'Exercício de quem não coordena', language: 'python' } },
+    ...integrante,
+  });
+  expect(tentativa.status()).toBe(403);
+
+  const competencia = await request.post(`${API}/api/trail-competencies`, {
+    data: { data: { title: 'Competência dos exercícios', icon: 'python', tag: 'beginner' } },
+    ...coordenador,
+  });
+  expect(competencia.ok(), `competência deveria ser criada (HTTP ${competencia.status()})`).toBeTruthy();
+  const competenciaId = (await competencia.json()).data.documentId;
+
+  // O enunciado guarda o espaço no fim como foi digitado: é com ele que o
+  // portal confere o acerto, e aparar aqui mudaria a resposta certa.
+  const saidaEsperada = 'Ola, Inovisao!\n';
+  const criado = await request.post(`${API}/api/trail-exercises`, {
+    data: {
+      data: {
+        title: 'Primeiro print',
+        titleEn: 'First print',
+        statement: 'Escreva uma saudação na saída padrão.',
+        language: 'python',
+        starterCode: '# escreva aqui\n',
+        expectedOutput: saidaEsperada,
+        stdin: '',
+        hint: 'A função print já quebra a linha.',
+        displayOrder: 1,
+        competency: { set: [competenciaId] },
+      },
+    },
+    ...coordenador,
+  });
+  expect(criado.ok(), `exercício deveria ser criado (HTTP ${criado.status()})`).toBeTruthy();
+  const exercicioId = (await criado.json()).data.documentId;
+
+  try {
+    // Populado, o exercício volta com a competência: é assim que a tela mostra
+    // cada exercício junto da competência que ele exercita.
+    const relido = await (
+      await request.get(`${API}/api/trail-exercises/${exercicioId}?populate=*`, integrante)
+    ).json();
+    expect(relido.data.competency?.documentId).toBe(competenciaId);
+    expect(relido.data.expectedOutput).toBe(saidaEsperada);
+    expect(relido.data.language).toBe('python');
+
+    // E a competência enxerga seus exercícios pelo lado inverso.
+    const competenciaRelida = await (
+      await request.get(`${API}/api/trail-competencies/${competenciaId}?populate=*`, integrante)
+    ).json();
+    expect(competenciaRelida.data.exercises).toHaveLength(1);
+
+    // Integrante também não edita nem apaga o que a coordenação cadastrou.
+    expect(
+      (
+        await request.put(`${API}/api/trail-exercises/${exercicioId}`, {
+          data: { data: { title: 'Título trocado por quem não coordena' } },
+          ...integrante,
+        })
+      ).status(),
+    ).toBe(403);
+    expect((await request.delete(`${API}/api/trail-exercises/${exercicioId}`, integrante)).status()).toBe(403);
+
+    const editado = await request.put(`${API}/api/trail-exercises/${exercicioId}`, {
+      data: { data: { language: 'cpp', expectedOutput: '42' } },
+      ...coordenador,
+    });
+    expect(editado.ok(), `coordenação deveria editar (HTTP ${editado.status()})`).toBeTruthy();
+    expect((await editado.json()).data.language).toBe('cpp');
+
+    // Linguagem fora da dupla da trilha é recusada pelo próprio tipo.
+    const invalida = await request.put(`${API}/api/trail-exercises/${exercicioId}`, {
+      data: { data: { language: 'javascript' } },
+      ...coordenador,
+    });
+    expect(invalida.ok()).toBeFalsy();
+  } finally {
+    // Ordem inversa, para não deixar exercício órfão apontando para nada.
+    expect((await request.delete(`${API}/api/trail-exercises/${exercicioId}`, coordenador)).ok()).toBeTruthy();
+    await request.delete(`${API}/api/trail-competencies/${competenciaId}`, coordenador);
+  }
+});
+
+test('quem ainda é candidato não alcança os exercícios pela API', async ({ request }) => {
+  // Mesma regra do resto da trilha: candidato usa o portal só para se cadastrar.
+  const resposta = await request.get(`${API}/api/trail-exercises`, comToken('candidata'));
+  expect(resposta.status()).toBe(403);
+});
+
+test.describe('resolver pela tela', () => {
+  test.use({ storageState: SESSOES.integrante });
+  // A primeira execução baixa o interpretador do Python (alguns MB).
+  test.setTimeout(120_000);
+
+  test('o exercício de Python roda no navegador e a saída decide o acerto', async ({ page, request }) => {
+    const coordenador = comToken('coordenador');
+    const criado = await request.post(`${API}/api/trail-exercises`, {
+      data: {
+        data: {
+          title: 'Soma de 1 a 5',
+          language: 'python',
+          statement: 'Imprima a soma dos números de 1 a 5.',
+          starterCode: 'total = 0\nfor i in range(1, 6):\n    total += i\nprint(total)',
+          expectedOutput: '15',
+          displayOrder: 1,
+        },
+      },
+      ...coordenador,
+    });
+    expect(criado.ok(), `o exercício deveria ser cadastrado (HTTP ${criado.status()})`).toBeTruthy();
+    const exercicioId = (await criado.json()).data.documentId;
+
+    try {
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await page.mouse.move(900, 400);
+
+      const exercicio = page.locator('article').filter({ hasText: 'Soma de 1 a 5' }).first();
+      await expect(exercicio).toBeVisible();
+      await exercicio.getByRole('button', { name: 'Executar' }).click();
+
+      // Python roda na máquina de quem estuda, mas o interpretador vem de um
+      // CDN na primeira vez: esperar só o veredito esconderia uma falha de rede
+      // atrás de um tempo esgotado sem explicação.
+      const terminal = exercicio.locator('pre').first();
+      const veredito = exercicio.getByRole('status');
+      await expect(terminal.or(veredito).first()).toBeVisible({ timeout: 90_000 });
+      const oQueSaiu = await exercicio.innerText();
+      await expect(veredito, `o exercício não foi aprovado. A tela mostrou:\n${oQueSaiu}`).toHaveText(
+        'É isso — a saída confere.',
+        { timeout: 30_000 },
+      );
+
+      // E o acerto fica gravado no cadastro, para a trilha lembrar.
+      await expect(exercicio.getByText('Concluído')).toBeVisible({ timeout: 15_000 });
+    } finally {
+      await request.delete(`${API}/api/trail-exercises/${exercicioId}`, coordenador);
+    }
+  });
+
+  test('sem compilador de C++ configurado, o portal diz isso em vez de falhar', async ({ page, request }) => {
+    const coordenador = comToken('coordenador');
+    const criado = await request.post(`${API}/api/trail-exercises`, {
+      data: {
+        data: {
+          title: 'Média de dois números',
+          language: 'cpp',
+          statement: 'Leia dois inteiros e imprima a média.',
+          starterCode: '#include <iostream>\nusing namespace std;\nint main(){int a,b; cin>>a>>b; cout<<(a+b)/2.0; return 0;}',
+          stdin: '4\n8\n',
+          expectedOutput: '6',
+          displayOrder: 2,
+        },
+      },
+      ...coordenador,
+    });
+    expect(criado.ok()).toBeTruthy();
+    const exercicioId = (await criado.json()).data.documentId;
+
+    try {
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await page.mouse.move(900, 400);
+
+      const exercicio = page.locator('article').filter({ hasText: 'Média de dois números' }).first();
+      await exercicio.getByRole('button', { name: 'Executar' }).click();
+
+      // A pessoa não pode ficar procurando erro no próprio código por causa
+      // de uma configuração que falta no site.
+      await expect(exercicio.getByText(/compilador de C\+\+ ainda não está configurado/i)).toBeVisible({ timeout: 20_000 });
+    } finally {
+      await request.delete(`${API}/api/trail-exercises/${exercicioId}`, coordenador);
+    }
+  });
+});

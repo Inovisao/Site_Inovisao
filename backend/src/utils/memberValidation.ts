@@ -83,12 +83,18 @@ export const MEMBER_PROFILE_FIELDS = [
  * pessoa, e isso continua valendo: em vez dos ids, sai só a contagem, que é o
  * que a tela usa.
  */
-export const TRAIL_PROGRESS_FIELDS = ['trailProgress', 'completedTrailItems', 'completedTrailCourses'] as const;
+export const TRAIL_PROGRESS_FIELDS = [
+  'trailProgress',
+  'completedTrailItems',
+  'completedTrailCourses',
+  'completedTrailExercises',
+] as const;
 
 export interface TrailSummary {
   steps: number;
   items: number;
   courses: number;
+  exercises: number;
 }
 
 const contar = (valor: unknown): number => (Array.isArray(valor) ? valor.length : 0);
@@ -97,6 +103,7 @@ export const trailSummary = (registro: Record<string, unknown> | null | undefine
   steps: contar(registro?.trailProgress),
   items: contar(registro?.completedTrailItems),
   courses: contar(registro?.completedTrailCourses),
+  exercises: contar(registro?.completedTrailExercises),
 });
 
 /**

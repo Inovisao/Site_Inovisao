@@ -14,7 +14,7 @@ import type {
  * campo. Cada registro é endereçado pelo seu documentId.
  */
 
-export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps' | 'trail-courses' | 'trail-modules' | 'trail-competencies' | 'trail-competency-items';
+export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps' | 'trail-courses' | 'trail-modules' | 'trail-competencies' | 'trail-competency-items' | 'trail-exercises';
 
 export const COLLECTION_POPULATE: Record<Collection, string> = {
   members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[advisor]=true',
@@ -27,6 +27,7 @@ export const COLLECTION_POPULATE: Record<Collection, string> = {
   // A tela monta a trilha a partir da competência: precisa do módulo e dos itens.
   'trail-competencies': 'populate[module]=true&populate[items]=true',
   'trail-competency-items': 'populate[competency]=true',
+  'trail-exercises': 'populate[competency]=true',
 };
 
 interface ListResponse<T> {
@@ -141,6 +142,7 @@ export interface SessionInfo {
   trailProgress: string[];
   completedTrailItems: string[];
   completedTrailCourses: string[];
+  completedTrailExercises: string[];
 }
 
 /*
@@ -161,6 +163,7 @@ export const SESSION_INFO_FIELDS = [
   'trailProgress',
   'completedTrailItems',
   'completedTrailCourses',
+  'completedTrailExercises',
 ] as const satisfies readonly (keyof SessionInfo)[];
 
 // Campo novo em SessionInfo sem entrar na lista acima quebra a compilação aqui.

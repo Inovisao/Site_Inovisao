@@ -88,6 +88,7 @@ export default {
       trailProgress: lista(profile?.trailProgress),
       completedTrailItems: lista(profile?.completedTrailItems),
       completedTrailCourses: lista(profile?.completedTrailCourses),
+      completedTrailExercises: lista(profile?.completedTrailExercises),
     };
   },
 
