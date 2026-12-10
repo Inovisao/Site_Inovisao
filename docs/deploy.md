@@ -13,7 +13,7 @@ só dar `git push`.
 | **Neon** | O banco (Postgres) | O Strapi precisa de um banco que não seja apagado |
 | **Cloudflare R2** | As fotos enviadas pelo portal | O disco da API é descartado a cada publicação |
 | **Render** | A API e o painel do Strapi | Precisa de um Node rodando o tempo todo |
-| **Cloudflare Pages** | O site (páginas prontas) | Serve arquivos estáticos, e é tudo o que o site é |
+| **Vercel** (ou Cloudflare Pages) | O site (páginas prontas) | Serve arquivos estáticos, e é tudo o que o site é |
 
 A ordem abaixo é Neon → R2 → Render → Pages porque é assim que as chaves e os
 endereços nascem: o Render precisa do banco e do balde; o site precisa da API; e
@@ -225,6 +225,27 @@ painel.
 - Em **Network → Headers** de qualquer página, aparece `x-content-type-options:
   nosniff`. Se não aparecer, o `_headers` não foi publicado — confira o *Root
   directory*.
+
+### 4.0 Se a hospedagem for a Vercel
+
+O site é o mesmo; muda só onde ele é publicado. Em **Add New → Project**,
+importando este repositório:
+
+| Campo | Valor |
+| --- | --- |
+| Framework Preset | Astro |
+| Root Directory | `frontend` (clique em *Edit* ao lado do caminho) |
+| Build / Output | o que a Vercel sugerir (`npm run build`, `dist`) |
+
+As variáveis são as mesmas (`PUBLIC_STRAPI_URL`, `PUBLIC_SITE_URL` e, se quiser
+os exercícios de C++, `PUBLIC_RUNNER_URL`), marcadas para Production, Preview e
+Development. Os cabeçalhos de segurança e o cache vêm de `frontend/vercel.json`,
+que já está no repositório — o `public/_headers` é o equivalente para Cloudflare
+Pages e Netlify, e a Vercel o ignora.
+
+Uma observação de conta: o plano Hobby é gratuito, com 100 GB de banda por mês,
+mas é oficialmente para uso não comercial. Para um site de laboratório costuma
+servir; se a UCDB tratar como institucional, o plano correto é o Pro.
 
 ### 4.1 Sem conectar o repositório (enquanto a organização estiver sem dono)
 
