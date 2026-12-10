@@ -74,6 +74,62 @@ export const MEMBER_PROFILE_FIELDS = [
   'links',
 ];
 
+/*
+ * Quanto cada pessoa já andou na trilha, para quem audita.
+ *
+ * Os campos do progresso são privados no cadastro, então o Strapi os tira de
+ * toda resposta — é o que fecha o vazamento também nas relações populadas e
+ * nos filtros. Mas a auditoria mostra "x etapas concluídas" ao olhar uma
+ * pessoa, e isso continua valendo: em vez dos ids, sai só a contagem, que é o
+ * que a tela usa.
+ */
+export const TRAIL_PROGRESS_FIELDS = [
+  'trailProgress',
+  'completedTrailItems',
+  'completedTrailCourses',
+  'completedTrailExercises',
+] as const;
+
+export interface TrailSummary {
+  steps: number;
+  items: number;
+  courses: number;
+  exercises: number;
+}
+
+const contar = (valor: unknown): number => (Array.isArray(valor) ? valor.length : 0);
+
+export const trailSummary = (registro: Record<string, unknown> | null | undefined): TrailSummary => ({
+  steps: contar(registro?.trailProgress),
+  items: contar(registro?.completedTrailItems),
+  courses: contar(registro?.completedTrailCourses),
+  exercises: contar(registro?.completedTrailExercises),
+});
+
+/**
+ * Junta a contagem a cada registro da resposta. Visitante não recebe nada:
+ * quanto alguém estudou é assunto de dentro do portal.
+ */
+export async function attachTrailSummary(
+  strapi: { documents: (uid: string) => { findMany: (params: unknown) => Promise<Record<string, unknown>[]> } },
+  entries: Array<Record<string, unknown>>,
+  visibility: 'none' | 'own' | 'all',
+  username?: string | null,
+): Promise<void> {
+  if (visibility === 'none' || entries.length === 0) return;
+
+  const ids = entries.map((entry) => entry.documentId).filter((id): id is string => typeof id === 'string');
+  if (ids.length === 0) return;
+
+  const brutos = await strapi.documents('api::member.member').findMany({ filters: { documentId: { $in: ids } } });
+  const porId = new Map(brutos.map((registro) => [registro.documentId as string, registro]));
+
+  for (const entry of entries) {
+    const proprio = visibility === 'own' && !!username && entry.submittedByUsername === username;
+    if (visibility === 'all' || proprio) entry.trailSummary = trailSummary(porId.get(entry.documentId as string));
+  }
+}
+
 export function applyMemberPrivacy(data: Record<string, unknown>): void {
   if (data.birthDateHidden) data.birthDate = null;
   if (data.bioOptOut) {

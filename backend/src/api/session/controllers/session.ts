@@ -40,6 +40,9 @@ const serializeUser = (user: {
   roleName: user.role?.name ?? '',
 });
 
+const lista = (valor: unknown): string[] =>
+  Array.isArray(valor) ? valor.filter((item): item is string => typeof item === 'string') : [];
+
 export default {
   async me(ctx) {
     const user = ctx.state.user;
@@ -73,6 +76,19 @@ export default {
        */
       accessGranted: Boolean(profile?.accessGranted || profile?.submissionStatus === 'approved'),
       profileId: profile?.documentId ?? null,
+      /*
+       * Progresso na trilha de quem entrou.
+       *
+       * Os campos são privados no cadastro (member/schema.json): o sanitizador
+       * do Strapi os tira de toda resposta — inclusive das relações populadas,
+       * onde a limpeza feita no controller de integrantes não alcançava, e de
+       * filtros, que deixavam adivinhar o conteúdo sem lê-lo. Por aqui sai só o
+       * progresso de quem está perguntando.
+       */
+      trailProgress: lista(profile?.trailProgress),
+      completedTrailItems: lista(profile?.completedTrailItems),
+      completedTrailCourses: lista(profile?.completedTrailCourses),
+      completedTrailExercises: lista(profile?.completedTrailExercises),
     };
   },
 
@@ -109,6 +125,25 @@ export default {
     if (Object.keys(data).length === 0) return ctx.badRequest('Nothing to update');
 
     await strapi.query('plugin::users-permissions.user').update({ where: { id: userId }, data });
+
+    /*
+     * Rebaixar para Candidato é tirar alguém do portal; o cadastro precisa
+     * acompanhar. Sem isso ficariam duas verdades — conta de candidato, perfil
+     * com acesso — e a reconciliação da subida devolveria o papel no próximo
+     * reinício, desfazendo a decisão de quem audita.
+     */
+    if (roleType === CANDIDATE_ROLE_TYPE) {
+      const perfil = (await strapi.documents('api::member.member').findMany({
+        filters: { submittedBy: { id: userId } },
+        limit: 1,
+      })) as Array<{ documentId: string }>;
+      if (perfil[0]) {
+        await strapi
+          .documents('api::member.member')
+          .update({ documentId: perfil[0].documentId, data: { accessGranted: false } as never });
+      }
+    }
+
     const updated = await strapi
       .query('plugin::users-permissions.user')
       .findOne({ where: { id: userId }, populate: ['role'] });

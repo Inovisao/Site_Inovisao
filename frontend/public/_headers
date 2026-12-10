@@ -1,5 +1,6 @@
-# Cabeçalhos de segurança da hospedagem de estáticos (Cloudflare Pages e Netlify
-# leem este arquivo; em outra hospedagem, configure os mesmos na mão).
+# Cabeçalhos de segurança para Cloudflare Pages e Netlify, que leem este
+# arquivo. A Vercel ignora: lá valem as mesmas regras, escritas em
+# frontend/vercel.json. Mexeu aqui, mexa lá também.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

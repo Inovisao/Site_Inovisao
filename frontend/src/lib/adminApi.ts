@@ -1,4 +1,4 @@
-import { authHeaders } from './auth';
+import { authHeaders, announceExpiredSession } from './auth';
 import { invalidateStrapiCache, STRAPI_URL, StrapiError } from './strapi';
 import type {
   StrapiEventEntity,
@@ -14,7 +14,7 @@ import type {
  * campo. Cada registro é endereçado pelo seu documentId.
  */
 
-export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps';
+export type Collection = 'members' | 'projects' | 'events' | 'publications' | 'trail-steps' | 'trail-courses' | 'trail-modules' | 'trail-competencies' | 'trail-competency-items' | 'trail-exercises';
 
 export const COLLECTION_POPULATE: Record<Collection, string> = {
   members: 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[advisor]=true',
@@ -22,6 +22,12 @@ export const COLLECTION_POPULATE: Record<Collection, string> = {
   events: '',
   publications: 'populate[members]=true',
   'trail-steps': '',
+  'trail-courses': '',
+  'trail-modules': '',
+  // A tela monta a trilha a partir da competência: precisa do módulo e dos itens.
+  'trail-competencies': 'populate[module]=true&populate[items]=true',
+  'trail-competency-items': 'populate[competency]=true',
+  'trail-exercises': 'populate[competency]=true',
 };
 
 interface ListResponse<T> {
@@ -45,6 +51,9 @@ async function request<T>(path: string, jwt: string, init?: RequestInit): Promis
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+    // 401 é credencial vencida ou inválida: a sessão acabou. 403 é outra coisa
+    // — a pessoa está logada e aquilo não é dela —, e não pode derrubar ninguém.
+    if (response.status === 401) announceExpiredSession();
     throw new StrapiError(body?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
   }
 
@@ -125,6 +134,15 @@ export interface SessionInfo {
   profileId: string | null;
   // Papel da conta: o painel decide por ele o que cada pessoa enxerga.
   roleType: PortalRoleType;
+  /*
+   * Progresso na trilha de quem entrou. Vem por aqui porque os campos são
+   * privados no cadastro: o Strapi os tira das respostas de /api/members, que
+   * é o que impede o progresso alheio de vazar (ver member/schema.json).
+   */
+  trailProgress: string[];
+  completedTrailItems: string[];
+  completedTrailCourses: string[];
+  completedTrailExercises: string[];
 }
 
 /*
@@ -142,6 +160,10 @@ export const SESSION_INFO_FIELDS = [
   'profileStatus',
   'accessGranted',
   'profileId',
+  'trailProgress',
+  'completedTrailItems',
+  'completedTrailCourses',
+  'completedTrailExercises',
 ] as const satisfies readonly (keyof SessionInfo)[];
 
 // Campo novo em SessionInfo sem entrar na lista acima quebra a compilação aqui.

@@ -13,7 +13,7 @@ só dar `git push`.
 | **Neon** | O banco (Postgres) | O Strapi precisa de um banco que não seja apagado |
 | **Cloudflare R2** | As fotos enviadas pelo portal | O disco da API é descartado a cada publicação |
 | **Render** | A API e o painel do Strapi | Precisa de um Node rodando o tempo todo |
-| **Cloudflare Pages** | O site (páginas prontas) | Serve arquivos estáticos, e é tudo o que o site é |
+| **Vercel** (ou Cloudflare Pages) | O site (páginas prontas) | Serve arquivos estáticos, e é tudo o que o site é |
 
 A ordem abaixo é Neon → R2 → Render → Pages porque é assim que as chaves e os
 endereços nascem: o Render precisa do banco e do balde; o site precisa da API; e
@@ -35,6 +35,27 @@ primeira atualização, com o banco ainda apontando para elas).
   provisório `.pages.dev`). Dá para começar no provisório e trocar depois.
 
 ---
+
+## Antes de tudo: o repositório está numa organização sem dono
+
+O único dono da organização no GitHub faleceu, e **ninguém pode aprovar a
+instalação de apps de terceiros** — é isso que Render, Vercel e Cloudflare Pages
+pedem para ler o repositório. Enquanto a titularidade não for resolvida com o
+suporte do GitHub, os passos abaixo que dizem "conecte o repositório" não vão
+funcionar.
+
+O caminho que funciona hoje passa por dentro do próprio repositório, onde o
+GitHub Actions roda sem precisar de aprovação de ninguém:
+
+- **A API** é publicada como imagem no GHCR e o host só puxa a imagem — ver
+  [docker.md](docker.md), que também traz o `docker compose` para subir tudo na
+  sua máquina antes.
+- **O site** é publicado por token pelo Actions (`wrangler pages deploy`), sem
+  conectar o Pages ao Git.
+
+O resto deste roteiro (banco, fotos, e-mail, Google, variáveis) vale igual nos
+dois caminhos. Os índices do banco e a passagem do SQLite para o Postgres estão
+em [banco.md](banco.md).
 
 ## 1. Neon — o banco
 
@@ -154,7 +175,28 @@ Mesma conta do R2 (passo 2).
 
    ```ini
    PUBLIC_STRAPI_URL=https://sua-api.onrender.com
+   PUBLIC_SITE_URL=https://inovisao.ucdb.br
    ```
+
+   E, se quiser os exercícios de C++ funcionando, uma terceira:
+
+   ```ini
+   PUBLIC_RUNNER_URL=https://seu-executor/api/v2/piston/execute
+   ```
+
+   Os exercícios de Python rodam no navegador de quem estuda, sem servidor
+   nenhum. C++ precisa de um compilador de verdade: o portal envia o código
+   para um executor compatível com a API do Piston (o projeto é livre e pode
+   ser hospedado pelo laboratório). Sem essa variável, o exercício de C++ diz
+   que o compilador não está configurado — e os de Python continuam
+   funcionando.
+
+   `PUBLIC_SITE_URL` é o endereço público do próprio site. É o que torna
+   absolutas a URL canônica, as versões de idioma e a imagem de
+   compartilhamento, e o que faz o `sitemap.xml` sair preenchido — sem ela o
+   site funciona igual, mas buscador e aplicativo de mensagem não conseguem
+   usar esses endereços. Use o domínio final; se ainda não houver, o endereço
+   provisório serve e troca-se depois.
 
    Ela entra no site **no momento do build**: se mudar, publique de novo.
 
@@ -183,6 +225,42 @@ painel.
 - Em **Network → Headers** de qualquer página, aparece `x-content-type-options:
   nosniff`. Se não aparecer, o `_headers` não foi publicado — confira o *Root
   directory*.
+
+### 4.0 Se a hospedagem for a Vercel
+
+O site é o mesmo; muda só onde ele é publicado. Em **Add New → Project**,
+importando este repositório:
+
+| Campo | Valor |
+| --- | --- |
+| Framework Preset | Astro |
+| Root Directory | `frontend` (clique em *Edit* ao lado do caminho) |
+| Build / Output | o que a Vercel sugerir (`npm run build`, `dist`) |
+
+As variáveis são as mesmas (`PUBLIC_STRAPI_URL`, `PUBLIC_SITE_URL` e, se quiser
+os exercícios de C++, `PUBLIC_RUNNER_URL`), marcadas para Production, Preview e
+Development. Os cabeçalhos de segurança e o cache vêm de `frontend/vercel.json`,
+que já está no repositório — o `public/_headers` é o equivalente para Cloudflare
+Pages e Netlify, e a Vercel o ignora.
+
+Uma observação de conta: o plano Hobby é gratuito, com 100 GB de banda por mês,
+mas é oficialmente para uso não comercial. Para um site de laboratório costuma
+servir; se a UCDB tratar como institucional, o plano correto é o Pro.
+
+### 4.1 Sem conectar o repositório (enquanto a organização estiver sem dono)
+
+O workflow `.github/workflows/publicar-site.yml` faz o mesmo sem GitHub App
+nenhum: constrói e envia os arquivos prontos com `wrangler`. Para ligá-lo, crie
+o projeto no Pages uma vez (**Create → Pages → Upload assets**, nome `inovisao`)
+e cadastre no repositório, em Settings:
+
+- *Secrets → Actions*: `CLOUDFLARE_API_TOKEN` (permissão "Cloudflare Pages:
+  Edit") e `CLOUDFLARE_ACCOUNT_ID`.
+- *Variables → Actions*: `PUBLIC_STRAPI_URL`, que entra no site no build.
+
+Um projeto criado por envio direto não pode depois ser conectado ao Git; se a
+titularidade da organização for resolvida e você preferir a conexão, crie outro
+projeto.
 
 ### 4.1 Domínio próprio
 
@@ -284,6 +362,8 @@ não funciona.
 | `INOVISAO_EMAIL_CONFIRMATION` | Render | `true` após o passo 5 |
 | `INOVISAO_DEV_ADMIN_ENABLED`, `INOVISAO_DEV_SEED_ENABLED` | Render | sempre `false` em produção |
 | `PUBLIC_STRAPI_URL` | **Cloudflare Pages** | endereço da API (passo 3) |
+| `PUBLIC_SITE_URL` | **Cloudflare Pages** | endereço público do site, para canônica, hreflang e sitemap |
+| `PUBLIC_RUNNER_URL` | **Cloudflare Pages** | executor de C++ dos exercícios da trilha (opcional; Python roda no navegador) |
 
 Só uma variável mora no Pages. Se você está procurando onde colar algo e não é
 `PUBLIC_STRAPI_URL`, é no Render.

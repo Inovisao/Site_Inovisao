@@ -1,0 +1,81 @@
+{
+  "kind": "collectionType",
+  "collectionName": "trail_courses",
+  "info": {
+    "singularName": "trail-course",
+    "pluralName": "trail-courses",
+    "displayName": "Trail course",
+    "description": "Curso da trilha de conhecimento, cadastrado pela coordenação no portal."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "titleEn": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    },
+    "descriptionEn": {
+      "type": "text"
+    },
+    "category": {
+      "type": "enumeration",
+      "enum": [
+        "git",
+        "python",
+        "ai",
+        "vision",
+        "data"
+      ],
+      "default": "git",
+      "required": true
+    },
+    "level": {
+      "type": "enumeration",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "default": "beginner",
+      "required": true
+    },
+    "hours": {
+      "type": "integer",
+      "default": 0
+    },
+    "illustration": {
+      "type": "enumeration",
+      "enum": [
+        "git-laptop",
+        "python",
+        "image-data",
+        "ai-chip",
+        "git-flow",
+        "layers"
+      ],
+      "default": "layers"
+    },
+    "url": {
+      "type": "string"
+    },
+    "displayOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "submittedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "submittedByUsername": {
+      "type": "string"
+    }
+  }
+}

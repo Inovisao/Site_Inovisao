@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyWriteRules, canReview, promoteApprovedMember, restrictReads } from '../src/utils/submission';
+import { attachTrailSummary } from '../src/utils/memberValidation';
 import {
   createRevision,
   decideRevision,
@@ -242,4 +243,84 @@ test('approving a profile turns the candidate account into a member account', as
 
   await promoteApprovedMember(strapiFor('approved', 'candidate') as never, undefined);
   assert.deepEqual(updates, [], 'sem registro, nada acontece');
+});
+
+test('finishing a course does not send the profile back to the review queue', async () => {
+  // O progresso é da pessoa, não do site: quem concluiu um curso não pode
+  // desaparecer da página de Integrantes até alguém reaprovar o cadastro.
+  const data: Record<string, unknown> = {
+    completedTrailItems: ['git-intro'],
+    completedTrailCourses: ['curso-git'],
+    trailProgress: ['etapa-1'],
+  };
+  const { ctx } = context(data, user(4, 'integrante', 'authenticated'), 'perfil');
+  const strapi = {
+    documents: () => ({
+      findOne: async () => ({ documentId: 'perfil', submissionStatus: 'approved', submittedBy: { id: 4 } }),
+      findMany: async () => [],
+    }),
+  };
+
+  assert.equal(await applyWriteRules(strapi as never, ctx as never, 'api::member.member', 'update'), true);
+  assert.equal(data.submissionStatus, undefined, 'o cadastro aprovado continua no ar');
+});
+
+test('a course finished together with an edited bio still goes through review', async () => {
+  // Misturar progresso com conteúdo do site não serve de atalho para publicar.
+  const data: Record<string, unknown> = { completedTrailCourses: ['curso-git'], bio: 'texto novo' };
+  const { ctx } = context(data, user(4, 'integrante', 'authenticated'), 'perfil');
+  const strapi = {
+    documents: () => ({
+      findOne: async () => ({ documentId: 'perfil', submissionStatus: 'approved', submittedBy: { id: 4 } }),
+      findMany: async () => [],
+    }),
+  };
+
+  assert.equal(await applyWriteRules(strapi as never, ctx as never, 'api::member.member', 'update'), true);
+  assert.equal(data.submissionStatus, 'pending');
+});
+
+test('who studied what stays inside the portal', async () => {
+  // Os campos são privados no cadastro, então o Strapi já os tira de toda
+  // resposta. O que a auditoria ainda precisa é a contagem — e ela não pode
+  // chegar a quem não está logado.
+  const bruto = {
+    documentId: 'perfil',
+    trailProgress: ['etapa-1', 'etapa-2'],
+    completedTrailItems: ['git-intro'],
+    completedTrailCourses: ['curso-git'],
+    completedTrailExercises: ['exercicio-1', 'exercicio-2', 'exercicio-3'],
+  };
+  const strapi = { documents: () => ({ findMany: async () => [bruto] }) };
+  const resposta = () => [{ documentId: 'perfil', submittedByUsername: 'alguem' } as Record<string, unknown>];
+
+  const doVisitante = resposta();
+  await attachTrailSummary(strapi as never, doVisitante, 'none');
+  assert.equal(doVisitante[0].trailSummary, undefined, 'visitante não recebe nem a contagem');
+
+  const deOutroIntegrante = resposta();
+  await attachTrailSummary(strapi as never, deOutroIntegrante, 'own', 'outra-pessoa');
+  assert.equal(deOutroIntegrante[0].trailSummary, undefined);
+
+  const daPropriaPessoa = resposta();
+  await attachTrailSummary(strapi as never, daPropriaPessoa, 'own', 'alguem');
+  assert.deepEqual(daPropriaPessoa[0].trailSummary, { steps: 2, items: 1, courses: 1, exercises: 3 });
+
+  const deQuemAudita = resposta();
+  await attachTrailSummary(strapi as never, deQuemAudita, 'all');
+  assert.deepEqual(deQuemAudita[0].trailSummary, { steps: 2, items: 1, courses: 1, exercises: 3 });
+});
+
+test('trail progress never lands inside a pending revision', async () => {
+  // Uma edição de bio feita junto com um curso concluído vira revisão: o
+  // progresso não pode ir junto no pendingChanges, que quem audita lê.
+  const anterior = { bio: 'antiga', completedTrailCourses: [] as string[] };
+  const fields = diffRevisionFields(anterior, {
+    bio: 'nova',
+    completedTrailCourses: ['curso-git'],
+    completedTrailItems: ['git-intro'],
+    trailProgress: ['etapa-1'],
+  });
+
+  assert.deepEqual(Object.keys(fields), ['bio']);
 });

@@ -1,0 +1,78 @@
+{
+  "kind": "collectionType",
+  "collectionName": "trail_competencies",
+  "info": {
+    "singularName": "trail-competency",
+    "pluralName": "trail-competencies",
+    "displayName": "Trail competency",
+    "description": "Competência da trilha; acompanha o progresso do módulo a que pertence."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "titleEn": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    },
+    "descriptionEn": {
+      "type": "text"
+    },
+    "icon": {
+      "type": "enumeration",
+      "enum": [
+        "branch",
+        "python",
+        "image",
+        "brain"
+      ],
+      "default": "branch",
+      "required": true
+    },
+    "tag": {
+      "type": "enumeration",
+      "enum": [
+        "beginner",
+        "next-step"
+      ],
+      "default": "beginner",
+      "required": true
+    },
+    "module": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::trail-module.trail-module",
+      "inversedBy": "competencies"
+    },
+    "displayOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "submittedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "submittedByUsername": {
+      "type": "string"
+    },
+    "items": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::trail-competency-item.trail-competency-item",
+      "mappedBy": "competency"
+    },
+    "exercises": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::trail-exercise.trail-exercise",
+      "mappedBy": "competency"
+    }
+  }
+}

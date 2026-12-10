@@ -1,0 +1,40 @@
+{
+  "kind": "collectionType",
+  "collectionName": "trail_competency_items",
+  "info": {
+    "singularName": "trail-competency-item",
+    "pluralName": "trail-competency-items",
+    "displayName": "Trail competency item",
+    "description": "Item de uma competência: é o que a pessoa marca como concluído."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "labelEn": {
+      "type": "string"
+    },
+    "competency": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::trail-competency.trail-competency",
+      "inversedBy": "items"
+    },
+    "displayOrder": {
+      "type": "integer",
+      "default": 0
+    },
+    "submittedBy": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "submittedByUsername": {
+      "type": "string"
+    }
+  }
+}

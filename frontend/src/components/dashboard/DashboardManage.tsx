@@ -146,6 +146,16 @@ function initialValues(fields: FieldDef[], entity?: Record<string, unknown>): Fo
         values[field.name] = relations.map((item) => item.documentId);
         break;
       }
+      case 'select':
+        /*
+         * Cadastro novo começa na primeira opção, não em branco. Uma lista
+         * vazia envia null, e um campo obrigatório no servidor (a área e o
+         * nível de um curso, por exemplo) devolve 400 — erro que a pessoa não
+         * tem como adivinhar olhando um formulário aparentemente preenchido.
+         */
+        values[field.name] =
+          raw === null || raw === undefined ? (field.options?.[0]?.value ?? '') : String(raw);
+        break;
       default:
         values[field.name] = raw === null || raw === undefined ? '' : String(raw);
     }

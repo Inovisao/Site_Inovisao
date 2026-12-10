@@ -24,11 +24,20 @@
     },
     "sex": {
       "type": "enumeration",
-      "enum": ["male", "female", "undisclosed"]
+      "enum": [
+        "male",
+        "female",
+        "undisclosed"
+      ]
     },
     "researcherStage": {
       "type": "enumeration",
-      "enum": ["undergraduate", "masters", "doctorate", "postdoc"]
+      "enum": [
+        "undergraduate",
+        "masters",
+        "doctorate",
+        "postdoc"
+      ]
     },
     "birthDateHidden": {
       "type": "boolean",
@@ -40,7 +49,12 @@
     },
     "category": {
       "type": "enumeration",
-      "enum": ["coordinator", "researchers", "volunteers", "collaborators"],
+      "enum": [
+        "coordinator",
+        "researchers",
+        "volunteers",
+        "collaborators"
+      ],
       "required": false
     },
     "researchArea": {
@@ -58,14 +72,19 @@
     "photo": {
       "type": "media",
       "multiple": false,
-      "allowedTypes": ["images"]
+      "allowedTypes": [
+        "images"
+      ]
     },
     "photoPosition": {
       "type": "string"
     },
     "status": {
       "type": "enumeration",
-      "enum": ["current", "former"],
+      "enum": [
+        "current",
+        "former"
+      ],
       "default": "current",
       "required": true
     },
@@ -105,7 +124,11 @@
     },
     "submissionStatus": {
       "type": "enumeration",
-      "enum": ["pending", "approved", "rejected"],
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
       "default": "pending",
       "required": true
     },
@@ -140,7 +163,20 @@
       "default": false
     },
     "trailProgress": {
-      "type": "json"
+      "type": "json",
+      "private": true
+    },
+    "completedTrailItems": {
+      "type": "json",
+      "private": true
+    },
+    "completedTrailCourses": {
+      "type": "json",
+      "private": true
+    },
+    "completedTrailExercises": {
+      "type": "json",
+      "private": true
     },
     "reviewedByUsername": {
       "type": "string"

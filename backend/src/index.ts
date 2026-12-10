@@ -6,9 +6,11 @@ import {
   COORDINATOR_ROLE_TYPE,
   HOST_ROLE_NAME,
   HOST_ROLE_TYPE,
+  promoteApprovedMembers,
 } from './utils/submission';
 import { seedDevData } from './utils/devSeed';
 import { applyAuthSettings } from './utils/authSettings';
+import { ensureIndices } from './utils/indices';
 
 // Conteúdos que o site consome e que a área de integrantes cadastra.
 const CONTENT_TYPES = [
@@ -18,10 +20,32 @@ const CONTENT_TYPES = [
   'api::publication.publication',
   // A trilha só é lida pelo site público? Não: é interna. Fica de fora do papel público abaixo.
   'api::trail-step.trail-step',
+  'api::trail-course.trail-course',
+  'api::trail-module.trail-module',
+  'api::trail-competency.trail-competency',
+  'api::trail-competency-item.trail-competency-item',
+  'api::trail-exercise.trail-exercise',
 ] as const;
 
 // O que o site público lê (a trilha de conhecimento é interna ao portal).
 const PUBLIC_CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::event.event', 'api::publication.publication'];
+
+/*
+ * A trilha é de quem já é integrante.
+ *
+ * Candidato é quem pediu cadastro e ainda espera análise: ele usa o portal só
+ * para preencher o próprio cadastro, e o painel já esconde a trilha dele. Sem
+ * esta separação, a permissão existia mesmo assim e bastava chamar a API para
+ * ler o material inteiro antes de ser aceito no laboratório.
+ */
+const TRAIL_CONTENT_TYPES = [
+  'api::trail-step.trail-step',
+  'api::trail-course.trail-course',
+  'api::trail-module.trail-module',
+  'api::trail-competency.trail-competency',
+  'api::trail-competency-item.trail-competency-item',
+  'api::trail-exercise.trail-exercise',
+] as const;
 
 // O site público só lê; quem está autenticado (integrante logado no painel) cadastra e edita.
 const PUBLIC_ACTIONS = ['find', 'findOne'] as const;
@@ -44,6 +68,24 @@ const DEV_ADMIN_ENABLED_ENV = 'INOVISAO_DEV_ADMIN_ENABLED';
 const DEV_ADMIN_PASSWORD_ENV = 'INOVISAO_DEV_ADMIN_PASSWORD';
 const DEV_ADMIN_USERNAME = 'AdministradorProgramador';
 const DEV_ADMIN_EMAIL = 'administrador.programador@inovisao.local';
+
+/**
+ * Retira permissões de um papel. Existe porque ensurePermissions só acrescenta:
+ * uma permissão concedida numa versão anterior fica para sempre, mesmo quando a
+ * regra muda.
+ */
+async function revokePermissions(strapi: Core.Strapi, roleType: string, actions: string[]) {
+  if (actions.length === 0) return;
+  const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: roleType } });
+  if (!role) return;
+
+  const retiradas = await strapi
+    .query('plugin::users-permissions.permission')
+    .deleteMany({ where: { action: { $in: actions }, role: role.id } });
+
+  const quantas = (retiradas as { count?: number } | null)?.count ?? 0;
+  if (quantas > 0) strapi.log.info(`users-permissions: ${quantas} permissão(ões) retirada(s) de ${roleType}.`);
+}
 
 /**
  * Garante que um papel do users-permissions tenha as permissões listadas.
@@ -182,7 +224,17 @@ export default {
     await ensurePermissions(strapi, 'authenticated', authenticatedActions);
 
     await ensureCandidateRole(strapi);
-    await ensurePermissions(strapi, CANDIDATE_ROLE_TYPE, authenticatedActions);
+    const candidateActions = authenticatedActions.filter(
+      (action) => !TRAIL_CONTENT_TYPES.some((uid) => action.startsWith(`${uid}.`)),
+    );
+    await ensurePermissions(strapi, CANDIDATE_ROLE_TYPE, candidateActions);
+    // Conceder só acrescenta: num banco que já existe, a permissão antiga da
+    // trilha continuaria valendo para candidato se não fosse retirada aqui.
+    await revokePermissions(
+      strapi,
+      CANDIDATE_ROLE_TYPE,
+      authenticatedActions.filter((action) => TRAIL_CONTENT_TYPES.some((uid) => action.startsWith(`${uid}.`))),
+    );
 
     await ensureCoordinatorRole(strapi);
     await ensurePermissions(strapi, COORDINATOR_ROLE_TYPE, [...authenticatedActions, ...REVIEWER_ACTIONS]);
@@ -190,7 +242,14 @@ export default {
     const hostRole = await ensureHostRole(strapi);
     await ensurePermissions(strapi, HOST_ROLE_TYPE, [...authenticatedActions, ...HOST_ONLY_ACTIONS, ...REVIEWER_ACTIONS]);
     await applyAuthSettings(strapi);
+    // Depois da criação das tabelas, ao contrário da migration (ver utils/indices.ts).
+    await ensureIndices(strapi);
     await ensureLocalDevAdmin(strapi, hostRole);
     await seedDevData(strapi, process.env[DEV_ADMIN_PASSWORD_ENV]);
+
+    // Depois do seed: conta aprovada que ficou em Candidato vira integrante de
+    // fato, senão perde a trilha (ver promoteApprovedMembers).
+    const promovidas = await promoteApprovedMembers(strapi);
+    if (promovidas > 0) strapi.log.info(`users-permissions: ${promovidas} conta(s) aprovada(s) promovida(s) a integrante.`);
   },
 };

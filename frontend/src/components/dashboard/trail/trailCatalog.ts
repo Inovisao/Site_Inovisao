@@ -80,6 +80,8 @@ export interface TrailProgress {
   modules: Record<string, ModuleProgress>;
   // Itens das competências já concluídos.
   completedItems: string[];
+  // Cursos marcados como concluídos pela própria pessoa.
+  completedCourses: string[];
 }
 
 const l = (pt: string, en: string): Localized => ({ 'pt-BR': pt, en });
@@ -494,13 +496,252 @@ export function queryCourses(
 }
 
 // Ninguém começou nada: é o que a pessoa vê enquanto não há progresso real por módulo.
-export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [] };
+/*
+ * Curso vindo do Strapi.
+ *
+ * A tela foi escrita para o catálogo em arquivo, onde cada texto já vem nos
+ * dois idiomas; o cadastro guarda o português e, opcionalmente, o inglês. Sem
+ * tradução, o inglês cai no português — melhor do que um campo vazio na tela de
+ * quem escolheu English.
+ */
+export interface StrapiTrailCourse {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  category?: CourseCategory | null;
+  level?: CourseLevel | null;
+  hours?: number | null;
+  illustration?: CourseIllustration | null;
+  url?: string | null;
+  displayOrder?: number | null;
+}
+
+/*
+ * Só http(s) vira link.
+ *
+ * O endereço é digitado por gente, e um "javascript:..." salvo no cadastro
+ * executaria no navegador de quem clicasse no cartão. O servidor também
+ * recusa (ver api/trail-course), mas a tela não confia nisso: o dado pode ter
+ * entrado por outro caminho, como o admin do Strapi.
+ */
+export function linkSeguro(url: string | null | undefined): string | undefined {
+  const texto = url?.trim();
+  if (!texto) return undefined;
+  try {
+    const analisado = new URL(texto);
+    return analisado.protocol === 'https:' || analisado.protocol === 'http:' ? analisado.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function courseFromEntity(entity: StrapiTrailCourse): TrailCourse {
+  const dois = (pt: string | null | undefined, en: string | null | undefined): Localized => ({
+    'pt-BR': pt ?? '',
+    en: en?.trim() ? en : (pt ?? ''),
+  });
+
+  return {
+    id: entity.documentId,
+    category: entity.category ?? 'data',
+    title: dois(entity.title, entity.titleEn),
+    description: dois(entity.description, entity.descriptionEn),
+    level: entity.level ?? 'beginner',
+    hours: entity.hours ?? 0,
+    illustration: entity.illustration ?? 'layers',
+    url: linkSeguro(entity.url),
+  };
+}
+
+/*
+ * Módulos e competências vindos do Strapi.
+ *
+ * Mesma conversão dos cursos: o cadastro guarda o português e, quando houver, o
+ * inglês; a tela espera os dois. O id usado em toda a trilha é o documentId —
+ * no caso do item de competência é ele que fica gravado no progresso de cada
+ * pessoa, então editar o texto do item não apaga o que alguém já concluiu.
+ */
+export interface StrapiTrailModule {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  icon?: ModuleIcon | null;
+  featureTitle?: string | null;
+  featureTitleEn?: string | null;
+  featureDescription?: string | null;
+  featureDescriptionEn?: string | null;
+  featureIcon?: FeatureIcon | null;
+  estimatedMinutes?: number | null;
+  activities?: number | null;
+  displayOrder?: number | null;
+}
+
+export interface StrapiTrailCompetencyItem {
+  documentId: string;
+  label: string;
+  labelEn?: string | null;
+  displayOrder?: number | null;
+}
+
+export interface StrapiTrailCompetency {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  icon?: CompetencyIcon | null;
+  tag?: CompetencyTag | null;
+  module?: { documentId: string } | null;
+  items?: StrapiTrailCompetencyItem[] | null;
+  displayOrder?: number | null;
+}
+
+const doisIdiomas = (pt: string | null | undefined, en: string | null | undefined): Localized => ({
+  'pt-BR': pt ?? '',
+  en: en?.trim() ? en : (pt ?? ''),
+});
+
+const porOrdem = <T extends { displayOrder?: number | null; documentId: string }>(a: T, b: T) =>
+  (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.documentId.localeCompare(b.documentId);
+
+export function moduleFromEntity(entity: StrapiTrailModule): TrailModule {
+  return {
+    id: entity.documentId,
+    title: doisIdiomas(entity.title, entity.titleEn),
+    description: doisIdiomas(entity.description, entity.descriptionEn),
+    icon: entity.icon ?? 'checklist',
+    feature: {
+      // Sem destaque próprio, o card repete o do módulo em vez de ficar vazio.
+      title: doisIdiomas(entity.featureTitle ?? entity.title, entity.featureTitleEn ?? entity.titleEn),
+      description: doisIdiomas(entity.featureDescription ?? entity.description, entity.featureDescriptionEn ?? entity.descriptionEn),
+      icon: entity.featureIcon ?? 'github',
+    },
+    estimatedMinutes: entity.estimatedMinutes ?? 0,
+    activities: entity.activities ?? 0,
+  };
+}
+
+export function competencyFromEntity(entity: StrapiTrailCompetency): TrailCompetency {
+  return {
+    id: entity.documentId,
+    moduleId: entity.module?.documentId ?? '',
+    title: doisIdiomas(entity.title, entity.titleEn),
+    description: doisIdiomas(entity.description, entity.descriptionEn),
+    icon: entity.icon ?? 'branch',
+    tag: entity.tag ?? 'beginner',
+    items: [...(entity.items ?? [])].sort(porOrdem).map((item) => ({
+      id: item.documentId,
+      label: doisIdiomas(item.label, item.labelEn),
+    })),
+  };
+}
+
+export const sortByOrder = porOrdem;
+
+/*
+ * Exercício vindo do Strapi.
+ *
+ * O enunciado e a dica têm par em inglês; o código, a entrada e a saída
+ * esperada não: programa é programa em qualquer idioma, e traduzir a saída
+ * esperada só criaria dois gabaritos para o mesmo exercício.
+ */
+export interface StrapiTrailExercise {
+  documentId: string;
+  title: string;
+  titleEn?: string | null;
+  statement?: string | null;
+  statementEn?: string | null;
+  language?: 'python' | 'cpp' | null;
+  starterCode?: string | null;
+  expectedOutput?: string | null;
+  stdin?: string | null;
+  hint?: string | null;
+  hintEn?: string | null;
+  competency?: { documentId: string } | null;
+  displayOrder?: number | null;
+}
+
+export interface ExercicioDaTrilha {
+  id: string;
+  competencyId: string | null;
+  titulo: Localized;
+  enunciado: Localized;
+  linguagem: 'python' | 'cpp';
+  codigoInicial: string;
+  saidaEsperada: string;
+  entrada: string;
+  dica: Localized;
+}
+
+export function exerciseFromEntity(entity: StrapiTrailExercise): ExercicioDaTrilha {
+  const dois = (pt: string | null | undefined, en: string | null | undefined): Localized => ({
+    'pt-BR': pt ?? '',
+    en: en?.trim() ? en : (pt ?? ''),
+  });
+
+  return {
+    id: entity.documentId,
+    competencyId: entity.competency?.documentId ?? null,
+    titulo: dois(entity.title, entity.titleEn),
+    enunciado: dois(entity.statement, entity.statementEn),
+    linguagem: entity.language ?? 'python',
+    codigoInicial: entity.starterCode ?? '',
+    saidaEsperada: entity.expectedOutput ?? '',
+    entrada: entity.stdin ?? '',
+    dica: dois(entity.hint, entity.hintEn),
+  };
+}
+
+export const EMPTY_TRAIL_PROGRESS: TrailProgress = { modules: {}, completedItems: [], completedCourses: [] };
 
 // Só no modo de demonstração do painel: mostra um módulo em andamento.
 export const DEMO_TRAIL_PROGRESS: TrailProgress = {
   modules: { git: { status: 'in-progress', percent: 35 } },
   completedItems: ['git-intro', 'git-repos'],
+  completedCourses: [],
 };
+
+/*
+ * Monta o progresso a partir do que está gravado no cadastro da pessoa.
+ *
+ * O que o servidor guarda são duas listas de ids — itens de competência e
+ * cursos concluídos. A porcentagem de cada módulo é contada aqui, e não
+ * gravada, porque o catálogo muda: um módulo que ganha um item novo recalcula
+ * sozinho, em vez de ficar eternamente em "100%" com uma etapa a mais por
+ * fazer. Ids que não existem mais no catálogo são ignorados pela mesma razão.
+ */
+export function buildTrailProgress(
+  competencies: TrailCompetency[],
+  completedItems: string[],
+  completedCourses: string[] = [],
+): TrailProgress {
+  const concluidos = new Set(completedItems);
+  const total = new Map<string, number>();
+  const feitos = new Map<string, number>();
+
+  for (const competency of competencies) {
+    for (const item of competency.items) {
+      total.set(competency.moduleId, (total.get(competency.moduleId) ?? 0) + 1);
+      if (concluidos.has(item.id)) feitos.set(competency.moduleId, (feitos.get(competency.moduleId) ?? 0) + 1);
+    }
+  }
+
+  const modules: Record<string, ModuleProgress> = {};
+  for (const [moduleId, quantos] of total) {
+    const prontos = feitos.get(moduleId) ?? 0;
+    const percent = quantos === 0 ? 0 : Math.round((prontos / quantos) * 100);
+    modules[moduleId] = {
+      status: prontos === 0 ? 'not-started' : prontos === quantos ? 'completed' : 'in-progress',
+      percent,
+    };
+  }
+
+  return { modules, completedItems, completedCourses };
+}
 
 export function moduleProgress(progress: TrailProgress, moduleId: string): ModuleProgress {
   return progress.modules[moduleId] ?? { status: 'not-started', percent: 0 };

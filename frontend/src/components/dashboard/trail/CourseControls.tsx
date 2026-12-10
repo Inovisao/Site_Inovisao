@@ -3,8 +3,8 @@ import { FOCUS_RING } from '../dashboardUi';
 import { Icon } from './TrailVisuals';
 
 /*
- * Controles da lista de cursos da Trilha: menu suspenso (filtros e ordenaÃ§Ã£o)
- * e paginaÃ§Ã£o. SÃ³ visual e teclado; quem decide o que filtrar Ã© a pÃ¡gina.
+ * Controles da lista de cursos da Trilha: menu suspenso (filtros e ordenação)
+ * e paginação. Só visual e teclado; quem decide o que filtrar é a página.
  */
 
 const CONTROL_BORDER = 'border border-[#dde2ee] bg-white shadow-[0_1px_2px_rgba(16,29,112,0.04)]';
@@ -15,9 +15,9 @@ export interface DropdownOption<T extends string> {
 }
 
 /**
- * Menu suspenso acessÃ­vel (botÃ£o + listbox). Fecha com Esc, clique fora ou Tab;
- * setas navegam entre as opÃ§Ãµes. `placeholder` aparece enquanto o valor Ã© o
- * neutro ("all"); escolhido um filtro, o botÃ£o mostra a opÃ§Ã£o e ganha destaque.
+ * Menu suspenso acessível (botão + listbox). Fecha com Esc, clique fora ou Tab;
+ * setas navegam entre as opções. `placeholder` aparece enquanto o valor é o
+ * neutro ("all"); escolhido um filtro, o botão mostra a opção e ganha destaque.
  */
 export function Dropdown<T extends string>({
   label,
@@ -58,7 +58,7 @@ export function Dropdown<T extends string>({
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener('pointerdown', onPointer);
-    // Abre com o foco na opÃ§Ã£o atual, como um select nativo.
+    // Abre com o foco na opção atual, como um select nativo.
     const index = Math.max(0, options.findIndex((option) => option.value === value));
     optionRefs.current[index]?.focus();
     return () => document.removeEventListener('pointerdown', onPointer);
@@ -120,7 +120,7 @@ export function Dropdown<T extends string>({
         } ${open ? 'border-[#9aa5c8]' : ''}`}
       >
         {icon && (
-          // No celular, sem o Ã­cone: o nome do filtro cabe inteiro.
+          // No celular, sem o ícone: o nome do filtro cabe inteiro.
           <span className={`shrink-0 text-[#2c3557] ${variant === 'filter' ? 'max-sm:hidden' : ''}`} aria-hidden="true">
             {icon}
           </span>
@@ -169,7 +169,7 @@ export function Dropdown<T extends string>({
   );
 }
 
-// NÃºmeros das pÃ¡ginas; com muitas pÃ¡ginas, reticÃªncias no meio: 1 â€¦ 4 5 6 â€¦ 12.
+// Números das páginas; com muitas páginas, reticências no meio: 1 … 4 5 6 … 12.
 function pageItems(page: number, total: number): Array<number | 'gap'> {
   if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
   const items: Array<number | 'gap'> = [1];
@@ -210,7 +210,7 @@ export function Pagination({
         {pageItems(page, total).map((item, index) =>
           item === 'gap' ? (
             <li key={`gap-${index}`} className="px-0.5 text-[0.78rem] text-[#7a86a8]" aria-hidden="true">
-              â€¦
+              …
             </li>
           ) : (
             <li key={item}>

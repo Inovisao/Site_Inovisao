@@ -35,7 +35,10 @@ const DECISION_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt', 'revisi
 const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted', 'reviewedByUsername'];
 // Campos pessoais que não vão para o site: o autor escreve sem devolver o
 // registro para a fila (o progresso na trilha de conhecimento, por exemplo).
-const PRIVATE_FIELDS = ['trailProgress'];
+// Campos que são da pessoa, não do site: mexer neles não devolve o cadastro
+// para a fila de auditoria. O progresso na trilha é o caso típico — concluir um
+// curso não muda nada do que o público vê.
+const PRIVATE_FIELDS = ['trailProgress', 'completedTrailItems', 'completedTrailCourses', 'completedTrailExercises'];
 
 /**
  * Acompanha a decisão com o acesso ao portal.
@@ -61,7 +64,12 @@ export type SubmissionUid =
   | 'api::project.project'
   | 'api::event.event'
   | 'api::publication.publication'
-  | 'api::trail-step.trail-step';
+  | 'api::trail-step.trail-step'
+  | 'api::trail-course.trail-course'
+  | 'api::trail-module.trail-module'
+  | 'api::trail-competency.trail-competency'
+  | 'api::trail-competency-item.trail-competency-item'
+  | 'api::trail-exercise.trail-exercise';
 
 interface AuthenticatedUser {
   id: number;
@@ -370,6 +378,55 @@ export async function ensureTrailEditor(strapi: Core.Strapi, ctx: RequestContext
  * e, ao mesmo tempo, presa na tela de espera do portal — o papel da conta diz
  * uma coisa e o cadastro, outra.
  */
+/**
+ * Acerta quem ficou para trás: conta ainda em Candidato com cadastro já
+ * aprovado.
+ *
+ * A promoção acontece quando a aprovação passa pelo portal, mas nem toda
+ * aprovação passa por lá — aprovar pelo admin do Strapi, ou um cadastro criado
+ * já aprovado (os dados de demonstração fazem isso), deixa a conta parada em
+ * Candidato. Enquanto o papel era quase igual, ninguém notava; agora que a
+ * trilha é só de integrante, esse resto de história tiraria o material de
+ * alguém que o laboratório já aceitou.
+ */
+export async function promoteApprovedMembers(strapi: Core.Strapi): Promise<number> {
+  const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: 'authenticated' } });
+  const candidato = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: CANDIDATE_ROLE_TYPE } });
+  if (!role || !candidato) return 0;
+
+  /*
+   * Só quem está aprovado E com acesso. Rebaixar alguém para Candidato é uma
+   * decisão do Host, e retirar o acesso é o que a torna explícita: sem este
+   * filtro, o próximo reinício desfaria a decisão em silêncio.
+   */
+  const aprovados = (await strapi.documents('api::member.member').findMany({
+    // Nulo conta como "tem acesso": em SQL, `!= false` descarta linha nula, e é
+    // exatamente assim que nasce um cadastro criado direto no admin do Strapi
+    // ou vindo de antes deste campo existir — os que esta rotina veio consertar.
+    filters: {
+      submissionStatus: 'approved',
+      $or: [{ accessGranted: true }, { accessGranted: { $null: true } }],
+    },
+    populate: ['submittedBy'] as never,
+    limit: 1000,
+  })) as Array<{ submittedBy?: { id?: number } | null }>;
+
+  const ids = aprovados.map((membro) => membro.submittedBy?.id).filter((id): id is number => typeof id === 'number');
+  if (ids.length === 0) return 0;
+
+  // Uma a uma: updateMany não escreve relação, e o papel é uma — em lote o
+  // Strapi recusa com "Update requires data". São poucas contas.
+  const pendentes = (await strapi.query('plugin::users-permissions.user').findMany({
+    where: { id: { $in: ids }, role: candidato.id },
+  })) as Array<{ id: number }>;
+
+  for (const conta of pendentes) {
+    await strapi.query('plugin::users-permissions.user').update({ where: { id: conta.id }, data: { role: role.id } });
+  }
+
+  return pendentes.length;
+}
+
 export async function promoteApprovedMember(strapi: Core.Strapi, documentId?: string): Promise<void> {
   if (!documentId) return;
 

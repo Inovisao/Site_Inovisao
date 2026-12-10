@@ -28,20 +28,30 @@ test('production only accepts the origins the deploy declares', () => {
   });
 
   assert.deepEqual(origens, ['https://inovisao.exemplo.br', 'https://www.inovisao.exemplo.br']);
-  // Nenhuma porta local sobra em produção, nem o curinga do padrão do Strapi.
-  assert.ok(!origens.some((origem) => origem.includes('localhost') || origem === '*'));
+  // Em produção é lista fixa, não função: nada decide por requisição.
+  assert.equal(typeof origens, 'object');
 });
 
 test('production without the variable accepts nobody, instead of everybody', () => {
   assert.deepEqual(comAmbiente({ NODE_ENV: 'production' }), []);
 });
 
-test('development works with no configuration at all', () => {
-  const origens = comAmbiente({ NODE_ENV: 'development' });
+test('development accepts any local address, whatever the port', () => {
+  const decidir = comAmbiente({ NODE_ENV: 'development' }) as (ctx: unknown) => string[];
+  assert.equal(typeof decidir, 'function');
 
-  // O site em `npm run dev` e o ambiente dos testes de ponta a ponta.
-  assert.ok(origens.includes('http://localhost:4321'));
-  assert.ok(origens.includes('http://localhost:4330'));
+  const pedir = (origin?: string) => decidir({ request: { header: { origin } } });
+  // Porta diferente é o caso comum: o site de desenvolvimento muda de porta.
+  assert.ok(pedir('http://localhost:4346').includes('http://localhost:4346'));
+  assert.ok(pedir('http://127.0.0.1:5173').includes('http://127.0.0.1:5173'));
+  // Nem em desenvolvimento se aceita um site qualquer da internet.
+  assert.deepEqual(pedir('https://site-de-fora.exemplo'), []);
+  assert.deepEqual(pedir(undefined), []);
+  // E o que o ambiente declara continua valendo.
+  const comDeclarada = comAmbiente({ NODE_ENV: 'development', INOVISAO_SITE_ORIGINS: 'https://previa.exemplo.br' }) as (
+    ctx: unknown,
+  ) => string[];
+  assert.ok(comDeclarada({ request: { header: {} } }).includes('https://previa.exemplo.br'));
 });
 
 test('with photos in a bucket, the panel is allowed to show them', () => {

@@ -224,12 +224,46 @@ export interface DashboardTranslations {
     modules: { heading: string; paragraph: string; openLabel: string };
     statuses: { notStarted: string; inProgress: string; completed: string; locked: string; awaitingReview: string };
     competencies: { heading: string; paragraph: string; tags: { beginner: string; nextStep: string }; itemDone: string; itemPending: string };
+    // Exercícios de programação: enunciado, editor e terminal (ver trail/TrailExercise.tsx).
+    exercises: {
+      heading: string;
+      paragraph: string;
+      emptyState: string;
+      codigoLabel: string;
+      saidaLabel: string;
+      esperadoLabel: string;
+      rodar: string;
+      rodando: string;
+      reiniciar: string;
+      dica: string;
+      acertou: string;
+      saidaDiferente: string;
+      semSaida: string;
+      semRede: string;
+      semCompilador: string;
+  tempoEsgotado: string;
+      feito: string;
+      primeiraVez: string;
+    };
+    // Aulas do professor, reaproveitadas do memorial.
+    lectures: {
+      heading: string;
+      paragraph: string;
+      playLabel: string;
+      channelLabel: string;
+      externalChannelLabel: string;
+    };
+
     courses: {
       heading: string;
       paragraph: string;
       addLabel: string;
       allLabel: string;
       viewLabel: string;
+      // Conclusão do curso, marcada pela própria pessoa.
+      markLabel: string;
+      undoLabel: string;
+      doneLabel: string;
       filterLabel: string;
       hours: string;
       categories: { git: string; python: string; ai: string; vision: string; data: string };
@@ -387,6 +421,14 @@ export interface DashboardTranslations {
     events: DashboardFormTranslations;
     publications: DashboardFormTranslations;
     trailSteps: DashboardFormTranslations;
+    // Cursos da trilha, cadastrados pela coordenação (ver api/trail-course).
+    trailCourses: DashboardFormTranslations;
+    // A trilha em si: módulos, competências e os itens de cada competência.
+    trailModules: DashboardFormTranslations;
+    trailCompetencies: DashboardFormTranslations;
+    trailCompetencyItems: DashboardFormTranslations;
+    // Exercícios de programação da trilha (ver api/trail-exercise).
+    trailExercises: DashboardFormTranslations;
     publicationKinds: { journal: string; conference: string; thesis: string; chapter: string; other: string };
   };
 }
@@ -834,7 +876,7 @@ export const translations: Record<Locale, Translations> = {
       formerMembersHeading: 'Former Members',
       states: {
         loading: 'Loading members…',
-        error: 'Could not load the members. Check that the backend is running.',
+        error: 'We could not load the team right now. Please try again in a moment.',
         retry: 'Try again',
       },
     },
@@ -875,7 +917,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Loading projects…',
-        error: 'Could not load the projects. Check that the backend is running.',
+        error: 'We could not load the projects right now. Please try again in a moment.',
         retry: 'Try again',
       },
     },
@@ -910,7 +952,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Loading publications…',
-        error: 'Could not load the publications. Check that the backend is running.',
+        error: 'We could not load the publications right now. Please try again in a moment.',
         retry: 'Try again',
       },
     },
@@ -1077,7 +1119,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Loading data…',
-        error: 'Could not talk to the server. Check that the backend is running.',
+        error: 'We could not reach the server. Try again — if it keeps failing, let the coordination know.',
         retry: 'Try again',
         saving: 'Saving…',
         saved: 'Saved.',
@@ -1207,12 +1249,42 @@ export const translations: Record<Locale, Translations> = {
           itemDone: 'completed',
           itemPending: 'pending',
         },
+        exercises: {
+          heading: 'Practice exercises',
+          paragraph: 'Write the code, run it and compare the output. Python runs in your own browser.',
+          emptyState: 'No exercise registered yet.',
+          codigoLabel: 'Your code',
+          saidaLabel: 'Output',
+          esperadoLabel: 'Expected output',
+          rodar: 'Run',
+          rodando: 'Running…',
+          reiniciar: 'Reset',
+          dica: 'Hint',
+          acertou: 'That is it — the output matches.',
+          saidaDiferente: 'It ran, but the output is different. Compare below.',
+          semSaida: '(the program printed nothing)',
+          semRede: 'We could not run your code now. Check your connection and try again.',
+          semCompilador: 'The C++ compiler is not configured on this site yet. Python exercises still work.',
+          tempoEsgotado: 'The program ran for too long and was stopped. Look for a loop that never ends.',
+          feito: 'Done',
+          primeiraVez: 'The first Python run downloads the interpreter (a few MB). It is cached afterwards.',
+        },
+        lectures: {
+          heading: 'Lectures by professor Hemerson Pistori',
+          paragraph: 'Recordings from his own channel, on the foundations and the practice of what this trail teaches.',
+          playLabel: 'Play',
+          channelLabel: 'Channel of professor Hemerson Pistori',
+          externalChannelLabel: 'On the channel {canal}',
+        },
         courses: {
           heading: 'Keep Learning',
           paragraph: 'Deepen your knowledge with materials and courses recommended for your trail.',
           addLabel: 'Add course',
           allLabel: 'All',
           viewLabel: 'View course',
+          markLabel: 'Mark as done',
+          undoLabel: 'Undo',
+          doneLabel: 'Done',
           filterLabel: 'Filter courses by category',
           hours: '~ {count} hours',
           categories: { git: 'Git', python: 'Python', ai: 'AI', vision: 'Computer Vision', data: 'Data' },
@@ -1459,6 +1531,87 @@ export const translations: Record<Locale, Translations> = {
             displayOrder: 'Display order',
           },
         },
+        trailExercises: {
+          heading: 'Trail exercises',
+          emptyState: 'No exercise registered yet.',
+          newLabel: 'New exercise',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this exercise permanently?',
+          fields: {
+            title: 'Title',
+            language: 'Language',
+            statement: 'Statement',
+            starterCode: 'Starting code',
+            stdin: 'Input the program receives',
+            expectedOutput: 'Expected output',
+            hint: 'Hint',
+            competency: 'Competency',
+            displayOrder: 'Order',
+          },
+        },
+        trailModules: {
+          heading: 'Trail modules',
+          emptyState: 'No module defined yet.',
+          newLabel: 'New module',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this module permanently?',
+          fields: {
+            title: 'Title',
+            description: 'Description',
+            icon: 'Icon',
+            featureTitle: 'Highlight title',
+            featureDescription: 'Highlight text',
+            featureIcon: 'Highlight icon',
+            estimatedMinutes: 'Minutes',
+            activities: 'Activities',
+            displayOrder: 'Order',
+          },
+        },
+        trailCompetencies: {
+          heading: 'Competencies',
+          emptyState: 'No competency defined yet.',
+          newLabel: 'New competency',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this competency permanently?',
+          fields: {
+            title: 'Title',
+            description: 'Description',
+            icon: 'Icon',
+            tag: 'Badge',
+            module: 'Module',
+            displayOrder: 'Order',
+          },
+        },
+        trailCompetencyItems: {
+          heading: 'Competency items',
+          emptyState: 'No item defined yet.',
+          newLabel: 'New item',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this item permanently?',
+          fields: { label: 'Item', competency: 'Competency', displayOrder: 'Order' },
+        },
+        trailCourses: {
+          heading: 'Trail courses',
+          emptyState: 'No course registered yet.',
+          newLabel: 'New course',
+          editLabel: 'Edit',
+          deleteLabel: 'Delete',
+          confirmDelete: 'Delete this course permanently?',
+          fields: {
+            title: 'Title',
+            description: 'Description',
+            url: 'Link to the course',
+            category: 'Area',
+            level: 'Level',
+            hours: 'Hours',
+            illustration: 'Illustration',
+            displayOrder: 'Order',
+          },
+        },
         trailSteps: {
           heading: 'Trail steps',
           emptyState: 'No step defined yet.',
@@ -1671,7 +1824,7 @@ export const translations: Record<Locale, Translations> = {
       formerMembersHeading: 'Membros Anteriores',
       states: {
         loading: 'Carregando integrantes…',
-        error: 'Não foi possível carregar os integrantes. Verifique se o backend está no ar.',
+        error: 'Não conseguimos carregar os integrantes agora. Tente de novo em instantes.',
         retry: 'Tentar novamente',
       },
     },
@@ -1712,7 +1865,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Carregando projetos…',
-        error: 'Não foi possível carregar os projetos. Verifique se o backend está no ar.',
+        error: 'Não conseguimos carregar os projetos agora. Tente de novo em instantes.',
         retry: 'Tentar novamente',
       },
     },
@@ -1747,7 +1900,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Carregando publicações…',
-        error: 'Não foi possível carregar as publicações. Verifique se o backend está no ar.',
+        error: 'Não conseguimos carregar as publicações agora. Tente de novo em instantes.',
         retry: 'Tentar novamente',
       },
     },
@@ -1914,7 +2067,7 @@ export const translations: Record<Locale, Translations> = {
       },
       states: {
         loading: 'Carregando dados…',
-        error: 'Não foi possível falar com o servidor. Verifique se o backend está no ar.',
+        error: 'Não conseguimos falar com o servidor. Tente de novo; se continuar, avise a coordenação.',
         retry: 'Tentar novamente',
         saving: 'Salvando…',
         saved: 'Salvo.',
@@ -2044,12 +2197,42 @@ export const translations: Record<Locale, Translations> = {
           itemDone: 'concluído',
           itemPending: 'pendente',
         },
+        exercises: {
+          heading: 'Exercícios para treinar',
+          paragraph: 'Escreva o código, execute e compare a saída. Python roda no seu próprio navegador.',
+          emptyState: 'Nenhum exercício cadastrado ainda.',
+          codigoLabel: 'Seu código',
+          saidaLabel: 'Saída',
+          esperadoLabel: 'Saída esperada',
+          rodar: 'Executar',
+          rodando: 'Executando…',
+          reiniciar: 'Recomeçar',
+          dica: 'Dica',
+          acertou: 'É isso — a saída confere.',
+          saidaDiferente: 'Executou, mas a saída saiu diferente. Compare abaixo.',
+          semSaida: '(o programa não imprimiu nada)',
+          semRede: 'Não conseguimos executar agora. Veja sua conexão e tente de novo.',
+          semCompilador: 'O compilador de C++ ainda não está configurado neste site. Os exercícios de Python funcionam.',
+          tempoEsgotado: 'O programa rodou tempo demais e foi encerrado. Procure um laço que não termina.',
+          feito: 'Concluído',
+          primeiraVez: 'A primeira execução em Python baixa o interpretador (alguns MB). Depois disso fica no cache.',
+        },
+        lectures: {
+          heading: 'Aulas do professor Hemerson Pistori',
+          paragraph: 'Gravações do canal dele, sobre os fundamentos e a prática do que esta trilha ensina.',
+          playLabel: 'Assistir',
+          channelLabel: 'Canal do professor Hemerson Pistori',
+          externalChannelLabel: 'No canal {canal}',
+        },
         courses: {
           heading: 'Continue Aprendendo',
           paragraph: 'Aprofunde seus conhecimentos com materiais e cursos recomendados para a sua trilha.',
           addLabel: 'Adicionar curso',
           allLabel: 'Todos',
           viewLabel: 'Ver curso',
+          markLabel: 'Concluí',
+          undoLabel: 'Desfazer',
+          doneLabel: 'Concluído',
           filterLabel: 'Filtrar cursos por categoria',
           hours: '~ {count} horas',
           categories: { git: 'Git', python: 'Python', ai: 'IA', vision: 'Visão Computacional', data: 'Dados' },
@@ -2294,6 +2477,87 @@ export const translations: Record<Locale, Translations> = {
             abstract: 'Resumo',
             members: 'Integrantes do laboratório entre os autores',
             displayOrder: 'Ordem de exibição',
+          },
+        },
+        trailExercises: {
+          heading: 'Exercícios da trilha',
+          emptyState: 'Nenhum exercício cadastrado ainda.',
+          newLabel: 'Novo exercício',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este exercício definitivamente?',
+          fields: {
+            title: 'Título',
+            language: 'Linguagem',
+            statement: 'Enunciado',
+            starterCode: 'Código inicial',
+            stdin: 'Entrada que o programa recebe',
+            expectedOutput: 'Saída esperada',
+            hint: 'Dica',
+            competency: 'Competência',
+            displayOrder: 'Ordem',
+          },
+        },
+        trailModules: {
+          heading: 'Módulos da trilha',
+          emptyState: 'Nenhum módulo definido ainda.',
+          newLabel: 'Novo módulo',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este módulo definitivamente?',
+          fields: {
+            title: 'Título',
+            description: 'Descrição',
+            icon: 'Ícone',
+            featureTitle: 'Título do destaque',
+            featureDescription: 'Texto do destaque',
+            featureIcon: 'Ícone do destaque',
+            estimatedMinutes: 'Minutos',
+            activities: 'Atividades',
+            displayOrder: 'Ordem',
+          },
+        },
+        trailCompetencies: {
+          heading: 'Competências',
+          emptyState: 'Nenhuma competência definida ainda.',
+          newLabel: 'Nova competência',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir esta competência definitivamente?',
+          fields: {
+            title: 'Título',
+            description: 'Descrição',
+            icon: 'Ícone',
+            tag: 'Selo',
+            module: 'Módulo',
+            displayOrder: 'Ordem',
+          },
+        },
+        trailCompetencyItems: {
+          heading: 'Itens das competências',
+          emptyState: 'Nenhum item definido ainda.',
+          newLabel: 'Novo item',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este item definitivamente?',
+          fields: { label: 'Item', competency: 'Competência', displayOrder: 'Ordem' },
+        },
+        trailCourses: {
+          heading: 'Cursos da trilha',
+          emptyState: 'Nenhum curso cadastrado ainda.',
+          newLabel: 'Novo curso',
+          editLabel: 'Editar',
+          deleteLabel: 'Excluir',
+          confirmDelete: 'Excluir este curso definitivamente?',
+          fields: {
+            title: 'Título',
+            description: 'Descrição',
+            url: 'Link do curso',
+            category: 'Área',
+            level: 'Nível',
+            hours: 'Horas',
+            illustration: 'Ilustração',
+            displayOrder: 'Ordem',
           },
         },
         trailSteps: {

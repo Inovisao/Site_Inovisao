@@ -141,7 +141,7 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
         </div>
 
         <p className="sr-only" aria-live="polite">
-          {content.resultsLabel.replace('{count}', String(visible.length))}
+          {status === 'ready' ? content.resultsLabel.replace('{count}', String(visible.length)) : ''}
         </p>
 
         {status !== 'ready' && <DataState status={status} labels={content.states} onRetry={reload} />}
@@ -260,7 +260,8 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
                                 {/* Cada integrante leva ao cartão dele na página de Integrantes. */}
                                 <a
                                   href={`${content.labels.membersHref}#${memberAnchorId(member.name)}`}
-                                  aria-label={content.labels.memberLinkLabel.replace('{name}', member.name)}
+                                  // O nome visível precisa fazer parte do nome
+                                  // acessível; a ação entra depois, só para leitores.
                                   className="flex items-center gap-2 rounded-full border border-[#202863]/10 bg-[#f8faff] py-1 pl-1 pr-3 transition hover:border-[#2f6be6]/40 hover:bg-[#eef3ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2"
                                 >
                                   <span
@@ -270,6 +271,7 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
                                     {getInitials(member.name)}
                                   </span>
                                   <span className="text-xs font-semibold text-[#101d70]">{member.name}</span>
+                                  <span className="sr-only">{content.labels.memberLinkLabel.replace('{name}', '')}</span>
                                 </a>
                               </li>
                             ))}

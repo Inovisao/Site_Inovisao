@@ -1,0 +1,60 @@
+name: Publicar o site
+
+# Publica por token, de dentro do próprio repositório: o Cloudflare Pages
+# conectado ao Git exigiria aprovar um GitHub App na organização, e ela está
+# sem dono (ver docs/deploy.md). Aqui o Actions constrói e envia os arquivos
+# prontos; o Pages nem precisa conhecer o repositório.
+#
+# Segredos necessários (Settings → Secrets → Actions):
+#   CLOUDFLARE_API_TOKEN  — token com permissão "Cloudflare Pages: Edit"
+#   CLOUDFLARE_ACCOUNT_ID — identificador da conta, no painel do R2/Pages
+# Variável (Settings → Variables → Actions):
+#   PUBLIC_STRAPI_URL     — endereço da API, embutido no site no momento do build
+#   PUBLIC_SITE_URL       — endereço do próprio site, para canônica, hreflang e sitemap
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/publicar-site.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    name: Construir e enviar ao Cloudflare Pages
+    runs-on: ubuntu-latest
+    # Sem os segredos configurados, o passo de envio falharia no meio: melhor
+    # nem começar e deixar claro no histórico que falta configurar.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.PUBLIC_STRAPI_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm --prefix frontend ci
+
+      - name: Construir o site
+        env:
+          PUBLIC_STRAPI_URL: ${{ vars.PUBLIC_STRAPI_URL }}
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+          PUBLIC_RUNNER_URL: ${{ vars.PUBLIC_RUNNER_URL }}
+        run: npm --prefix frontend run build
+
+      - name: Enviar ao Cloudflare Pages
+        # Preso no commit, não na tag: a tag v3 pode ser movida para outro
+        # código, e esta etapa recebe o token da Cloudflare. Atualizar é trocar
+        # o SHA de propósito.
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy frontend/dist --project-name=inovisao --branch=main

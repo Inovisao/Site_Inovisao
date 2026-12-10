@@ -1,0 +1,29 @@
+# Segredos: o .env da máquina NUNCA entra na imagem — as variáveis são passadas
+# pelo host em tempo de execução. O .env.example continua útil como referência.
+.env
+.env.*
+!.env.example
+
+# Reinstalado dentro da imagem (binários nativos precisam ser os do Linux da imagem).
+node_modules
+
+# Reconstruídos na etapa de build.
+dist
+.strapi
+.tmp
+.cache
+build
+
+# Banco e uploads locais não devem virar parte da imagem.
+.tmp/data.db
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Nada disso é usado pelo servidor em produção.
+tests
+.git
+.gitignore
+.strapi-updater.json
+README.md
+Dockerfile
+.dockerignore

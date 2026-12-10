@@ -12,14 +12,22 @@ interface Props {
   pageKey: PageKey;
   // Indica se a página possui a seção hero (controla a navegação dinâmica). Só a Home usa true.
   hasHero?: boolean;
-  // Imagem para compartilhamento em redes sociais. Só as páginas que a informam
-  // ganham as metatags Open Graph; as demais ficam como estão.
+  // Imagem para compartilhamento em redes sociais. Quem não informa usa a foto
+  // da equipe: um link do laboratório compartilhado sem imagem nenhuma parece
+  // link quebrado em qualquer aplicativo de mensagem.
   image?: string;
   // Páginas de tela cheia, sem a barra de navegação (ex.: o cadastro, que tem o próprio "Voltar ao início").
   hideNavigation?: boolean;
 }
 
-const { title, description, pageKey, hasHero = false, image, hideNavigation = false } = Astro.props;
+const { title, description, pageKey, hasHero = false, image = '/imagens/hero_equipe.jpg', hideNavigation = false } = Astro.props;
+
+/*
+ * Endereços absolutos quando PUBLIC_SITE_URL existe (ver astro.config.mjs).
+ * Relativo serve para o navegador, mas hreflang, canônica e Open Graph só
+ * valem como URL inteira: é assim que buscador e aplicativo de mensagem leem.
+ */
+const absoluta = (caminho: string) => (Astro.site ? new URL(caminho, Astro.site).href : caminho);
 const currentPath = Astro.url.pathname;
 // A URL é a fonte de verdade do idioma: rotas sob "/pt-br" usam português, as demais usam inglês.
 const locale = getLocaleFromPath(currentPath);
@@ -231,21 +239,19 @@ const ptBrPath = ROUTES[pageKey]['pt-BR'];
     <title>{title}</title>
     <meta name="description" content={description} />
     <!-- Versões alternativas de idioma para SEO: cada página aponta para sua equivalente em inglês e em português. -->
-    <link rel="alternate" hreflang="en" href={enPath} />
-    <link rel="alternate" hreflang="pt-BR" href={ptBrPath} />
-    <link rel="alternate" hreflang="x-default" href={enPath} />
-    {
-      image && (
-        <>
-          <meta property="og:type" content="website" />
-          <meta property="og:title" content={title} />
-          <meta property="og:description" content={description} />
-          <meta property="og:image" content={image} />
-          <meta property="og:locale" content={locale === 'pt-BR' ? 'pt_BR' : 'en_US'} />
-          <meta name="twitter:card" content="summary" />
-        </>
-      )
-    }
+    <!-- A canônica vem do mapa de rotas, como o hreflang: a URL que o navegador
+         mostra pode ter barra no fim, e para o buscador isso seria outro endereço. -->
+    <link rel="canonical" href={absoluta(locale === 'pt-BR' ? ptBrPath : enPath)} />
+    <link rel="alternate" hreflang="en" href={absoluta(enPath)} />
+    <link rel="alternate" hreflang="pt-BR" href={absoluta(ptBrPath)} />
+    <link rel="alternate" hreflang="x-default" href={absoluta(enPath)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={absoluta(locale === 'pt-BR' ? ptBrPath : enPath)} />
+    <meta property="og:image" content={absoluta(image)} />
+    <meta property="og:locale" content={locale === 'pt-BR' ? 'pt_BR' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
     <!-- A versão no outro idioma já vem pré-carregada: a troca não espera a rede. -->
     <link rel="prefetch" href={locale === 'en' ? ptBrPath : enPath} />

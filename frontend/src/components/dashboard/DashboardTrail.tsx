@@ -28,8 +28,15 @@ import {
   type TrailCourse,
   type TrailModule,
   type TrailProgress,
+  type ExercicioDaTrilha,
+  type StrapiTrailCompetency,
+  type StrapiTrailCourse,
+  type StrapiTrailExercise,
+  type StrapiTrailModule,
 } from './trail/trailCatalog';
 import { CourseArt, FeatureGlyph, Icon, STATUS_STYLES } from './trail/TrailVisuals';
+import TrailExercise from './trail/TrailExercise';
+import TrailLectures from './trail/TrailLectures';
 
 /**
  * Trilha de Conhecimento: uma página contínua com o resumo da trilha, os
@@ -62,6 +69,24 @@ interface DashboardTrailProps {
   completed: string[];
   // Ausente para quem ainda não tem cadastro (o progresso vive no cadastro).
   onToggle?: (stepId: string, done: boolean) => Promise<void>;
+  // Cursos cadastrados pela coordenação; vazio cai no catálogo de demonstração.
+  courses?: TrailCourse[];
+  // Os mesmos cursos como vieram do Strapi, para o formulário de cadastro.
+  rawCourses?: StrapiTrailCourse[];
+  // Trilha cadastrada pela coordenação; vazia cai no catálogo de demonstração.
+  modules?: TrailModule[];
+  competencies?: TrailCompetency[];
+  rawModules?: StrapiTrailModule[];
+  rawCompetencies?: StrapiTrailCompetency[];
+  // Exercícios de programação, com terminal (ver trail/TrailExercise.tsx).
+  exercises?: ExercicioDaTrilha[];
+  rawExercises?: StrapiTrailExercise[];
+  completedExercises?: string[];
+  onFinishExercise?: (exercicioId: string) => Promise<void>;
+  // Conclui (ou desfaz) um item de competência e um curso. Ausentes para quem
+  // ainda não tem cadastro: o progresso mora nele.
+  onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
+  onToggleCourse?: (courseId: string, done: boolean) => Promise<void>;
   // Quem define as etapas (Host e coordenadores) ganha o formulário.
   canEdit: boolean;
   rawSteps: StrapiTrailStepEntity[];
@@ -198,12 +223,16 @@ function ModuleCard({
   progress,
   locale,
   trail,
+  onOpen,
 }: {
   module: TrailModule;
   index: number;
   progress: TrailProgress;
   locale: Locale;
   trail: DashboardTranslations['trail'];
+  // Leva às competências deste módulo. Ausente quando o módulo não tem
+  // nenhuma: botão que não leva a lugar nenhum é pior que botão nenhum.
+  onOpen?: () => void;
 }) {
   const { status, percent } = moduleProgress(progress, module.id);
   const style = STATUS_STYLES[status];
@@ -248,14 +277,16 @@ function ModuleCard({
             </span>
             <span className="w-11 shrink-0 text-right text-[1rem] font-semibold tabular-nums text-[#1b2559]">{percent}%</span>
           </div>
-          <button
-            type="button"
-            className={`${SMALL_BUTTON} h-[42px] w-[46px] sm:-mt-6`}
-            aria-label={fill(trail.modules.openLabel, { title })}
-            {...soonProps(trail.comingSoon)}
-          >
-            <Icon.chevronRight className="h-5 w-5" strokeWidth={2.2} />
-          </button>
+          {onOpen && (
+            <button
+              type="button"
+              className={`${SMALL_BUTTON} h-[42px] w-[46px] sm:-mt-6`}
+              aria-label={fill(trail.modules.openLabel, { title })}
+              onClick={onOpen}
+            >
+              <Icon.chevronRight className="h-5 w-5" strokeWidth={2.2} />
+            </button>
+          )}
         </div>
       </div>
     </Reveal>
@@ -268,13 +299,18 @@ function CompetencyCard({
   progress,
   locale,
   trail,
+  onToggleItem,
 }: {
   competency: TrailCompetency;
   index: number;
   progress: TrailProgress;
   locale: Locale;
   trail: DashboardTranslations['trail'];
+  onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
 }) {
+  // Enquanto a gravação não volta, o item já aparece marcado: a trilha é uma
+  // lista de afazeres, e esperar o servidor para ver o risco no papel trava a mão.
+  const [gravando, setGravando] = useState<string | null>(null);
   const { status, percent } = moduleProgress(progress, competency.moduleId);
   const started = status === 'in-progress' || status === 'completed' || status === 'awaiting-review';
   const style = STATUS_STYLES[status];
@@ -297,8 +333,9 @@ function CompetencyCard({
   return (
     <Reveal
       as="article"
+      id={`trail-competency-${competency.id}`}
       delay={index * 0.06}
-      className={`flex flex-col rounded-[16px] border px-4 pb-2 pt-4 sm:px-[18px] sm:pt-[18px] ${
+      className={`flex scroll-mt-28 flex-col rounded-[16px] border px-4 pb-2 pt-4 sm:px-[18px] sm:pt-[18px] ${
         started ? style.card : 'border-[#e2e6f0] bg-white'
       }`}
     >
@@ -325,9 +362,25 @@ function CompetencyCard({
             <li key={item.id} className="border-t border-[#eceff5]">
               <button
                 type="button"
-                className={`flex min-h-10 w-full items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING}`}
+                className={`flex min-h-10 w-full items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING} ${
+                  onToggleItem ? 'hover:bg-[#f6f8fe]' : ''
+                } ${gravando === item.id ? 'opacity-60' : ''}`}
                 aria-label={`${label} (${done ? trail.competencies.itemDone : trail.competencies.itemPending})`}
-                {...soonProps(trail.comingSoon)}
+                aria-pressed={onToggleItem ? done : undefined}
+                disabled={gravando === item.id}
+                onClick={
+                  onToggleItem
+                    ? async () => {
+                        setGravando(item.id);
+                        try {
+                          await onToggleItem(item.id, !done);
+                        } finally {
+                          setGravando(null);
+                        }
+                      }
+                    : undefined
+                }
+                {...(onToggleItem ? {} : soonProps(trail.comingSoon))}
               >
                 {done ? (
                   <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#39b06b] text-white">
@@ -347,17 +400,46 @@ function CompetencyCard({
   );
 }
 
-function CourseCard({ course, index, locale, trail }: { course: TrailCourse; index: number; locale: Locale; trail: DashboardTranslations['trail'] }) {
+function CourseCard({
+  course,
+  index,
+  locale,
+  trail,
+  done,
+  onToggleCourse,
+}: {
+  course: TrailCourse;
+  index: number;
+  locale: Locale;
+  trail: DashboardTranslations['trail'];
+  done: boolean;
+  onToggleCourse?: (courseId: string, done: boolean) => Promise<void>;
+}) {
   const viewClass = `${SMALL_BUTTON} h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold`;
+  const [gravando, setGravando] = useState(false);
   return (
-    <Reveal as="article" delay={(index % 3) * 0.05} className="flex gap-3 rounded-[14px] border border-[#e2e6f0] bg-white p-3 min-[1800px]:gap-5">
+    <Reveal
+      as="article"
+      delay={(index % 3) * 0.05}
+      className={`flex gap-3 rounded-[14px] border p-3 min-[1800px]:gap-5 ${
+        done ? 'border-[#39b06b]/40 bg-[#f3fbf6]' : 'border-[#e2e6f0] bg-white'
+      }`}
+    >
       <span className="h-[104px] w-[112px] shrink-0 overflow-hidden rounded-[12px] sm:h-[118px] sm:w-[112px] min-[1800px]:w-[148px]">
         <CourseArt kind={course.illustration} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col py-0.5">
-        <span className="w-fit rounded-md bg-[#eceffa] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#101d70]">
-          {trail.courses.categories[course.category]}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-fit rounded-md bg-[#eceffa] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#101d70]">
+            {trail.courses.categories[course.category]}
+          </span>
+          {done && (
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#e4f6ec] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[#1d7a46]">
+              <Icon.check className="h-3 w-3" strokeWidth={3.2} />
+              {trail.courses.doneLabel}
+            </span>
+          )}
+        </div>
         <h4 className="mt-1.5 text-[1.02rem] font-extrabold leading-tight text-[#101d70]">{course.title[locale]}</h4>
         <p className="mt-1 line-clamp-2 text-[0.82rem] leading-snug text-[#3b4566]">{course.description[locale]}</p>
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 whitespace-nowrap pt-2.5 text-[0.78rem] text-[#2c3557]">
@@ -369,13 +451,36 @@ function CourseCard({ course, index, locale, trail }: { course: TrailCourse; ind
             <Icon.clock className="h-4 w-4" />
             {fill(trail.courses.hours, { count: course.hours })}
           </span>
+          {/* Quem conclui é a própria pessoa: não há como o site saber que ela
+              terminou um curso que mora em outro lugar. */}
+          {onToggleCourse && (
+            <button
+              type="button"
+              disabled={gravando}
+              aria-pressed={done}
+              onClick={async () => {
+                setGravando(true);
+                try {
+                  await onToggleCourse(course.id, !done);
+                } finally {
+                  setGravando(false);
+                }
+              }}
+              className={`${SMALL_BUTTON} ml-auto h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold ${
+                gravando ? 'opacity-60' : ''
+              } ${done ? 'text-[#1d7a46]' : ''}`}
+            >
+              <Icon.check className="h-3.5 w-3.5" strokeWidth={2.6} />
+              {done ? trail.courses.undoLabel : trail.courses.markLabel}
+            </button>
+          )}
           {course.url ? (
-            <a href={course.url} target="_blank" rel="noreferrer" className={`${viewClass} ml-auto`}>
+            <a href={course.url} target="_blank" rel="noreferrer" className={`${viewClass} ${onToggleCourse ? '' : 'ml-auto'}`}>
               {trail.courses.viewLabel}
               <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
             </a>
           ) : (
-            <button type="button" className={`${viewClass} ml-auto`} {...soonProps(trail.comingSoon)}>
+            <button type="button" className={`${viewClass} ${onToggleCourse ? '' : 'ml-auto'}`} {...soonProps(trail.comingSoon)}>
               {trail.courses.viewLabel}
               <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
             </button>
@@ -393,7 +498,19 @@ export default function DashboardTrail({
   canManageCourses,
   steps,
   completed,
+  courses: cursosCadastrados,
+  rawCourses = [],
+  modules: modulosCadastrados,
+  competencies: competenciasCadastradas,
+  rawModules = [],
+  rawCompetencies = [],
+  exercises = [],
+  rawExercises = [],
+  completedExercises = [],
+  onFinishExercise,
   onToggle,
+  onToggleItem,
+  onToggleCourse,
   canEdit,
   rawSteps,
   jwt,
@@ -403,12 +520,17 @@ export default function DashboardTrail({
   const shouldReduceMotion = useReducedMotion();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [courseQuery, setCourseQuery] = useState<CourseQuery>(EMPTY_COURSE_QUERY);
+  // O cadastro de cursos fica recolhido: quem vem estudar não precisa vê-lo.
+  const [cadastroAberto, setCadastroAberto] = useState(false);
   const [coursePage, setCoursePage] = useState(1);
 
-  const summary = useMemo(() => summarizeTrail(TRAIL_MODULES, progress), [progress]);
+  const modulos = modulosCadastrados ?? TRAIL_MODULES;
+  const competencias = competenciasCadastradas ?? TRAIL_COMPETENCIES;
+  const summary = useMemo(() => summarizeTrail(modulos, progress), [modulos, progress]);
+  const catalogo = cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : DEMO_COURSES;
   const courses = useMemo(
-    () => queryCourses(DEMO_COURSES, courseQuery, locale, (category) => trail.courses.categories[category]),
-    [courseQuery, locale, trail],
+    () => queryCourses(catalogo, courseQuery, locale, (category) => trail.courses.categories[category]),
+    [catalogo, courseQuery, locale, trail],
   );
   const pageCount = Math.max(1, Math.ceil(courses.length / COURSES_PER_PAGE));
   const currentPage = Math.min(coursePage, pageCount);
@@ -459,6 +581,125 @@ export default function DashboardTrail({
     },
     { name: 'url', kind: 'text' },
     { name: 'description', kind: 'textarea', translatable: true },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const courseFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    {
+      name: 'category',
+      kind: 'select',
+      options: (['git', 'python', 'ai', 'vision', 'data'] as const).map((category) => ({
+        value: category,
+        label: trail.courses.categories[category],
+      })),
+    },
+    {
+      name: 'level',
+      kind: 'select',
+      options: (['beginner', 'intermediate', 'advanced'] as const).map((level) => ({
+        value: level,
+        label: trail.courses.levels[level],
+      })),
+    },
+    { name: 'hours', kind: 'number' },
+    { name: 'url', kind: 'text' },
+    { name: 'description', kind: 'textarea', translatable: true },
+    // A ilustração é escolhida entre as que a tela sabe desenhar; sem upload,
+    // o cartão nunca fica com uma imagem fora do padrão do portal.
+    {
+      name: 'illustration',
+      kind: 'select',
+      options: (['git-laptop', 'python', 'image-data', 'ai-chip', 'git-flow', 'layers'] as const).map((valor) => ({
+        value: valor,
+        label: valor,
+      })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  // A trilha em si. O módulo de cada competência e a competência de cada item
+  // vêm da lista do que já existe: digitar o id à mão quebraria o vínculo.
+  const moduleFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    { name: 'description', kind: 'textarea', translatable: true },
+    {
+      name: 'icon',
+      kind: 'select',
+      options: (['branch', 'code', 'image', 'brain', 'checklist', 'trophy'] as const).map((valor) => ({
+        value: valor,
+        label: valor,
+      })),
+    },
+    { name: 'estimatedMinutes', kind: 'number' },
+    { name: 'activities', kind: 'number' },
+    { name: 'featureTitle', kind: 'text', translatable: true },
+    { name: 'featureDescription', kind: 'textarea', translatable: true },
+    {
+      name: 'featureIcon',
+      kind: 'select',
+      options: (['github', 'branch', 'code', 'image', 'brain', 'checklist', 'trophy'] as const).map((valor) => ({
+        value: valor,
+        label: valor,
+      })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const competencyFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    { name: 'description', kind: 'textarea', translatable: true },
+    {
+      name: 'icon',
+      kind: 'select',
+      options: (['branch', 'python', 'image', 'brain'] as const).map((valor) => ({ value: valor, label: valor })),
+    },
+    {
+      name: 'tag',
+      kind: 'select',
+      options: [
+        { value: 'beginner', label: trail.competencies.tags.beginner },
+        { value: 'next-step', label: trail.competencies.tags.nextStep },
+      ],
+    },
+    {
+      name: 'module',
+      kind: 'relationOne',
+      options: rawModules.map((modulo) => ({ value: modulo.documentId, label: modulo.title })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const competencyItemFields: FieldDef[] = [
+    { name: 'label', kind: 'text', required: true, translatable: true },
+    {
+      name: 'competency',
+      kind: 'relationOne',
+      options: rawCompetencies.map((competencia) => ({ value: competencia.documentId, label: competencia.title })),
+    },
+    { name: 'displayOrder', kind: 'number' },
+  ];
+
+  const exerciseFields: FieldDef[] = [
+    { name: 'title', kind: 'text', required: true, translatable: true },
+    {
+      name: 'language',
+      kind: 'select',
+      options: [
+        { value: 'python', label: 'Python' },
+        { value: 'cpp', label: 'C++' },
+      ],
+    },
+    { name: 'statement', kind: 'textarea', translatable: true },
+    { name: 'starterCode', kind: 'textarea' },
+    { name: 'stdin', kind: 'textarea' },
+    { name: 'expectedOutput', kind: 'textarea' },
+    { name: 'hint', kind: 'textarea', translatable: true },
+    {
+      name: 'competency',
+      kind: 'relationOne',
+      options: rawCompetencies.map((competencia) => ({ value: competencia.documentId, label: competencia.title })),
+    },
     { name: 'displayOrder', kind: 'number' },
   ];
 
@@ -610,9 +851,21 @@ export default function DashboardTrail({
           <p className="mt-2 text-[clamp(0.95rem,1.13vw,1.13rem)] leading-relaxed text-[#3b4566]">{trail.modules.paragraph}</p>
         </div>
         <div className="mt-8 grid grid-cols-1 gap-[23px] lg:grid-cols-2 [&>*]:min-w-0">
-          {TRAIL_MODULES.map((module, index) => (
-            <ModuleCard key={module.id} module={module} index={index} progress={progress} locale={locale} trail={trail} />
-          ))}
+          {modulos.map((module, index) => {
+            // A primeira competência do módulo é o destino do botão do card.
+            const primeira = competencias.find((competency) => competency.moduleId === module.id);
+            return (
+              <ModuleCard
+                key={module.id}
+                module={module}
+                index={index}
+                progress={progress}
+                locale={locale}
+                trail={trail}
+                onOpen={primeira ? () => scrollTo(`trail-competency-${primeira.id}`) : undefined}
+              />
+            );
+          })}
         </div>
       </section>
 
@@ -626,8 +879,16 @@ export default function DashboardTrail({
             description={trail.competencies.paragraph}
           />
           <div className="mt-6 grid grid-cols-1 gap-[14px] md:grid-cols-2 2xl:grid-cols-4 [&>*]:min-w-0">
-            {TRAIL_COMPETENCIES.map((competency, index) => (
-              <CompetencyCard key={competency.id} competency={competency} index={index} progress={progress} locale={locale} trail={trail} />
+            {competencias.map((competency, index) => (
+              <CompetencyCard
+                key={competency.id}
+                competency={competency}
+                index={index}
+                progress={progress}
+                locale={locale}
+                trail={trail}
+                onToggleItem={onToggleItem}
+              />
             ))}
           </div>
         </section>
@@ -645,8 +906,10 @@ export default function DashboardTrail({
               canManageCourses ? (
                 <button
                   type="button"
+                  aria-expanded={cadastroAberto}
+                  aria-controls="trail-courses-cadastro"
+                  onClick={() => setCadastroAberto((aberto) => !aberto)}
                   className={`inline-flex h-[46px] shrink-0 items-center gap-3 rounded-[10px] bg-[#1b2560] px-6 text-[1rem] font-semibold text-white shadow-[0_10px_22px_-14px_rgba(19,32,111,0.8)] ${FOCUS_RING}`}
-                  {...soonProps(trail.comingSoon)}
                 >
                   <Icon.plus className="h-5 w-5" strokeWidth={2.2} />
                   {trail.courses.addLabel}
@@ -654,6 +917,22 @@ export default function DashboardTrail({
               ) : undefined
             }
           />
+
+          {canManageCourses && cadastroAberto && (
+            <div id="trail-courses-cadastro" className="mt-5 rounded-[14px] border border-[#e2e6f0] bg-[#fbfcff] p-4">
+              <ManagePanel
+                collection="trail-courses"
+                labels={content.manage}
+                formLabels={content.manage.trailCourses}
+                stateLabels={content.states}
+                fields={courseFields}
+                rows={rawCourses.map((curso) => ({ documentId: curso.documentId, label: curso.title }))}
+                entityById={new Map(rawCourses.map((curso) => [curso.documentId, curso as unknown as Record<string, unknown>]))}
+                jwt={jwt}
+                onChanged={onChanged}
+              />
+            </div>
+          )}
 
           {/* Pesquisa e filtros: tudo combinado, resultado na hora. */}
           <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center" role="search" aria-label={trail.courses.filterLabel}>
@@ -747,7 +1026,15 @@ export default function DashboardTrail({
             <>
               <div className="mt-4 grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
                 {pageCourses.map((course, index) => (
-                  <CourseCard key={course.id} course={course} index={index} locale={locale} trail={trail} />
+                  <CourseCard
+                    key={course.id}
+                    course={course}
+                    index={index}
+                    locale={locale}
+                    trail={trail}
+                    done={progress.completedCourses.includes(course.id)}
+                    onToggleCourse={onToggleCourse}
+                  />
                 ))}
               </div>
               <div className="mt-5">
@@ -767,6 +1054,78 @@ export default function DashboardTrail({
             </>
           )}
         </section>
+      </Reveal>
+
+      {/* Exercícios: o código roda aqui mesmo, e a saída decide o acerto. */}
+      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+        <section aria-labelledby="trail-exercises-heading">
+          <SectionPanelHeader
+            id="trail-exercises-heading"
+            icon={<Icon.code className="h-8 w-8" />}
+            title={trail.exercises.heading}
+            description={trail.exercises.paragraph}
+          />
+
+          {exercises.length === 0 ? (
+            <p className="mt-5 text-[0.95rem] text-[#5a6a92]">{trail.exercises.emptyState}</p>
+          ) : (
+            <>
+              {/* Dito uma vez, no topo: o primeiro "Executar" em Python demora. */}
+              <p className="mt-4 rounded-[10px] bg-[#f4f7ff] px-3.5 py-2.5 text-[0.85rem] text-[#3b4566]">
+                {trail.exercises.primeiraVez}
+              </p>
+              <div className="mt-4 grid gap-4">
+                {exercises.map((exercicio) => (
+                  <TrailExercise
+                    key={exercicio.id}
+                    locale={locale}
+                    textos={trail.exercises}
+                    concluido={completedExercises.includes(exercicio.id)}
+                    onConcluir={onFinishExercise}
+                    exercicio={{
+                      id: exercicio.id,
+                      titulo: exercicio.titulo[locale],
+                      enunciado: exercicio.enunciado[locale],
+                      linguagem: exercicio.linguagem,
+                      codigoInicial: exercicio.codigoInicial,
+                      saidaEsperada: exercicio.saidaEsperada,
+                      entrada: exercicio.entrada,
+                      dica: exercicio.dica[locale],
+                    }}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          {canEdit && (
+            <div className="mt-5 border-t border-[#eceff5] pt-5">
+              <ManagePanel
+                collection="trail-exercises"
+                labels={content.manage}
+                formLabels={content.manage.trailExercises}
+                stateLabels={content.states}
+                fields={exerciseFields}
+                rows={rawExercises.map((item) => ({ documentId: item.documentId, label: item.title }))}
+                entityById={new Map(rawExercises.map((item) => [item.documentId, item as unknown as Record<string, unknown>]))}
+                jwt={jwt}
+                onChanged={onChanged}
+              />
+            </div>
+          )}
+        </section>
+      </Reveal>
+
+      {/* Aulas do professor: vêm do memorial, já conferidas na fonte. */}
+      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+        <TrailLectures
+          locale={locale}
+          heading={trail.lectures.heading}
+          paragraph={trail.lectures.paragraph}
+          playLabel={trail.lectures.playLabel}
+          channelLabel={trail.lectures.channelLabel}
+          externalChannelLabel={trail.lectures.externalChannelLabel}
+        />
       </Reveal>
 
       {/* Etapas definidas pela coordenação: concluí-las libera o restante do portal. */}
@@ -835,7 +1194,54 @@ export default function DashboardTrail({
             )}
 
             {canEdit ? (
-              <div className="mt-5 border-t border-[#eceff5] pt-5">
+              <div className="mt-5 space-y-5 border-t border-[#eceff5] pt-5">
+                {/* A trilha em si: o que cada módulo é, o que ele cobra e o que
+                    a pessoa marca como feito. Os três ficam juntos porque um
+                    depende do outro para fazer sentido. */}
+                <ManagePanel
+                  collection="trail-modules"
+                  labels={content.manage}
+                  formLabels={content.manage.trailModules}
+                  stateLabels={content.states}
+                  fields={moduleFields}
+                  rows={rawModules.map((modulo) => ({ documentId: modulo.documentId, label: modulo.title }))}
+                  entityById={new Map(rawModules.map((m) => [m.documentId, m as unknown as Record<string, unknown>]))}
+                  jwt={jwt}
+                  onChanged={onChanged}
+                />
+                <ManagePanel
+                  collection="trail-competencies"
+                  labels={content.manage}
+                  formLabels={content.manage.trailCompetencies}
+                  stateLabels={content.states}
+                  fields={competencyFields}
+                  rows={rawCompetencies.map((c) => ({ documentId: c.documentId, label: c.title }))}
+                  entityById={new Map(rawCompetencies.map((c) => [c.documentId, c as unknown as Record<string, unknown>]))}
+                  jwt={jwt}
+                  onChanged={onChanged}
+                />
+                <ManagePanel
+                  collection="trail-competency-items"
+                  labels={content.manage}
+                  formLabels={content.manage.trailCompetencyItems}
+                  stateLabels={content.states}
+                  fields={competencyItemFields}
+                  rows={rawCompetencies.flatMap((c) =>
+                    (c.items ?? []).map((item) => ({ documentId: item.documentId, label: `${c.title} — ${item.label}` })),
+                  )}
+                  entityById={
+                    new Map(
+                      rawCompetencies.flatMap((c) =>
+                        (c.items ?? []).map((item) => [
+                          item.documentId,
+                          { ...item, competency: { documentId: c.documentId } } as unknown as Record<string, unknown>,
+                        ]),
+                      ),
+                    )
+                  }
+                  jwt={jwt}
+                  onChanged={onChanged}
+                />
                 <ManagePanel
                   collection="trail-steps"
                   labels={content.manage}

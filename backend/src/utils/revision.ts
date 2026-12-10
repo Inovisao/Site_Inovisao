@@ -32,7 +32,13 @@ export const NON_REVISION_FIELDS = new Set([
   'submittedBy',
   'submittedByUsername',
   'accessGranted',
+  // Progresso na trilha: é da pessoa, não do site. Guardá-lo numa revisão
+  // pendente o colocaria dentro de pendingChanges, que quem audita lê — e o
+  // conteúdo não precisa de aprovação nenhuma para valer.
   'trailProgress',
+  'completedTrailItems',
+  'completedTrailCourses',
+  'completedTrailExercises',
   'pendingChanges',
   'revisionDecision',
 ]);

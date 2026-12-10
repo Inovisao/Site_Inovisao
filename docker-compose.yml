@@ -1,0 +1,57 @@
+# Pilha local da API: Postgres + Strapi em contêiner. Serve para desenvolver com
+# o mesmo banco da produção (Neon também é Postgres) e para experimentar a
+# imagem antes de publicá-la. Veja docs/docker.md.
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: inovisao
+      POSTGRES_USER: inovisao
+      # Senha só deste Postgres local, que não é exposto para fora da máquina.
+      POSTGRES_PASSWORD: inovisao
+    # Volume nomeado: `docker compose down` não apaga o banco (para isso, -v).
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      # A API morre se subir antes do banco aceitar conexão; é este teste que
+      # segura o `depends_on` abaixo até o Postgres estar realmente pronto.
+      test: ['CMD-SHELL', 'pg_isready -U inovisao -d inovisao']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Exposto para poder inspecionar o banco da máquina (psql, DBeaver).
+    ports:
+      - '5432:5432'
+
+  api:
+    build:
+      context: ./backend
+      # Endereço por onde o navegador alcança esta API; embutido no painel admin.
+      args:
+        STRAPI_ADMIN_BACKEND_URL: http://localhost:1337
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: inovisao
+      DATABASE_USERNAME: inovisao
+      DATABASE_PASSWORD: inovisao
+      DATABASE_SSL: 'false'
+      # Segredos de desenvolvimento. Em produção cada um vem do cofre do host
+      # (ver docs/docker.md) e nunca de um arquivo versionado.
+      APP_KEYS: desenvolvimento1,desenvolvimento2
+      API_TOKEN_SALT: desenvolvimento
+      ADMIN_JWT_SECRET: desenvolvimento
+      TRANSFER_TOKEN_SALT: desenvolvimento
+      JWT_SECRET: desenvolvimento
+      ENCRYPTION_KEY: desenvolvimento
+      INOVISAO_SITE_ORIGINS: http://localhost:4321
+    ports:
+      - '1337:1337'
+
+volumes:
+  dados-postgres:
