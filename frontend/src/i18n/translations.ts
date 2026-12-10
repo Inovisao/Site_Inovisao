@@ -241,6 +241,7 @@ export interface DashboardTranslations {
       semSaida: string;
       semRede: string;
       semCompilador: string;
+  tempoEsgotado: string;
       feito: string;
       primeiraVez: string;
     };
@@ -1264,6 +1265,7 @@ export const translations: Record<Locale, Translations> = {
           semSaida: '(the program printed nothing)',
           semRede: 'We could not run your code now. Check your connection and try again.',
           semCompilador: 'The C++ compiler is not configured on this site yet. Python exercises still work.',
+          tempoEsgotado: 'The program ran for too long and was stopped. Look for a loop that never ends.',
           feito: 'Done',
           primeiraVez: 'The first Python run downloads the interpreter (a few MB). It is cached afterwards.',
         },
@@ -2211,6 +2213,7 @@ export const translations: Record<Locale, Translations> = {
           semSaida: '(o programa não imprimiu nada)',
           semRede: 'Não conseguimos executar agora. Veja sua conexão e tente de novo.',
           semCompilador: 'O compilador de C++ ainda não está configurado neste site. Os exercícios de Python funcionam.',
+          tempoEsgotado: 'O programa rodou tempo demais e foi encerrado. Procure um laço que não termina.',
           feito: 'Concluído',
           primeiraVez: 'A primeira execução em Python baixa o interpretador (alguns MB). Depois disso fica no cache.',
         },

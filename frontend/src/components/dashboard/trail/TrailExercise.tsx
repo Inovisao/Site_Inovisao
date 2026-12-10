@@ -64,7 +64,9 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
     }
 
     setSaida(resultado.saida);
-    setErro(resultado.erro);
+    // "tempo-esgotado" vem do worker encerrado: é quase sempre um laço sem fim,
+    // e dizer isso poupa a pessoa de procurar outro erro no código.
+    setErro(resultado.erro === 'tempo-esgotado' ? textos.tempoEsgotado : resultado.erro);
 
     const passou = !resultado.erro && saidaConfere(resultado.saida, exercicio.saidaEsperada);
     setAcertou(passou);

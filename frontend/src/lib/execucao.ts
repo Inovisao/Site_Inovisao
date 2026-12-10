@@ -26,64 +26,35 @@ export interface ResultadoExecucao {
   executou: boolean;
 }
 
-const VERSAO_PYODIDE = 'v0.26.4';
 const RUNNER_URL = import.meta.env.PUBLIC_RUNNER_URL ?? '';
 
-interface Pyodide {
-  runPythonAsync: (codigo: string) => Promise<unknown>;
-  setStdout: (opcoes: { batched: (texto: string) => void }) => void;
-  setStderr: (opcoes: { batched: (texto: string) => void }) => void;
-  setStdin: (opcoes: { stdin: () => string }) => void;
-}
-
-let pyodidePromessa: Promise<Pyodide> | null = null;
-
-/**
- * Carrega o Pyodide uma vez por aba. A promessa é guardada (e não o resultado)
- * para que dois exercícios abertos ao mesmo tempo não baixem tudo duas vezes.
+/*
+ * Quanto tempo um exercício pode rodar antes de ser encerrado.
+ *
+ * Não é proteção contra código malicioso — disso cuida o isolamento do worker.
+ * É para quem escreveu um laço sem fim: em vez de esperar para sempre, recebe
+ * de volta um aviso.
  */
-function carregarPyodide(): Promise<Pyodide> {
-  if (!pyodidePromessa) {
-    pyodidePromessa = import(/* @vite-ignore */ `https://cdn.jsdelivr.net/pyodide/${VERSAO_PYODIDE}/full/pyodide.mjs`)
-      .then((modulo: { loadPyodide: (o: { indexURL: string }) => Promise<Pyodide> }) =>
-        modulo.loadPyodide({ indexURL: `https://cdn.jsdelivr.net/pyodide/${VERSAO_PYODIDE}/full/` }),
-      )
-      .catch((erro) => {
-        // Sem isto, uma falha de rede deixaria a promessa rejeitada para sempre
-        // e nenhuma tentativa seguinte funcionaria.
-        pyodidePromessa = null;
-        throw erro;
-      });
-  }
-  return pyodidePromessa;
-}
+const LIMITE_MS = 15_000;
 
 export async function executarPython(codigo: string, entrada = ''): Promise<ResultadoExecucao> {
-  let pyodide: Pyodide;
-  try {
-    pyodide = await carregarPyodide();
-  } catch {
-    return { saida: '', erro: 'offline', executou: false };
-  }
+  if (typeof Worker === 'undefined') return { saida: '', erro: 'offline', executou: false };
 
-  const saida: string[] = [];
-  const erro: string[] = [];
-  const linhas = entrada.length > 0 ? entrada.split('\n') : [];
-  let proximaLinha = 0;
+  const worker = new Worker(new URL('./workers/python.worker.ts', import.meta.url), { type: 'module' });
 
-  pyodide.setStdout({ batched: (texto) => saida.push(texto) });
-  pyodide.setStderr({ batched: (texto) => erro.push(texto) });
-  // input() lê a entrada do exercício, linha a linha, como faria um terminal.
-  pyodide.setStdin({ stdin: () => linhas[proximaLinha++] ?? '' });
+  return new Promise<ResultadoExecucao>((resolver) => {
+    const encerrar = (resultado: ResultadoExecucao) => {
+      clearTimeout(relogio);
+      worker.terminate();
+      resolver(resultado);
+    };
 
-  try {
-    await pyodide.runPythonAsync(codigo);
-  } catch (falha) {
-    // Erro de sintaxe ou exceção: é resultado do exercício, não defeito do site.
-    erro.push(String((falha as Error).message ?? falha));
-  }
+    const relogio = setTimeout(() => encerrar({ saida: '', erro: 'tempo-esgotado', executou: true }), LIMITE_MS);
 
-  return { saida: saida.join('\n'), erro: erro.join('\n'), executou: true };
+    worker.onmessage = (evento: MessageEvent<ResultadoExecucao>) => encerrar(evento.data);
+    worker.onerror = () => encerrar({ saida: '', erro: 'offline', executou: false });
+    worker.postMessage({ codigo, entrada });
+  });
 }
 
 interface RespostaPiston {

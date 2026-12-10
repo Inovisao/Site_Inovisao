@@ -195,4 +195,42 @@ test.describe('resolver pela tela', () => {
       await request.delete(`${API}/api/trail-exercises/${exercicioId}`, coordenador);
     }
   });
+
+  test('código do exercício não alcança a sessão de quem está resolvendo', async ({ page, request }) => {
+    // O Pyodide dá ao Python acesso ao ambiente que o hospeda. Se isso rodasse
+    // na janela do portal, um exercício cadastrado com código malicioso leria o
+    // token de quem clicasse em "Executar". No worker não há localStorage.
+    const coordenador = comToken('coordenador');
+    const criado = await request.post(`${API}/api/trail-exercises`, {
+      data: {
+        data: {
+          title: 'Tentativa de ler a sessão',
+          language: 'python',
+          statement: 'Exercício de teste.',
+          starterCode: 'import js\nprint(js.localStorage.getItem("inovisao.session"))',
+          expectedOutput: 'nada',
+          displayOrder: 9,
+        },
+      },
+      ...coordenador,
+    });
+    expect(criado.ok()).toBeTruthy();
+    const exercicioId = (await criado.json()).data.documentId;
+
+    try {
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await page.mouse.move(900, 400);
+
+      const exercicio = page.locator('article').filter({ hasText: 'Tentativa de ler a sessão' }).first();
+      await exercicio.getByRole('button', { name: 'Executar' }).click();
+      await expect(exercicio.locator('pre').first()).toBeVisible({ timeout: 90_000 });
+
+      const mostrado = await exercicio.innerText();
+      expect(mostrado, 'o código do exercício alcançou a sessão').not.toContain('jwt');
+      expect(mostrado).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}/);
+    } finally {
+      await request.delete(`${API}/api/trail-exercises/${exercicioId}`, coordenador);
+    }
+  });
 });
