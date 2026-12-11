@@ -1,5 +1,9 @@
 # Colocar o site no ar
 
+> **Quer só subir para testar, agora?** Vá para [publicar-agora.md](publicar-agora.md):
+> é o mesmo caminho, encurtado, com os valores já preenchidos e sem o que não
+> faz falta num teste. Este documento aqui é a referência completa.
+
 Roteiro de ponta a ponta, do repositório ao site publicado. Siga na ordem: cada
 serviço precisa de um endereço ou de uma chave do anterior.
 

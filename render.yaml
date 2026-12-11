@@ -1,0 +1,58 @@
+# Receita do serviço no Render.
+#
+# Com este arquivo no repositório, o Render monta o serviço sozinho: em vez de
+# preencher vinte campos à mão, escolha "New → Blueprint", aponte para este
+# repositório e confirme. Os segredos são gerados pelo próprio Render
+# (generateValue), e só o que vem de fora fica para você colar.
+#
+# As variáveis marcadas com "sync: false" aparecem em branco no painel e são as
+# únicas que exigem alguma coisa sua:
+#   DATABASE_URL          — a string de conexão do Neon
+#   INOVISAO_SITE_ORIGINS — o endereço do site (quem pode chamar esta API)
+#   INOVISAO_SITE_URL     — o mesmo endereço, usado nos links dos e-mails
+services:
+  - type: web
+    name: inovisao-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    # O plano gratuito dorme depois de 15 minutos sem acesso, e a primeira
+    # visita do dia fica sem dados enquanto o servidor acorda.
+    plan: starter
+    healthCheckPath: /api/members
+    envVars:
+      - key: NODE_ENV
+        value: production
+
+      # Gerados pelo Render: ninguém precisa ver nem guardar estes valores.
+      - key: APP_KEYS
+        generateValue: true
+      - key: API_TOKEN_SALT
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: TRANSFER_TOKEN_SALT
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+
+      - key: DATABASE_CLIENT
+        value: postgres
+      - key: DATABASE_SSL
+        value: true
+      - key: DATABASE_URL
+        sync: false
+
+      - key: INOVISAO_SITE_ORIGINS
+        sync: false
+      - key: INOVISAO_SITE_URL
+        sync: false
+
+      # Conta e dados de demonstração não existem em produção.
+      - key: INOVISAO_DEV_ADMIN_ENABLED
+        value: false
+      - key: INOVISAO_DEV_SEED_ENABLED
+        value: false
