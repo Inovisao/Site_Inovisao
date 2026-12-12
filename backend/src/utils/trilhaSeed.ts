@@ -37,7 +37,8 @@ type Competencia = {
   titleEn: string;
   description: string;
   descriptionEn: string;
-  itens: { label: string; labelEn: string }[];
+  // url: onde estudar o item. Sem ela, o item diz o que aprender e não onde.
+  itens: { label: string; labelEn: string; url?: string }[];
   exercicios?: Exercicio[];
 };
 
@@ -71,9 +72,21 @@ const CURRICULO: Modulo[] = [
         description: 'Navegar, mover arquivos e automatizar o repetitivo sem sair do teclado.',
         descriptionEn: 'Navigate, move files and automate the repetitive without leaving the keyboard.',
         itens: [
-          { label: 'Navegação e manipulação de arquivos', labelEn: 'Navigating and handling files' },
-          { label: 'Permissões e processos', labelEn: 'Permissions and processes' },
-          { label: 'Scripts de automação', labelEn: 'Automation scripts' },
+          {
+            label: 'Navegação e manipulação de arquivos',
+            labelEn: 'Navigating and handling files',
+            url: 'https://linuxcommand.org/lc3_learning_the_shell.php',
+          },
+          {
+            label: 'Permissões e processos',
+            labelEn: 'Permissions and processes',
+            url: 'https://linuxcommand.org/lc3_lts0090.php',
+          },
+          {
+            label: 'Scripts de automação',
+            labelEn: 'Automation scripts',
+            url: 'https://www.gnu.org/software/bash/manual/bash.html',
+          },
         ],
       },
       {
@@ -84,22 +97,22 @@ const CURRICULO: Modulo[] = [
         description: 'Versionar o código e isolar as dependências de cada projeto.',
         descriptionEn: 'Version the code and isolate each project dependencies.',
         itens: [
-          { label: 'Commits, branches e histórico', labelEn: 'Commits, branches and history' },
-          { label: 'Pull request e revisão', labelEn: 'Pull request and review' },
-          { label: 'Ambientes com Conda', labelEn: 'Environments with Conda' },
-        ],
-      },
-      {
-        icon: 'branch',
-        tag: 'next-step',
-        title: 'LaTeX e Overleaf',
-        titleEn: 'LaTeX and Overleaf',
-        description: 'Escrever artigo com citação, figura e tabela que não quebram na submissão.',
-        descriptionEn: 'Write papers with citations, figures and tables that survive submission.',
-        itens: [
-          { label: 'Estrutura de um artigo', labelEn: 'Paper structure' },
-          { label: 'Citações e referências', labelEn: 'Citations and references' },
-          { label: 'Figuras, tabelas e equações', labelEn: 'Figures, tables and equations' },
+          {
+            label: 'Commits, branches e histórico',
+            labelEn: 'Commits, branches and history',
+            // O Pro Git tem tradução para o português, mantida pelo próprio projeto.
+            url: 'https://git-scm.com/book/pt-br/v2',
+          },
+          {
+            label: 'Pull request e revisão',
+            labelEn: 'Pull request and review',
+            url: 'https://docs.github.com/pt/pull-requests',
+          },
+          {
+            label: 'Ambientes com Conda',
+            labelEn: 'Environments with Conda',
+            url: 'https://docs.conda.io/projects/conda/en/stable/user-guide/getting-started.html',
+          },
         ],
       },
     ],
@@ -121,9 +134,22 @@ const CURRICULO: Modulo[] = [
         description: 'Tipos, listas, dicionários e as estruturas que aparecem em todo script de pesquisa.',
         descriptionEn: 'Types, lists, dictionaries and the structures found in every research script.',
         itens: [
-          { label: 'Variáveis, listas e dicionários', labelEn: 'Variables, lists and dictionaries' },
-          { label: 'Condições e repetição', labelEn: 'Conditions and loops' },
-          { label: 'Funções e reaproveitamento', labelEn: 'Functions and reuse' },
+          {
+            label: 'Variáveis, listas e dicionários',
+            labelEn: 'Variables, lists and dictionaries',
+            // A documentação do Python tem tradução oficial em português.
+            url: 'https://docs.python.org/pt-br/3/tutorial/datastructures.html',
+          },
+          {
+            label: 'Condições e repetição',
+            labelEn: 'Conditions and loops',
+            url: 'https://docs.python.org/pt-br/3/tutorial/controlflow.html',
+          },
+          {
+            label: 'Funções e reaproveitamento',
+            labelEn: 'Functions and reuse',
+            url: 'https://docs.python.org/pt-br/3/tutorial/modules.html',
+          },
         ],
         exercicios: [
           {
@@ -185,9 +211,21 @@ const CURRICULO: Modulo[] = [
         description: 'O trabalho que sustenta todo detector: marcar, revisar e exportar anotação confiável.',
         descriptionEn: 'The work behind every detector: mark, review and export reliable annotation.',
         itens: [
-          { label: 'Caixas delimitadoras e classes', labelEn: 'Bounding boxes and classes' },
-          { label: 'Formatos de anotação (JSON, YOLO)', labelEn: 'Annotation formats (JSON, YOLO)' },
-          { label: 'Revisão e consistência entre anotadores', labelEn: 'Review and inter-annotator consistency' },
+          {
+            label: 'Caixas delimitadoras e classes',
+            labelEn: 'Bounding boxes and classes',
+            url: 'https://docs.cvat.ai/docs/getting_started/',
+          },
+          {
+            label: 'Formatos de anotação (JSON, YOLO)',
+            labelEn: 'Annotation formats (JSON, YOLO)',
+            url: 'https://docs.ultralytics.com/datasets/detect/',
+          },
+          {
+            label: 'Revisão e consistência entre anotadores',
+            labelEn: 'Review and inter-annotator consistency',
+            url: 'https://docs.cvat.ai/docs/manual/',
+          },
         ],
         exercicios: [
           {
@@ -225,9 +263,21 @@ const CURRICULO: Modulo[] = [
         description: 'Ler, transformar e salvar imagem com a biblioteca que o laboratório mais usa.',
         descriptionEn: 'Read, transform and save images with the library the lab uses most.',
         itens: [
-          { label: 'Leitura, exibição e escrita de imagens', labelEn: 'Reading, showing and writing images' },
-          { label: 'Filtros e operações morfológicas', labelEn: 'Filters and morphological operations' },
-          { label: 'Segmentação por cor e por limiar', labelEn: 'Color and threshold segmentation' },
+          {
+            label: 'Leitura, exibição e escrita de imagens',
+            labelEn: 'Reading, showing and writing images',
+            url: 'https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html',
+          },
+          {
+            label: 'Filtros e operações morfológicas',
+            labelEn: 'Filters and morphological operations',
+            url: 'https://docs.opencv.org/4.x/d9/d61/tutorial_py_morphological_ops.html',
+          },
+          {
+            label: 'Segmentação por cor e por limiar',
+            labelEn: 'Color and threshold segmentation',
+            url: 'https://docs.opencv.org/4.x/d7/d4d/tutorial_py_thresholding.html',
+          },
         ],
       },
     ],
@@ -248,9 +298,21 @@ const CURRICULO: Modulo[] = [
         description: 'Treinar, testar e entender o que a métrica está dizendo antes de confiar no resultado.',
         descriptionEn: 'Train, test and understand the metric before trusting the result.',
         itens: [
-          { label: 'Treino sem código (Teachable Machine)', labelEn: 'No-code training (Teachable Machine)' },
-          { label: 'Separação entre treino e teste', labelEn: 'Train and test split' },
-          { label: 'Acurácia, precisão e revocação', labelEn: 'Accuracy, precision and recall' },
+          {
+            label: 'Treino sem código (Teachable Machine)',
+            labelEn: 'No-code training (Teachable Machine)',
+            url: 'https://teachablemachine.withgoogle.com/',
+          },
+          {
+            label: 'Separação entre treino e teste',
+            labelEn: 'Train and test split',
+            url: 'https://scikit-learn.org/stable/modules/cross_validation.html',
+          },
+          {
+            label: 'Acurácia, precisão e revocação',
+            labelEn: 'Accuracy, precision and recall',
+            url: 'https://scikit-learn.org/stable/modules/model_evaluation.html',
+          },
         ],
         exercicios: [
           {
@@ -289,9 +351,154 @@ const CURRICULO: Modulo[] = [
         description: 'Grafo de computação, derivadas e o laço de treino que está por trás de toda rede.',
         descriptionEn: 'Computation graph, derivatives and the training loop behind every network.',
         itens: [
-          { label: 'Tensores e grafo de computação', labelEn: 'Tensors and the computation graph' },
-          { label: 'Derivadas parciais e gradiente', labelEn: 'Partial derivatives and gradient' },
-          { label: 'Laço de treino e validação', labelEn: 'Training and validation loop' },
+          {
+            label: 'Tensores e grafo de computação',
+            labelEn: 'Tensors and the computation graph',
+            url: 'https://pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html',
+          },
+          {
+            label: 'Derivadas parciais e gradiente',
+            labelEn: 'Partial derivatives and gradient',
+            url: 'https://pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html',
+          },
+          {
+            label: 'Laço de treino e validação',
+            labelEn: 'Training and validation loop',
+            url: 'https://pytorch.org/tutorials/beginner/basics/optimization_tutorial.html',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    /*
+     * Escrita científica fecha a trilha porque é o passo que depende de todos
+     * os outros: só se escreve o artigo depois de ter resultado. É um módulo
+     * sem exercício de terminal, e isso é da natureza dele — aqui se aprende
+     * lendo a documentação e escrevendo o próprio texto, não rodando código.
+     */
+    chave: 'escrita',
+    icon: 'checklist',
+    title: 'Escrita científica com LaTeX',
+    titleEn: 'Scientific writing with LaTeX',
+    description:
+      'Artigo, slide e pôster que não quebram na submissão. Tudo o que o laboratório publica passa por aqui.',
+    descriptionEn: 'Papers, slides and posters that survive submission. Everything the lab publishes goes through here.',
+    competencias: [
+      {
+        icon: 'branch',
+        tag: 'beginner',
+        title: 'Primeiros passos no LaTeX',
+        titleEn: 'First steps in LaTeX',
+        description: 'O que é, por que o laboratório escreve assim e como ler a mensagem quando a compilação falha.',
+        descriptionEn: 'What it is, why the lab writes this way, and how to read the message when compilation fails.',
+        itens: [
+          {
+            label: 'LaTeX em 30 minutos',
+            labelEn: 'LaTeX in 30 minutes',
+            url: 'https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes',
+          },
+          {
+            label: 'Criar o primeiro documento',
+            labelEn: 'Create your first document',
+            url: 'https://www.overleaf.com/learn/latex/Creating_a_document_in_LaTeX',
+          },
+          {
+            // Erro de compilação é onde todo mundo trava na primeira semana.
+            label: 'Entender o erro de compilação',
+            labelEn: 'Understand the compilation error',
+            url: 'https://www.overleaf.com/learn/latex/Errors',
+          },
+        ],
+      },
+      {
+        icon: 'branch',
+        tag: 'next-step',
+        title: 'Estrutura do artigo',
+        titleEn: 'Paper structure',
+        description: 'Seções, numeração automática e referência cruzada que continua certa depois de reordenar tudo.',
+        descriptionEn: 'Sections, automatic numbering and cross references that stay right after reordering.',
+        itens: [
+          {
+            label: 'Seções, capítulos e sumário',
+            labelEn: 'Sections, chapters and table of contents',
+            url: 'https://www.overleaf.com/learn/latex/Sections_and_chapters',
+          },
+          {
+            label: 'Referência cruzada a seções, equações e figuras',
+            labelEn: 'Cross referencing sections, equations and figures',
+            url: 'https://www.overleaf.com/learn/latex/Cross_referencing_sections,_equations_and_floats',
+          },
+          {
+            label: 'Dividir um texto grande em arquivos',
+            labelEn: 'Splitting a large document into files',
+            url: 'https://www.overleaf.com/learn/latex/Management_in_a_large_project',
+          },
+        ],
+      },
+      {
+        icon: 'image',
+        tag: 'next-step',
+        title: 'Matemática, figuras e tabelas',
+        titleEn: 'Math, figures and tables',
+        description: 'O que mais aparece num artigo de visão computacional: equação, imagem de resultado e tabela comparativa.',
+        descriptionEn: 'What shows up most in a computer vision paper: equations, result images and comparison tables.',
+        itens: [
+          {
+            label: 'Expressões matemáticas',
+            labelEn: 'Mathematical expressions',
+            url: 'https://www.overleaf.com/learn/latex/Mathematical_expressions',
+          },
+          {
+            label: 'Inserir imagens',
+            labelEn: 'Inserting images',
+            url: 'https://www.overleaf.com/learn/latex/Inserting_Images',
+          },
+          { label: 'Tabelas', labelEn: 'Tables', url: 'https://www.overleaf.com/learn/latex/Tables' },
+        ],
+      },
+      {
+        icon: 'branch',
+        tag: 'next-step',
+        title: 'Bibliografia e português',
+        titleEn: 'Bibliography and Portuguese',
+        description: 'Citar sem digitar referência à mão, e escrever em português sem quebrar a hifenização.',
+        descriptionEn: 'Cite without typing references by hand, and write in Portuguese without breaking hyphenation.',
+        itens: [
+          {
+            label: 'Bibliografia com biblatex',
+            labelEn: 'Bibliography with biblatex',
+            url: 'https://www.overleaf.com/learn/latex/Bibliography_management_with_biblatex',
+          },
+          {
+            // babel: sem ele o texto em português hifeniza como se fosse inglês.
+            label: 'Escrever em português (babel)',
+            labelEn: 'Writing in Portuguese (babel)',
+            url: 'https://www.overleaf.com/learn/latex/International_language_support',
+          },
+          {
+            label: 'Modelos prontos de conferência',
+            labelEn: 'Ready-made conference templates',
+            url: 'https://www.overleaf.com/latex/templates',
+          },
+        ],
+      },
+      {
+        icon: 'brain',
+        tag: 'next-step',
+        title: 'Apresentar o trabalho',
+        titleEn: 'Presenting the work',
+        description: 'Slide e pôster saem do mesmo LaTeX do artigo; e onde consultar quando a dúvida é de sintaxe.',
+        descriptionEn: 'Slides and posters come from the same LaTeX as the paper; and where to look up syntax.',
+        itens: [
+          { label: 'Slides com Beamer', labelEn: 'Slides with Beamer', url: 'https://www.overleaf.com/learn/latex/Beamer' },
+          { label: 'Pôster', labelEn: 'Poster', url: 'https://www.overleaf.com/learn/latex/Posters' },
+          {
+            // lshort: a introdução livre mais usada, distribuída pelo CTAN.
+            label: 'Introdução de referência (lshort, CTAN)',
+            labelEn: 'Reference introduction (lshort, CTAN)',
+            url: 'https://ctan.org/pkg/lshort',
+          },
         ],
       },
     ],
@@ -351,6 +558,7 @@ export async function seedTrilha(strapi: Core.Strapi) {
           data: {
             label: item.label,
             labelEn: item.labelEn,
+            url: item.url,
             competency: criadaCompetencia.documentId,
             displayOrder: ordemItem + 1,
           },

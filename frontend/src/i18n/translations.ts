@@ -223,7 +223,15 @@ export interface DashboardTranslations {
     welcome: { eyebrow: string; heading: string; paragraph: string; reading: string; minutes: string; material: string; cta: string };
     modules: { heading: string; paragraph: string; openLabel: string };
     statuses: { notStarted: string; inProgress: string; completed: string; locked: string; awaitingReview: string };
-    competencies: { heading: string; paragraph: string; tags: { beginner: string; nextStep: string }; itemDone: string; itemPending: string };
+    competencies: {
+      heading: string;
+      paragraph: string;
+      tags: { beginner: string; nextStep: string };
+      itemDone: string;
+      itemPending: string;
+      // Link do material de estudo do item, quando houver.
+      studyLabel: string;
+    };
     // Exercícios de programação: enunciado, editor e terminal (ver trail/TrailExercise.tsx).
     exercises: {
       heading: string;
@@ -1253,6 +1261,7 @@ export const translations: Record<Locale, Translations> = {
           paragraph: 'Track your progress by competency, see what you have achieved and the next steps of your trail.',
           tags: { beginner: 'Beginner', nextStep: 'Next step' },
           itemDone: 'completed',
+          studyLabel: 'Study',
           itemPending: 'pending',
         },
         exercises: {
@@ -2204,6 +2213,7 @@ export const translations: Record<Locale, Translations> = {
           paragraph: 'Acompanhe seu progresso por competência, veja o que já conquistou e os próximos passos da sua trilha.',
           tags: { beginner: 'Iniciante', nextStep: 'Próximo passo' },
           itemDone: 'concluído',
+          studyLabel: 'Estudar',
           itemPending: 'pendente',
         },
         exercises: {

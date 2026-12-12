@@ -366,6 +366,48 @@ test('link de curso com esquema perigoso é recusado pelo servidor', async ({ re
   await request.delete(`${API}/api/trail-courses/${(await aceito.json()).data.documentId}`, autenticado);
 });
 
+test('o item de competência leva ao material, e recusa link perigoso', async ({ request }) => {
+  /*
+   * O item dizia o que aprender e não onde: a parte teórica da trilha era uma
+   * lista de assuntos sem material. O link entra com a mesma recusa do curso,
+   * porque vai parar num href do mesmo jeito.
+   */
+  const autenticado = comToken('coordenador');
+  const marca = Date.now();
+  let moduloId = '';
+
+  try {
+    const modulo = await request.post(`${API}/api/trail-modules`, {
+      data: { data: { title: `Módulo com material ${marca}`, icon: 'branch', displayOrder: 1 } },
+      ...autenticado,
+    });
+    expect(modulo.ok(), `criar módulo (HTTP ${modulo.status()})`).toBeTruthy();
+    moduloId = (await modulo.json()).data.documentId;
+
+    const competencia = await request.post(`${API}/api/trail-competencies`, {
+      data: { data: { title: `Competência com material ${marca}`, icon: 'branch', tag: 'beginner', module: moduloId } },
+      ...autenticado,
+    });
+    expect(competencia.ok(), `criar competência (HTTP ${competencia.status()})`).toBeTruthy();
+    const competenciaId = (await competencia.json()).data.documentId;
+
+    const recusado = await request.post(`${API}/api/trail-competency-items`, {
+      data: { data: { label: 'Item com link ruim', competency: competenciaId, url: 'javascript:alert(1)' } },
+      ...autenticado,
+    });
+    expect(recusado.status(), 'link com esquema perigoso precisa ser recusado').toBe(400);
+
+    const aceito = await request.post(`${API}/api/trail-competency-items`, {
+      data: { data: { label: 'Item com material', competency: competenciaId, url: 'https://exemplo.br/material' } },
+      ...autenticado,
+    });
+    expect(aceito.ok(), `item com link bom deveria ser aceito (HTTP ${aceito.status()})`).toBeTruthy();
+    expect((await aceito.json()).data.url).toBe('https://exemplo.br/material');
+  } finally {
+    if (moduloId) await request.delete(`${API}/api/trail-modules/${moduloId}`, autenticado);
+  }
+});
+
 test.describe('coordenação na trilha', () => {
   test.use({ storageState: SESSOES.coordenador });
 

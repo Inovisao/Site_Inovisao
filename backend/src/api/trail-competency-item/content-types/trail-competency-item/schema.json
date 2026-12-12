@@ -18,6 +18,9 @@
     "labelEn": {
       "type": "string"
     },
+    "url": {
+      "type": "string"
+    },
     "competency": {
       "type": "relation",
       "relation": "manyToOne",

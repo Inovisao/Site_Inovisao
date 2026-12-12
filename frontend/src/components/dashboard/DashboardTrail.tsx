@@ -361,10 +361,12 @@ function CompetencyCard({
           const done = completedItems.has(item.id);
           const label = item.label[locale];
           return (
-            <li key={item.id} className="border-t border-[#eceff5]">
+            <li key={item.id} className="flex items-center gap-2 border-t border-[#eceff5]">
               <button
                 type="button"
-                className={`flex min-h-10 w-full items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING} ${
+                // min-w-0: sem isso o botão não encolhe, e é o link do material
+                // ao lado que sai cortado para fora do cartão.
+                className={`flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING} ${
                   onToggleItem ? 'hover:bg-[#f6f8fe]' : ''
                 } ${gravando === item.id ? 'opacity-60' : ''}`}
                 aria-label={`${label} (${done ? trail.competencies.itemDone : trail.competencies.itemPending})`}
@@ -394,6 +396,23 @@ function CompetencyCard({
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 <Icon.chevronRight className="h-4 w-4 shrink-0 text-[#2c3557]" strokeWidth={2.2} />
               </button>
+
+              {/*
+               * O material fica fora do botão, e não dentro: link dentro de
+               * botão é um controle dentro do outro, e o teclado deixa de
+               * saber qual dos dois está sendo acionado. São duas ações
+               * distintas — marcar que estudei, e abrir o que estudar.
+               */}
+              {item.url && (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2 py-1.5 text-[0.8rem] font-semibold text-[#2f4bd6] hover:bg-[#f0f4ff] ${FOCUS_RING}`}
+                >
+                  {trail.competencies.studyLabel}
+                </a>
+              )}
             </li>
           );
         })}

@@ -149,6 +149,18 @@ test.describe('resolver pela tela', () => {
       const veredito = exercicio.getByRole('status');
       await expect(terminal.or(veredito).first()).toBeVisible({ timeout: 90_000 });
       const oQueSaiu = await exercicio.innerText();
+
+      /*
+       * O interpretador vem de um CDN de terceiro. Quando ele não responde, o
+       * portal diz isso — e é o comportamento certo — mas o teste não tem como
+       * provar nada sobre a nossa integração. Falhar aqui apontaria para o
+       * nosso código um problema que é de rede, então o caso fica pulado, com
+       * o motivo escrito. Qualquer outro veredito errado continua falhando.
+       */
+      test.skip(
+        oQueSaiu.includes('Veja sua conexão'),
+        'o CDN que entrega o Python não respondeu nesta execução',
+      );
       await expect(veredito, `o exercício não foi aprovado. A tela mostrou:\n${oQueSaiu}`).toHaveText(
         'É isso — a saída confere.',
         { timeout: 30_000 },

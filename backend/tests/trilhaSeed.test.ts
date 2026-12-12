@@ -37,6 +37,28 @@ const exercicios = [...fonte.matchAll(
   /\{\s*title: '([^']+)',\s*titleEn:[\s\S]*?expectedOutput: '((?:[^'\\]|\\.)*)',[\s\S]*?hintEn: '[^']*',\s*\}/g,
 )].map((m) => ({ titulo: m[1], gabarito: m[2].replace(/\\n/g, '\n') }));
 
+const links = [...fonte.matchAll(/url: '([^']+)'/g)].map((m) => m[1]);
+
+test('todo material de estudo é um endereço http(s)', () => {
+  /*
+   * O link vai parar num href do portal. Um "javascript:..." aqui executaria
+   * no navegador de quem clicasse — e o currículo entra no banco pela subida,
+   * sem passar pela recusa que o controlador faz no cadastro pela tela.
+   */
+  assert.ok(links.length >= 30, `esperava ao menos 30 materiais de estudo, achei ${links.length}`);
+  for (const link of links) {
+    assert.match(link, /^https?:\/\//, `material de estudo com esquema inesperado: ${link}`);
+  }
+});
+
+test('o currículo tem um módulo de escrita científica com LaTeX', () => {
+  // A escrita é a parte teórica pura da trilha: nenhum exercício de terminal,
+  // e por isso ela depende de o material de estudo estar lá.
+  assert.ok(fonte.includes("chave: 'escrita'"), 'o módulo de escrita saiu do currículo');
+  const doOverleaf = links.filter((l) => l.includes('overleaf.com')).length;
+  assert.ok(doOverleaf >= 10, `esperava ao menos 10 materiais de LaTeX, achei ${doOverleaf}`);
+});
+
 test('o currículo inicial tem exercícios cadastrados', () => {
   assert.ok(exercicios.length >= 7, `esperava ao menos 7 exercícios, achei ${exercicios.length}`);
 });

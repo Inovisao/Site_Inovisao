@@ -16,7 +16,18 @@ sala de aula virtual "Imersão nas Ferramentas do Inovisão", do professor
 Hemerson Pistori, que já organiza a ordem: terminal e Git antes de Python,
 Python antes de visão computacional, IA por último.
 
-São 4 módulos, 8 competências, 24 itens e 7 exercícios.
+São 5 módulos, 12 competências, 36 itens e 7 exercícios.
+
+**Todo item leva ao material de estudo.** O item diz o que aprender e, no botão
+"Estudar", onde — documentação oficial, em português quando existe (Pro Git,
+tutorial do Python), senão a fonte canônica (Overleaf Learn, OpenCV, PyTorch,
+scikit-learn, CVAT). Os endereços foram conferidos um a um; os do OpenCV
+respondem 403 a `curl` por bloqueio a robô, mas abrem no navegador.
+
+O módulo **Escrita científica com LaTeX** é a parte teórica pura: cinco
+competências (primeiros passos, estrutura do artigo, matemática e figuras,
+bibliografia e português, apresentação) e nenhum exercício de terminal — aqui
+se aprende lendo e escrevendo o próprio texto, não rodando código.
 
 Para aplicar **uma vez** num ambiente novo: defina `INOVISAO_SEED_TRILHA=true`
 e reinicie. Se já houver qualquer módulo cadastrado, ele sai sem tocar em nada —
@@ -37,7 +48,15 @@ Duas limitações que mudam como se escreve exercício:
    pessoa, sem ela ter errado nada. Conceitos de visão computacional são
    exercitados com listas e laços (matriz de pixels, caixa delimitadora,
    acurácia), que é o que os exercícios do currículo fazem.
-2. **Tempo limitado a 15 segundos.** Laço infinito é encerrado com explicação,
+2. **Depende de um CDN de terceiro.** O interpretador (~12 MB) vem do
+   `cdn.jsdelivr.net` na primeira execução. Se a rede da universidade bloquear
+   esse endereço, ninguém consegue rodar exercício: o portal avisa, mas o
+   terminal não funciona. A saída, se isso acontecer, é servir o Pyodide do
+   próprio site (copiar o pacote `pyodide` para `public/` no build) — custa
+   ~12 MB de banda por pessoa, na conta da hospedagem, em troca de funcionar
+   sem depender de ninguém. O teste de ponta a ponta pula o caso quando o CDN
+   não responde, em vez de acusar o nosso código.
+3. **Tempo limitado a 15 segundos.** Laço infinito é encerrado com explicação,
    em vez de travar a página.
 
 **C++ está sem compilador.** O código fala a API do Piston, por

@@ -38,6 +38,8 @@ export interface TrailModule {
 export interface CompetencyItem {
   id: string;
   label: Localized;
+  // Onde estudar este item. Sem ele, o item diz o que aprender e não onde.
+  url?: string;
 }
 
 // Selo do card quando a competência ainda não começou.
@@ -584,6 +586,7 @@ export interface StrapiTrailCompetencyItem {
   documentId: string;
   label: string;
   labelEn?: string | null;
+  url?: string | null;
   displayOrder?: number | null;
 }
 
@@ -636,6 +639,9 @@ export function competencyFromEntity(entity: StrapiTrailCompetency): TrailCompet
     items: [...(entity.items ?? [])].sort(porOrdem).map((item) => ({
       id: item.documentId,
       label: doisIdiomas(item.label, item.labelEn),
+      // Só http(s) chega até aqui (o servidor recusa o resto), mas a tela não
+      // confia nisso: o dado também pode ter entrado pelo admin do Strapi.
+      url: item.url && /^https?:\/\//i.test(item.url) ? item.url : undefined,
     })),
   };
 }
