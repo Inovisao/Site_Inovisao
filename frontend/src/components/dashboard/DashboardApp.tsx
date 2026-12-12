@@ -33,6 +33,7 @@ import {
   sortExercisesByTrail,
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
+  trilhaDeEntradaConcluida,
   type StrapiTrailCompetency,
   type StrapiTrailCourse,
   type StrapiTrailExercise,
@@ -323,8 +324,14 @@ export default function DashboardApp({ content, peopleContent, projectsContent, 
   const [trailCompetencies, setTrailCompetencies] = useState<StrapiTrailCompetency[]>([]);
   const [trailExercises, setTrailExercises] = useState<StrapiTrailExercise[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  // Tela aberta no painel (uma por vez) — atividades e agenda moram na visão geral.
-  const [activeView, setActiveView] = useState('dashboard-overview');
+  /*
+   * Tela aberta no painel (uma por vez) — atividades e agenda moram na visão
+   * geral. Começa vazia de propósito: qual tela cabe a cada pessoa só se sabe
+   * depois que a sessão e a trilha chegam. Abrir na visão geral mostrava, por
+   * alguns segundos, justamente a tela que fica trancada para quem ainda não
+   * cumpriu a trilha de entrada — e depois pulava sozinha para outra.
+   */
+  const [activeView, setActiveView] = useState('');
   const [devPersona, setDevPersona] = useState<DemoPersona>('host');
   const [devMemberStage, setDevMemberStage] = useState<DevMemberStage>('trail');
   const [unlockingSections, setUnlockingSections] = useState(false);
@@ -642,7 +649,11 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   const trailPercent = mappedTrailSteps.length === 0 ? 0 : Math.round((ownTrailProgress.length / mappedTrailSteps.length) * 100);
   const trailComplete = effectivePersona === 'member'
     ? devMemberStage === 'complete'
-    : mappedTrailSteps.length > 0 && mappedTrailSteps.every((step) => ownTrailProgress.includes(step.id));
+    : trilhaDeEntradaConcluida({
+        carregado: status === 'ready',
+        etapas: mappedTrailSteps.map((step) => ({ id: step.id })),
+        concluidas: ownTrailProgress,
+      });
   /*
    * Sem cadastro aprovado, o lugar da pessoa é a página de cadastro: lá ficam o
    * questionário (etapa 3) e a espera pela análise (etapa 4). Quem tem cadastro
@@ -713,6 +724,9 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       window.location.replace(ROUTES.register[locale]);
       return;
     }
+    // Enquanto os dados não chegaram, nenhuma tela é a certa: escolher agora
+    // seria adivinhar, e a correção apareceria como um pulo na cara da pessoa.
+    if (status !== 'ready' && !effectivePersona) return;
     if (memberNeedsTrail && activeView !== 'dashboard-trail') {
       setActiveView('dashboard-trail');
       return;
@@ -720,7 +734,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     if (sections.length > 0 && !sections.some((section) => section.id === activeView && !section.locked)) {
       setActiveView(sections.find((section) => !section.locked)?.id ?? sections[0].id);
     }
-  }, [activeView, locale, memberNeedsTrail, needsRegistration, sections]);
+  }, [activeView, effectivePersona, locale, memberNeedsTrail, needsRegistration, sections, status]);
 
   /*
    * Credencial vencida no meio do uso: o painel volta para a entrada em vez de
@@ -1389,8 +1403,9 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
 
           {status !== 'ready' ? (
             <DataState status={status} labels={content.states} onRetry={() => void load()} />
-          ) : needsRegistration ? (
-            // A caminho da página de cadastro (etapa 3 ou 4).
+          ) : needsRegistration || !activeView ? (
+            // A caminho da página de cadastro (etapa 3 ou 4), ou ainda sem
+            // saber qual tela cabe a quem entrou.
             <DataState status="loading" labels={content.states} onRetry={() => void load()} />
           ) : (
             /*

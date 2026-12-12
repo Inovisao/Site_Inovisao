@@ -31,6 +31,39 @@ test.describe('integrante', () => {
     await expect(page.getByRole('heading', { name: 'Área de candidato' })).toBeHidden();
   });
 
+  test('o portal nunca abre numa seção trancada', async ({ page }) => {
+    /*
+     * Quem ainda deve a trilha de entrada tem Perfil, Visão Geral e Projetos
+     * trancados. O painel abria na Visão Geral assim mesmo e só pulava para a
+     * trilha segundos depois: a pessoa via por quatro segundos justamente o
+     * que a regra diz que ela não pode ver, e a tela saltava sozinha.
+     */
+    /*
+     * A resposta sai atrasada de propósito. Com a API local respondendo em
+     * milissegundos a janela do defeito fecha antes de qualquer verificação —
+     * e é justamente num servidor lento (o plano gratuito acordando) que a
+     * pessoa fica olhando a tela errada.
+     */
+    await page.route(`${API}/api/trail-steps**`, async (rota) => {
+      await new Promise((pronto) => setTimeout(pronto, 2500));
+      await rota.continue();
+    });
+
+    await page.goto('/pt-br/painel');
+    const menu = page.getByRole('navigation', { name: 'Seções do painel' });
+    const visaoGeral = menu.getByRole('button', { name: /Visão Geral/ });
+    await expect(visaoGeral).toBeVisible();
+
+    for (let i = 0; i < 12; i += 1) {
+      const mostrando = await page.getByRole('heading', { name: 'Sua visão geral' }).isVisible();
+      expect(mostrando, 'a Visão Geral apareceu antes de se saber se ela está liberada').toBeFalsy();
+      await page.waitForTimeout(300);
+    }
+
+    // E, no fim, quem deve a trilha está na trilha.
+    await expect(menu.getByRole('button', { name: /Trilha/ })).toHaveAttribute('aria-current', 'page');
+  });
+
   test('integrante não enxerga auditoria nem contas', async ({ page }) => {
     await page.goto('/pt-br/painel');
 

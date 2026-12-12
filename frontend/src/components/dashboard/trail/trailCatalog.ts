@@ -849,3 +849,29 @@ export function summarizeTrail(modules: TrailModule[], progress: TrailProgress) 
   const totalMinutes = modules.reduce((sum, module) => sum + module.estimatedMinutes, 0);
   return { done, total: modules.length, percent, next, totalMinutes };
 }
+
+/*
+ * A trilha de entrada é o que destranca Perfil, Visão Geral e Projetos.
+ *
+ * São as etapas (trail-steps): o combinado de chegada do laboratório, não o
+ * estudo inteiro — exigir os 36 itens e os 7 exercícios deixaria alguém semanas
+ * sem ver o próprio perfil.
+ *
+ * O "carregado" não é detalhe: sem ele, lista vazia querendo dizer "ainda não
+ * chegou" e "não há etapa nenhuma" viram a mesma coisa. Tratar as duas como
+ * pendente tranca para sempre quem entra num laboratório que não cadastrou
+ * etapa alguma; tratar as duas como concluída mostra o painel inteiro por um
+ * instante a quem ainda não cumpriu nada.
+ */
+export function trilhaDeEntradaConcluida({
+  carregado,
+  etapas,
+  concluidas,
+}: {
+  carregado: boolean;
+  etapas: { id: string }[];
+  concluidas: string[];
+}): boolean {
+  if (!carregado) return false;
+  return etapas.every((etapa) => concluidas.includes(etapa.id));
+}
