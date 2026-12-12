@@ -9,6 +9,23 @@ portal por quem tem alçada (Coordenador ou Host). O catálogo em
 aparece enquanto não houver nenhum módulo cadastrado, para a trilha não nascer
 vazia.
 
+## O que destranca o portal
+
+Perfil, Visão Geral e Projetos só abrem depois da **trilha de entrada**, que são
+as *etapas* (`trail-steps`) — o combinado de chegada, não o estudo inteiro.
+Exigir os 36 itens e os 7 exercícios deixaria alguém semanas sem ver o próprio
+perfil.
+
+Sem etapa cadastrada não há o que cumprir, e o portal abre. Isso não é detalhe:
+o currículo inicial entra como módulos, competências e exercícios, **sem etapa
+nenhuma**, e a regra antiga trancava todo integrante para sempre justamente
+nesse caso (ver `trilhaDeEntradaConcluida`, com teste em
+`backend/tests/trilhaEntrada.test.ts`).
+
+O número do topo (“Progresso: x%”) conta **itens estudados**, não módulos
+terminados: contando módulos ele ficava em 0% por semanas e discordava do
+cartão do módulo na mesma tela.
+
 ## Currículo inicial
 
 `backend/src/utils/trilhaSeed.ts` traz o currículo do laboratório — tirado da
