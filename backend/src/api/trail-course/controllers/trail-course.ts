@@ -19,6 +19,13 @@ const UID = 'api::trail-course.trail-course';
 export default factories.createCoreController(UID, ({ strapi }) => ({
   async create(ctx) {
     if (!(await ensureTrailEditor(strapi, ctx as never))) return;
+    /*
+     * Curso sem link é um cartão que anuncia material e não leva a lugar
+     * nenhum — era o último botão sem ação do portal. A exigência fica na
+     * criação, e não na edição, para não travar quem for corrigir um registro
+     * antigo que já nasceu sem link.
+     */
+    if (!String((ctx.request.body?.data ?? {}).url ?? '').trim()) return ctx.badRequest('O curso precisa do link de onde ele está');
     if (linkInvalido((ctx.request.body?.data ?? {}).url)) return ctx.badRequest('O link do curso precisa começar com http:// ou https://');
     const response = await super.create(ctx);
     await stampSubmitter(strapi, UID, response?.data?.documentId, ctx.state.user);

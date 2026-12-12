@@ -152,7 +152,9 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
             type="button"
             onClick={() => setMostrarDica((aberta) => !aberta)}
             aria-expanded={mostrarDica}
-            className={`rounded-sm text-[0.9rem] font-semibold text-[#2f6be6] hover:underline ${FOCUS_RING}`}
+            // min-h-11: alvo de toque. Ao lado de botões de 42px, um alvo de
+            // 22px é o que erra o dedo de quem resolve o exercício no celular.
+            className={`inline-flex min-h-11 items-center rounded-sm px-1 text-[0.9rem] font-semibold text-[#2f6be6] hover:underline ${FOCUS_RING}`}
           >
             {textos.dica}
           </button>

@@ -272,16 +272,6 @@ export const TRAIL_COMPETENCIES: TrailCompetency[] = [
   },
 ];
 
-/* Boas-vindas ao Inovisão: leitura institucional que abre a trilha. A
- * apresentação ainda vai ser escrita; quando existir, basta preencher `url`
- * (ou a rota interna) e o botão do card passa a levar até ela. */
-export interface TrailWelcome {
-  estimatedMinutes: number;
-  url?: string;
-}
-
-export const TRAIL_WELCOME: TrailWelcome = { estimatedMinutes: 5 };
-
 export const COURSE_CATEGORIES: CourseCategory[] = ['git', 'python', 'ai', 'vision', 'data'];
 
 // Cursos FICTÍCIOS, só para demonstrar o layout. Serão trocados por cursos reais.

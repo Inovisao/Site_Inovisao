@@ -19,7 +19,6 @@ import {
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
   withRealCounts,
-  TRAIL_WELCOME,
   moduleProgress,
   queryCourses,
   summarizeTrail,
@@ -209,7 +208,12 @@ function SectionPanelHeader({ icon, id, title, description, action }: { icon: Re
     <div className="flex flex-wrap items-start gap-4 sm:flex-nowrap sm:items-center sm:gap-5">
       <span className={`${ICON_TILE} h-14 w-14 rounded-[14px] sm:h-16 sm:w-16`}>{icon}</span>
       <div className="min-w-0 flex-1">
-        <h3 id={id} className="text-[1.45rem] font-extrabold leading-tight text-[#101d70] sm:text-[1.7rem]">
+        {/*
+          * scroll-mt-28: este título é alvo de link dentro da página. Sem a
+          * margem, quem clica cai com o título escondido atrás do cabeçalho
+          * fixo e aterrissa no meio da seção, sem saber onde chegou.
+          */}
+        <h3 id={id} className="scroll-mt-28 text-[1.45rem] font-extrabold leading-tight text-[#101d70] sm:text-[1.7rem]">
           {title}
         </h3>
         <p className="mt-1 text-[0.95rem] leading-snug text-[#3b4566] sm:text-[1rem]">{description}</p>
@@ -500,12 +504,7 @@ function CourseCard({
               {trail.courses.viewLabel}
               <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
             </a>
-          ) : (
-            <button type="button" className={`${viewClass} ${onToggleCourse ? '' : 'ml-auto'}`} {...soonProps(trail.comingSoon)}>
-              {trail.courses.viewLabel}
-              <Icon.arrowRight className="h-3.5 w-3.5" strokeWidth={2.4} />
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
     </Reveal>
@@ -656,7 +655,9 @@ export default function DashboardTrail({
       })),
     },
     { name: 'hours', kind: 'number' },
-    { name: 'url', kind: 'text' },
+    // O link é o curso: sem ele o cartão anuncia um material que ninguém
+    // consegue abrir, e o botão "Ver curso" não tem para onde levar.
+    { name: 'url', kind: 'text', required: true },
     { name: 'description', kind: 'textarea', translatable: true },
     // A ilustração é escolhida entre as que a tela sabe desenhar; sem upload,
     // o cartão nunca fica com uma imagem fora do padrão do portal.
@@ -890,7 +891,7 @@ export default function DashboardTrail({
       </Reveal>
 
       {/* Boas-vindas ao Inovisão: leitura institucional que abre a trilha. */}
-      <TrailWelcomeCard content={trail.welcome} welcome={TRAIL_WELCOME} comingSoon={trail.comingSoon} />
+      <TrailWelcomeCard content={trail.welcome} />
 
       {/* 2. Módulos da trilha */}
       <section id="trail-modules" className="mt-[clamp(1.75rem,2.25vw,2.25rem)] scroll-mt-28" aria-labelledby="trail-modules-heading">

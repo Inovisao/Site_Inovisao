@@ -64,6 +64,37 @@ test.describe('integrante', () => {
     await expect(menu.getByRole('button', { name: /Trilha/ })).toHaveAttribute('aria-current', 'page');
   });
 
+  test('a trilha explica como se usa, e nenhum botão dela é enfeite', async ({ page }) => {
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await page.mouse.move(900, 400);
+
+    /*
+     * O card de boas-vindas abria uma apresentação que nunca existiu: era um
+     * botão "Em breve" na primeira coisa que o recém-chegado vê. Agora ele
+     * abre o que a pessoa precisa antes de qualquer material — o que é módulo,
+     * competência, exercício e curso — e cada passo leva à seção que descreve.
+     */
+    const guia = page.getByRole('button', { name: 'Como a trilha funciona' });
+    await expect(guia).toHaveAttribute('aria-expanded', 'false');
+    await guia.click();
+    await expect(page.getByRole('button', { name: 'Fechar o guia' })).toBeVisible();
+
+    const verExercicios = page.getByRole('link', { name: 'Ver os exercícios' });
+    await expect(verExercicios).toHaveAttribute('href', '#trail-exercises-heading');
+    await verExercicios.click();
+
+    // Chegou com o título à vista, e não escondido atrás do cabeçalho fixo.
+    const titulo = page.locator('#trail-exercises-heading');
+    await expect(titulo).toBeInViewport();
+    const topo = (await titulo.boundingBox())?.y ?? 0;
+    expect(topo, 'o título ficou embaixo do cabeçalho fixo').toBeGreaterThan(60);
+
+    // E nenhum controle da trilha fica só de enfeite.
+    const enfeites = await page.locator('#dashboard-trail [aria-disabled="true"], #dashboard-trail a[href="#"]').count();
+    expect(enfeites, 'há controle sem ação na trilha').toBe(0);
+  });
+
   test('integrante não enxerga auditoria nem contas', async ({ page }) => {
     await page.goto('/pt-br/painel');
 
@@ -391,6 +422,13 @@ test('link de curso com esquema perigoso é recusado pelo servidor', async ({ re
   });
   expect(recusado.status()).toBe(400);
 
+  // Sem link, o cartão anunciaria um material que ninguém abre.
+  const semLink = await request.post(`${API}/api/trail-courses`, {
+    data: { data: { title: 'Curso sem link', category: 'git', level: 'beginner' } },
+    ...autenticado,
+  });
+  expect(semLink.status(), 'curso sem link deveria ser recusado').toBe(400);
+
   const aceito = await request.post(`${API}/api/trail-courses`, {
     data: { data: { title: 'Curso com link bom', category: 'git', level: 'beginner', url: 'https://exemplo.br/curso' } },
     ...autenticado,
@@ -461,6 +499,8 @@ test.describe('coordenação na trilha', () => {
     const titulo = `Curso pela tela ${Date.now()}`;
     await cadastro.getByLabel('Título').first().fill(titulo);
     await cadastro.getByLabel('Horas').fill('6');
+    // O link é obrigatório: é ele que o botão "Ver curso" abre.
+    await cadastro.getByLabel('Link').first().fill('https://exemplo.test/curso-pela-tela');
 
     const gravacao = page.waitForResponse(
       (r) => r.url().includes('/api/trail-courses') && r.request().method() === 'POST',
@@ -492,7 +532,9 @@ test('curso da trilha: integrante lê, coordenação cadastra, visitante não v�
 
   const coordenador = comToken('coordenador');
   const criado = await request.post(`${API}/api/trail-courses`, {
-    data: { data: { title: 'Curso de teste', category: 'python', level: 'intermediate', hours: 8 } },
+    data: {
+      data: { title: 'Curso de teste', category: 'python', level: 'intermediate', hours: 8, url: 'https://exemplo.test/curso-de-teste' },
+    },
     ...coordenador,
   });
   expect(criado.ok(), `a coordenação deveria cadastrar (HTTP ${criado.status()})`).toBeTruthy();

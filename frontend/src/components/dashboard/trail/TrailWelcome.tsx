@@ -1,7 +1,6 @@
-import type { MouseEvent } from 'react';
+import { useState } from 'react';
 import type { DashboardTranslations } from '../../../i18n/translations';
 import { FOCUS_RING, Reveal } from '../dashboardUi';
-import type { TrailWelcome } from './trailCatalog';
 import { Icon } from './TrailVisuals';
 import WelcomeArt from './WelcomeArt';
 
@@ -16,28 +15,11 @@ const fluid = {
   art: 'md:w-[clamp(240px,21vw,330px)]',
   title: 'text-[clamp(1.35rem,1.95vw,1.95rem)]',
   body: 'text-[clamp(0.9rem,1.06vw,1.06rem)]',
-  chip: 'h-[clamp(32px,2.25vw,36px)] text-[clamp(0.8rem,0.9vw,0.9rem)]',
-  chipIcon: 'h-[clamp(16px,1.2vw,19px)] w-[clamp(16px,1.2vw,19px)]',
 };
 
-export default function TrailWelcomeCard({
-  content,
-  welcome,
-  comingSoon,
-}: {
-  content: DashboardTranslations['trail']['welcome'];
-  welcome: TrailWelcome;
-  comingSoon: string;
-}) {
-  const chipClass = `inline-flex items-center gap-2 whitespace-nowrap rounded-[10px] border border-[#e3e6f2] bg-white/75 px-[clamp(0.65rem,0.9vw,0.9rem)] font-semibold text-[#1b2559] ${fluid.chip}`;
+export default function TrailWelcomeCard({ content }: { content: DashboardTranslations['trail']['welcome'] }) {
+  const [aberto, setAberto] = useState(false);
   const ctaClass = `inline-flex h-[clamp(42px,2.75vw,44px)] shrink-0 items-center justify-center gap-3 whitespace-nowrap rounded-[8px] bg-[#13206f] px-[clamp(1.1rem,1.4vw,1.4rem)] text-[clamp(0.92rem,1.06vw,1.06rem)] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(19,32,111,0.7)] transition duration-200 hover:bg-[#1c2c8a] ${FOCUS_RING}`;
-  const ctaInner = (
-    <>
-      {content.cta}
-      <Icon.arrowRight className="h-[clamp(16px,1.25vw,20px)] w-[clamp(16px,1.25vw,20px)]" strokeWidth={2.2} />
-    </>
-  );
-
   return (
     <Reveal
       delay={0.12}
@@ -60,40 +42,63 @@ export default function TrailWelcomeCard({
               {content.heading}
             </h3>
             <p className={`mt-[clamp(0.35rem,0.5vw,0.5rem)] max-w-[40rem] leading-[1.5] text-[#3b4566] ${fluid.body}`}>{content.paragraph}</p>
-            <ul className="mt-[clamp(0.75rem,1.1vw,1.1rem)] flex flex-wrap gap-[clamp(0.5rem,1.25vw,1.25rem)]">
-              <li className={chipClass}>
-                <Icon.openBook className={fluid.chipIcon} />
-                {content.reading}
-              </li>
-              <li className={chipClass}>
-                <Icon.clock className={fluid.chipIcon} />
-                {content.minutes.replace('{count}', String(welcome.estimatedMinutes))}
-              </li>
-              <li className={chipClass}>
-                <Icon.document className={fluid.chipIcon} />
-                {content.material}
-              </li>
-            </ul>
+            {/*
+              * Aqui havia três etiquetas — "leitura guiada", "5 min",
+              * "material institucional" — descrevendo o documento que o botão
+              * morto abriria. Sem o documento, elas prometiam o que a tela não
+              * entrega; os números reais da trilha já estão na barra acima.
+              */}
           </div>
 
-          {/* Entrada da apresentação institucional: enquanto ela não existe, avisa "Em breve". */}
-          {welcome.url ? (
-            <a href={welcome.url} className={`${ctaClass} self-start xl:self-center`}>
-              {ctaInner}
-            </a>
-          ) : (
-            <button
-              type="button"
-              aria-disabled
-              title={comingSoon}
-              onClick={(event: MouseEvent) => event.preventDefault()}
-              className={`${ctaClass} self-start xl:self-center`}
-            >
-              {ctaInner}
-            </button>
-          )}
+          {/*
+            * O card tinha aqui a entrada de uma apresentação institucional que
+            * nunca existiu: um botão "Em breve" que não fazia nada, logo na
+            * primeira coisa que o recém-chegado vê. No lugar entra o que ele
+            * de fato precisa antes de qualquer material — como a trilha
+            * funciona —, e isso já existe: são as seções desta página.
+            */}
+          <button
+            type="button"
+            aria-expanded={aberto}
+            aria-controls="trail-welcome-guide"
+            onClick={() => setAberto((estava) => !estava)}
+            className={`${ctaClass} self-start xl:self-center`}
+          >
+            {aberto ? content.guide.close : content.cta}
+            <Icon.chevronRight
+              className={`h-[clamp(16px,1.25vw,20px)] w-[clamp(16px,1.25vw,20px)] transition-transform duration-200 ${aberto ? 'rotate-90' : ''}`}
+              strokeWidth={2.2}
+            />
+          </button>
         </div>
       </section>
+
+      {aberto && (
+        <ol id="trail-welcome-guide" className="grid gap-px border-t border-[#e3e5f3] bg-[#e3e5f3] sm:grid-cols-2">
+          {content.guide.steps.map((passo, indice) => (
+            <li key={passo.href} className="bg-[#fbfbff] p-[clamp(1rem,1.4vw,1.4rem)]">
+              <p className="flex items-baseline gap-2 font-bold text-[#101d70]">
+                <span aria-hidden="true" className="text-[0.85rem] tabular-nums text-[#5a6a92]">
+                  {String(indice + 1).padStart(2, '0')}
+                </span>
+                {passo.title}
+              </p>
+              <p className="mt-1.5 text-[0.92rem] leading-[1.5] text-[#3b4566]">{passo.text}</p>
+              {/*
+               * Leva à seção que o passo acabou de descrever: explicar e
+               * deixar a pessoa procurar na página seria ensinar pela metade.
+               */}
+              <a
+                href={passo.href}
+                className={`mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-md text-[0.9rem] font-semibold text-[#2f4bd6] hover:underline ${FOCUS_RING}`}
+              >
+                {passo.link}
+                <Icon.arrowRight className="h-4 w-4" strokeWidth={2.2} />
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
     </Reveal>
   );
 }

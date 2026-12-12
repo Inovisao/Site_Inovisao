@@ -220,7 +220,24 @@ export interface DashboardTranslations {
     };
     facts: { modules: string; mandatory: string; duration: string; progress: string };
     // Card de boas-vindas (entrada da futura apresentação institucional).
-    welcome: { eyebrow: string; heading: string; paragraph: string; reading: string; minutes: string; material: string; cta: string };
+    welcome: {
+      eyebrow: string;
+      heading: string;
+      paragraph: string;
+      reading: string;
+      minutes: string;
+      material: string;
+      cta: string;
+      /*
+       * O guia que o card abre. Quem chega ao laboratório não sabe o que é
+       * módulo, competência ou exercício daqui — e descobrir sozinho custa a
+       * primeira semana. Cada passo leva à seção que descreve.
+       */
+      guide: {
+        close: string;
+        steps: { title: string; text: string; link: string; href: string }[];
+      };
+    };
     modules: { heading: string; paragraph: string; openLabel: string };
     statuses: { notStarted: string; inProgress: string; completed: string; locked: string; awaitingReview: string };
     competencies: {
@@ -1232,11 +1249,40 @@ export const translations: Record<Locale, Translations> = {
         welcome: {
           eyebrow: 'First steps',
           heading: 'Welcome to Inovisão',
-          paragraph: 'Get to know the lab, how your participation works, the main projects and how to make the most of the Knowledge Trail.',
+          paragraph: 'This is the path everyone walks when they arrive: what to study, in which order and where. Open the guide before you start.',
           reading: 'Guided reading',
           minutes: '≈ {count} min',
           material: 'Institutional material',
-          cta: 'Open welcome',
+          cta: 'How the trail works',
+          guide: {
+            close: 'Close guide',
+            steps: [
+              {
+                title: 'Modules, in order',
+                text: 'Each module is a stage of the lab, from the terminal to scientific writing. The order is the one the lab recommends.',
+                link: 'See the modules',
+                href: '#trail-modules',
+              },
+              {
+                title: 'Competencies and study material',
+                text: 'Inside each module, competencies list what to learn. Every item links to the material, and you tick it once you have studied it.',
+                link: 'See the competencies',
+                href: '#trail-competencies-heading',
+              },
+              {
+                title: 'Exercises with a terminal',
+                text: 'Write and run the code here. The program output decides whether it is right — no grade, no attempt counter.',
+                link: 'See the exercises',
+                href: '#trail-exercises-heading',
+              },
+              {
+                title: 'Courses and lectures',
+                text: 'Longer material for when you want to go deeper, including lectures by professor Hemerson Pistori.',
+                link: 'See the courses',
+                href: '#trail-courses-heading',
+              },
+            ],
+          },
         },
         facts: {
           modules: '{count} modules',
@@ -2184,11 +2230,40 @@ export const translations: Record<Locale, Translations> = {
         welcome: {
           eyebrow: 'Primeiros passos',
           heading: 'Boas-vindas ao Inovisão',
-          paragraph: 'Conheça o laboratório, entenda como funciona sua participação, quais são os principais projetos e como aproveitar ao máximo a Trilha de Conhecimento.',
+          paragraph: 'Este é o caminho que todo mundo percorre ao chegar: o que estudar, em que ordem e onde. Abra o guia antes de começar.',
           reading: 'Leitura guiada',
           minutes: '≈ {count} min',
           material: 'Material institucional',
-          cta: 'Acessar boas-vindas',
+          cta: 'Como a trilha funciona',
+          guide: {
+            close: 'Fechar o guia',
+            steps: [
+              {
+                title: 'Módulos, na ordem',
+                text: 'Cada módulo é uma etapa do laboratório, do terminal à escrita científica. A ordem é a que o laboratório recomenda.',
+                link: 'Ver os módulos',
+                href: '#trail-modules',
+              },
+              {
+                title: 'Competências e material de estudo',
+                text: 'Dentro de cada módulo, as competências listam o que aprender. Todo item leva ao material, e você marca depois de estudar.',
+                link: 'Ver as competências',
+                href: '#trail-competencies-heading',
+              },
+              {
+                title: 'Exercícios com terminal',
+                text: 'Escreva e rode o código aqui mesmo. Quem decide o acerto é a saída do programa — não há nota nem tentativa contada.',
+                link: 'Ver os exercícios',
+                href: '#trail-exercises-heading',
+              },
+              {
+                title: 'Cursos e aulas',
+                text: 'Material mais longo para quando quiser se aprofundar, com as aulas do professor Hemerson Pistori.',
+                link: 'Ver os cursos',
+                href: '#trail-courses-heading',
+              },
+            ],
+          },
         },
         facts: {
           modules: '{count} módulos',

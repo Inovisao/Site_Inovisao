@@ -109,7 +109,9 @@ export default function TrailLectures({
         href={YOUTUBE_URL}
         target="_blank"
         rel="noreferrer"
-        className="mt-4 inline-flex items-center gap-1.5 text-[0.9rem] font-bold text-[#2f6be6] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6] focus-visible:ring-offset-2"
+        // min-h-11: o link fecha a seção e fica solto; sem altura mínima, o
+        // alvo tem a altura da letra (22px) e erra no toque.
+        className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-[0.9rem] font-bold text-[#2f6be6] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6] focus-visible:ring-offset-2"
       >
         {channelLabel}
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
