@@ -29,6 +29,8 @@ import {
   DEMO_TRAIL_PROGRESS,
   moduleFromEntity,
   sortByOrder,
+  sortCompetenciesByTrail,
+  sortExercisesByTrail,
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
   type StrapiTrailCompetency,
@@ -594,13 +596,22 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   );
   const mappedTrailCompetencies = useMemo(
     () =>
-      trilhaCadastrada ? [...trailCompetencies].sort(sortByOrder).map(competencyFromEntity) : TRAIL_COMPETENCIES,
-    [trailCompetencies, trilhaCadastrada],
+      trilhaCadastrada
+        ? sortCompetenciesByTrail(
+            [...trailCompetencies].sort(sortByOrder).map(competencyFromEntity),
+            mappedTrailModules,
+          )
+        : TRAIL_COMPETENCIES,
+    [trailCompetencies, trilhaCadastrada, mappedTrailModules],
   );
 
   const mappedTrailExercises = useMemo(
-    () => [...trailExercises].sort(sortByOrder).map(exerciseFromEntity),
-    [trailExercises],
+    () =>
+      sortExercisesByTrail(
+        [...trailExercises].sort(sortByOrder).map(exerciseFromEntity),
+        mappedTrailCompetencies,
+      ),
+    [trailExercises, mappedTrailCompetencies],
   );
   const ownTrailExercises = useMemo(() => sessionInfo?.completedTrailExercises ?? [], [sessionInfo]);
 

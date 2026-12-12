@@ -20,6 +20,8 @@ import { FOCUS_RING, Reveal } from '../dashboardUi';
 export interface ExercicioDaTrilha {
   id: string;
   titulo: string;
+  // Qual competência este exercício treina; ausente enquanto não houver vínculo.
+  competencia?: string;
   enunciado: string;
   linguagem: LinguagemExercicio;
   codigoInicial: string;
@@ -101,12 +103,24 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
         )}
       </div>
 
+      {exercicio.competencia && (
+        <p className="mt-1 text-[0.78rem] font-semibold text-[#5a6a92]">{exercicio.competencia}</p>
+      )}
+
       <p className="mt-2 whitespace-pre-line text-[0.92rem] leading-relaxed text-[#3b4566]">{exercicio.enunciado}</p>
 
       <label className="mt-4 block">
         <span className="text-[0.75rem] font-bold uppercase tracking-wide text-[#5a6a92]">{textos.codigoLabel}</span>
         <textarea
           ref={editorRef}
+          /*
+           * O nome acessível carrega o título do exercício porque a página tem
+           * um editor por exercício: para quem navega por campos, sete deles
+           * chamados "Seu código" são indistinguíveis. O texto visível vem
+           * primeiro, senão o comando de voz deixa de encontrar o campo pelo
+           * rótulo que está na tela.
+           */
+          aria-label={`${textos.codigoLabel} — ${exercicio.titulo}`}
           value={codigo}
           onChange={(evento) => setCodigo(evento.currentTarget.value)}
           onKeyDown={aoTeclar}

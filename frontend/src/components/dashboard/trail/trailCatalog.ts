@@ -747,6 +747,90 @@ export function moduleProgress(progress: TrailProgress, moduleId: string): Modul
   return progress.modules[moduleId] ?? { status: 'not-started', percent: 0 };
 }
 
+/*
+ * Minutos e atividades do cartão do módulo, a partir do que existe de verdade.
+ *
+ * Os dois campos são editáveis no cadastro, mas valem coisas diferentes:
+ *
+ * - "atividades" é fato contável — quantos itens e exercícios existem sob o
+ *   módulo. Um número digitado à mão só pode estar certo por acaso, e envelhece
+ *   no instante em que alguém acrescenta uma competência pelo portal. Aqui a
+ *   contagem real sempre manda.
+ * - "minutos" é juízo — quanto tempo a pessoa leva para aprender aquilo, o que
+ *   contagem nenhuma produz. O que foi cadastrado manda; a estimativa abaixo só
+ *   evita que o cartão anuncie "0 min" num módulo cheio de conteúdo.
+ */
+const MINUTOS_POR_ITEM = 8;
+const MINUTOS_POR_EXERCICIO = 15;
+
+/*
+ * Competências na ordem da trilha: primeiro o módulo, depois a posição dentro
+ * dele.
+ *
+ * A posição cadastrada é local ao módulo — quem cria a segunda competência de
+ * "Visão computacional" escreve 2, não 7 —, e isso é o que faz sentido para
+ * quem preenche. Ordenar só por ela misturaria os módulos: todas as segundas
+ * competências do laboratório apareceriam juntas, e numa trilha a ordem é o
+ * próprio conteúdo.
+ */
+export function sortCompetenciesByTrail(
+  competencies: TrailCompetency[],
+  modules: TrailModule[],
+): TrailCompetency[] {
+  const posicaoDoModulo = new Map(modules.map((m, i) => [m.id, i]));
+  const semModulo = modules.length;
+  return [...competencies].sort((a, b) => {
+    const pa = posicaoDoModulo.get(a.moduleId) ?? semModulo;
+    const pb = posicaoDoModulo.get(b.moduleId) ?? semModulo;
+    return pa - pb;
+  });
+}
+
+/*
+ * Exercícios na ordem da trilha, pela competência que cada um treina.
+ *
+ * Mesma razão de sortCompetenciesByTrail: a posição cadastrada é local à
+ * competência. Sem isto, o primeiro exercício que aparece para quem está
+ * começando pode ser o de caixa delimitadora, de visão computacional, antes do
+ * de média — e a pessoa conclui que a trilha é difícil demais para ela.
+ */
+export function sortExercisesByTrail(
+  exercises: ExercicioDaTrilha[],
+  competencies: TrailCompetency[],
+): ExercicioDaTrilha[] {
+  const posicao = new Map(competencies.map((c, i) => [c.id, i]));
+  const semCompetencia = competencies.length;
+  return [...exercises].sort((a, b) => {
+    const pa = a.competencyId ? posicao.get(a.competencyId) ?? semCompetencia : semCompetencia;
+    const pb = b.competencyId ? posicao.get(b.competencyId) ?? semCompetencia : semCompetencia;
+    return pa - pb;
+  });
+}
+
+export function withRealCounts(
+  modules: TrailModule[],
+  competencies: TrailCompetency[],
+  exercises: ExercicioDaTrilha[] = [],
+): TrailModule[] {
+  return modules.map((module) => {
+    const doModulo = competencies.filter((c) => c.moduleId === module.id);
+    if (doModulo.length === 0) return module;
+
+    const itens = doModulo.reduce((soma, c) => soma + c.items.length, 0);
+    const daCompetencia = new Set(doModulo.map((c) => c.id));
+    const exerciciosDoModulo = exercises.filter((e) => e.competencyId && daCompetencia.has(e.competencyId)).length;
+
+    return {
+      ...module,
+      activities: itens + exerciciosDoModulo,
+      estimatedMinutes:
+        module.estimatedMinutes > 0
+          ? module.estimatedMinutes
+          : itens * MINUTOS_POR_ITEM + exerciciosDoModulo * MINUTOS_POR_EXERCICIO,
+    };
+  });
+}
+
 export function summarizeTrail(modules: TrailModule[], progress: TrailProgress) {
   const done = modules.filter((module) => moduleProgress(progress, module.id).status === 'completed').length;
   const percent = modules.length === 0 ? 0 : Math.round((done / modules.length) * 100);

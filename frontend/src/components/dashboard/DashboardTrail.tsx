@@ -18,6 +18,7 @@ import {
   EMPTY_COURSE_QUERY,
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
+  withRealCounts,
   TRAIL_WELCOME,
   moduleProgress,
   queryCourses,
@@ -524,8 +525,12 @@ export default function DashboardTrail({
   const [cadastroAberto, setCadastroAberto] = useState(false);
   const [coursePage, setCoursePage] = useState(1);
 
-  const modulos = modulosCadastrados ?? TRAIL_MODULES;
   const competencias = competenciasCadastradas ?? TRAIL_COMPETENCIES;
+  // O cartão conta o que existe, em vez de repetir um número digitado (ver withRealCounts).
+  const modulos = useMemo(
+    () => withRealCounts(modulosCadastrados ?? TRAIL_MODULES, competencias, exercises),
+    [modulosCadastrados, competencias, exercises],
+  );
   const summary = useMemo(() => summarizeTrail(modulos, progress), [modulos, progress]);
   const catalogo = cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : DEMO_COURSES;
   const courses = useMemo(
@@ -1085,6 +1090,7 @@ export default function DashboardTrail({
                     exercicio={{
                       id: exercicio.id,
                       titulo: exercicio.titulo[locale],
+                      competencia: competencias.find((c) => c.id === exercicio.competencyId)?.title[locale],
                       enunciado: exercicio.enunciado[locale],
                       linguagem: exercicio.linguagem,
                       codigoInicial: exercicio.codigoInicial,

@@ -131,3 +131,6 @@ build
 # O macOS duplica arquivos com " 2" no nome; este cache não deve ser versionado.
 .strapi-updater*.json
 .strapi-cloud.json
+# O Strapi resolve caminho relativo de banco a partir daqui: um DATABASE_FILENAME
+# absoluto vira backend/private/... e o arquivo de teste acaba dentro do repositório.
+private/

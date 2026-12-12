@@ -442,6 +442,53 @@ test.describe('coordenação define a trilha pela tela', () => {
       await request.delete(`${API}/api/trail-modules/${moduloId}`, autenticado);
     }
   });
+
+  test('a competência do primeiro módulo vem antes da do segundo', async ({ page, request }) => {
+    // A posição cadastrada é local ao módulo: quem cria a primeira competência
+    // de cada um escreve 1 nos dois. Ordenar só por ela embaralharia a trilha,
+    // e numa trilha a ordem é o próprio conteúdo.
+    const autenticado = comToken('coordenador');
+    const marca = Date.now();
+    const criados: string[] = [];
+    const competencias: string[] = [];
+
+    try {
+      // A posição dentro do módulo contradiz a ordem dos módulos de propósito:
+      // o primeiro módulo recebe a competência 2 e o segundo a competência 1.
+      // Sem isso o teste passaria por acaso, no desempate por identificador.
+      for (const [posicaoNoModulo, nome] of [[2, 'Primeiro'], [1, 'Segundo']] as const) {
+        const modulo = await request.post(`${API}/api/trail-modules`, {
+          data: { data: { title: `${nome} módulo ${marca}`, icon: 'brain', displayOrder: nome === 'Primeiro' ? 1 : 2 } },
+          ...autenticado,
+        });
+        expect(modulo.ok(), `criar módulo (HTTP ${modulo.status()})`).toBeTruthy();
+        const moduloId = (await modulo.json()).data.documentId;
+        criados.push(moduloId);
+
+        const competencia = await request.post(`${API}/api/trail-competencies`, {
+          data: { data: { title: `Competência do ${nome.toLowerCase()} ${marca}`, icon: 'brain', tag: 'beginner', module: moduloId, displayOrder: posicaoNoModulo } },
+          ...autenticado,
+        });
+        expect(competencia.ok(), `criar competência (HTTP ${competencia.status()})`).toBeTruthy();
+        competencias.push(`Competência do ${nome.toLowerCase()} ${marca}`);
+      }
+
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await expect(page.getByText(competencias[0], { exact: true }).first()).toBeVisible({ timeout: 15000 });
+
+      const posicoes = await page.evaluate((titulos) => {
+        const texto = document.body.innerText;
+        return titulos.map((t) => texto.indexOf(t));
+      }, competencias);
+
+      expect(posicoes[0], 'as duas competências precisam aparecer').toBeGreaterThanOrEqual(0);
+      expect(posicoes[1], 'as duas competências precisam aparecer').toBeGreaterThanOrEqual(0);
+      expect(posicoes[0], 'a competência do primeiro módulo precisa vir antes').toBeLessThan(posicoes[1]);
+    } finally {
+      for (const id of criados) await request.delete(`${API}/api/trail-modules/${id}`, autenticado);
+    }
+  });
 });
 
 test('rebaixar alguém tira o acesso junto, e a subida não desfaz isso', async ({ request }) => {
