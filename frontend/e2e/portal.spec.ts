@@ -750,3 +750,41 @@ test.describe('trilha: navegar do módulo à competência', () => {
     await expect(competencia).toBeInViewport({ timeout: 10000 });
   });
 });
+
+test.describe('trilha: nada vaza do cartão', () => {
+  // A barra lateral do Host deixa a coluna dos botões estreita; foi lá que o
+  // "Ver módulos" saiu por cima do cartão vizinho. O teste roda nessa sessão
+  // de propósito, e não na do integrante, onde sobra espaço e o defeito some.
+  test.use({ storageState: SESSOES.host });
+
+  for (const largura of [1280, 1600]) {
+    test(`nenhum controle da trilha ultrapassa a borda do cartão em ${largura}px`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await expect(page.getByRole('button', { name: /Continuar aprendendo|Ver módulos/ }).first()).toBeVisible();
+
+      const vazamentos = await page.evaluate(() => {
+        const secao = document.querySelector('#dashboard-trail');
+        if (!secao) return [{ quem: 'a trilha não abriu', excesso: 0 }];
+        const fora: { quem: string; excesso: number }[] = [];
+        const cartoes = [...secao.querySelectorAll('div[class*="rounded-"]')].filter(
+          (c) => c.getBoundingClientRect().width > 200,
+        );
+        for (const cartao of cartoes) {
+          const limite = cartao.getBoundingClientRect();
+          for (const filho of cartao.querySelectorAll('button, a')) {
+            const caixa = filho.getBoundingClientRect();
+            // 2px de folga: arredondamento de subpixel não é vazamento.
+            if (caixa.width > 0 && caixa.right > limite.right + 2) {
+              fora.push({ quem: (filho.textContent || '').trim().slice(0, 40), excesso: Math.round(caixa.right - limite.right) });
+            }
+          }
+        }
+        return fora;
+      });
+
+      expect(vazamentos, `controles saindo do cartão: ${JSON.stringify(vazamentos)}`).toEqual([]);
+    });
+  }
+});

@@ -810,12 +810,23 @@ export default function DashboardTrail({
             <p className="mt-[clamp(0.5rem,0.75vw,0.75rem)] max-w-[31rem] text-[clamp(0.9rem,1.06vw,1.06rem)] leading-[1.6] text-[#4a5578]">
               {trail.overview.paragraph}
             </p>
-            {/* Os dois botões ficam na mesma linha sempre que cabem; só quebram no celular. */}
-            <div className="mt-[clamp(1rem,1.75vw,1.75rem)] flex flex-wrap justify-center gap-[clamp(0.6rem,1vw,1rem)] sm:flex-nowrap sm:justify-start">
+            {/*
+              * Os dois botões ficam na mesma linha sempre que cabem, e quebram
+              * quando não cabem — em qualquer largura, não só no celular.
+              *
+              * Havia aqui um sm:flex-nowrap. Com os dois botões em shrink-0,
+              * ele proibia a quebra sem permitir o encolhimento: a única saída
+              * era transbordar. E transbordava mesmo em tela grande, porque o
+              * tamanho dos botões cresce com a largura da janela (clamp em vw)
+              * enquanto a coluna que os contém depende do layout — a barra
+              * lateral do Host deixa essa coluna estreita, e o "Ver módulos"
+              * saía por cima do cartão vizinho.
+              */}
+            <div className="mt-[clamp(1rem,1.75vw,1.75rem)] flex flex-wrap justify-center gap-[clamp(0.6rem,1vw,1rem)] sm:justify-start">
               <button
                 type="button"
                 onClick={() => scrollTo(next ? `trail-module-${next.id}` : 'trail-modules')}
-                className={`inline-flex h-[clamp(42px,3.125vw,50px)] shrink-0 items-center gap-[clamp(0.6rem,1vw,1rem)] whitespace-nowrap rounded-[8px] bg-[#13206f] px-[clamp(1.1rem,2.25vw,2.25rem)] text-[clamp(0.9rem,1.1vw,1.1rem)] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(19,32,111,0.7)] transition duration-200 hover:bg-[#1c2c8a] ${FOCUS_RING}`}
+                className={`inline-flex min-h-[clamp(42px,3.125vw,50px)] max-w-full items-center justify-center gap-[clamp(0.6rem,1vw,1rem)] rounded-[8px] bg-[#13206f] px-[clamp(1.1rem,2.25vw,2.25rem)] py-2 text-[clamp(0.9rem,1.1vw,1.1rem)] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(19,32,111,0.7)] transition duration-200 hover:bg-[#1c2c8a] ${FOCUS_RING}`}
               >
                 {trail.overview.continueLabel}
                 <Icon.arrowRight className="h-[clamp(16px,1.25vw,20px)] w-[clamp(16px,1.25vw,20px)]" strokeWidth={2.2} />
@@ -823,7 +834,7 @@ export default function DashboardTrail({
               <button
                 type="button"
                 onClick={() => scrollTo('trail-modules')}
-                className={`inline-flex h-[clamp(42px,3.125vw,50px)] shrink-0 items-center whitespace-nowrap rounded-[8px] border border-[#cfd6e6] bg-white px-[clamp(1rem,2vw,2rem)] text-[clamp(0.9rem,1.1vw,1.1rem)] font-semibold text-[#101d70] shadow-[0_2px_6px_-3px_rgba(16,29,112,0.25)] transition duration-200 hover:border-[#aab4cf] ${FOCUS_RING}`}
+                className={`inline-flex min-h-[clamp(42px,3.125vw,50px)] max-w-full items-center justify-center rounded-[8px] border border-[#cfd6e6] bg-white px-[clamp(1rem,2vw,2rem)] py-2 text-[clamp(0.9rem,1.1vw,1.1rem)] font-semibold text-[#101d70] shadow-[0_2px_6px_-3px_rgba(16,29,112,0.25)] transition duration-200 hover:border-[#aab4cf] ${FOCUS_RING}`}
               >
                 {trail.overview.viewModulesLabel}
               </button>
