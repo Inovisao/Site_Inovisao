@@ -273,6 +273,8 @@ export interface DashboardTranslations {
       categories: { git: string; python: string; ai: string; vision: string; data: string };
       levels: { beginner: string; intermediate: string; advanced: string };
       emptyState: string;
+      // Nenhum curso cadastrado: não é filtro, é catálogo vazio.
+      semCursos: string;
       // Pesquisa, filtros, ordenação e paginação da lista de cursos.
       searchLabel: string;
       searchPlaceholder: string;
@@ -1296,6 +1298,7 @@ export const translations: Record<Locale, Translations> = {
           categories: { git: 'Git', python: 'Python', ai: 'AI', vision: 'Computer Vision', data: 'Data' },
           levels: { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
           emptyState: 'No course matches these filters.',
+          semCursos: 'No course registered yet.',
           searchLabel: 'Search courses',
           searchPlaceholder: 'Search course, topic or technology...',
           categoryLabel: 'Category',
@@ -2246,6 +2249,7 @@ export const translations: Record<Locale, Translations> = {
           categories: { git: 'Git', python: 'Python', ai: 'IA', vision: 'Visão Computacional', data: 'Dados' },
           levels: { beginner: 'Iniciante', intermediate: 'Intermediário', advanced: 'Avançado' },
           emptyState: 'Nenhum curso encontrado com esses filtros.',
+          semCursos: 'Nenhum curso cadastrado ainda.',
           searchLabel: 'Buscar cursos',
           searchPlaceholder: 'Buscar curso, tema ou tecnologia...',
           categoryLabel: 'Categoria',

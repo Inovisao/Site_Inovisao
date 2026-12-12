@@ -68,9 +68,27 @@ test.describe('integrante', () => {
   });
 
   test('concluir um curso fica gravado e não tira o cadastro do ar', async ({ page, request }) => {
+    /*
+     * O curso é cadastrado aqui, e não tirado do catálogo de demonstração: ele
+     * some assim que qualquer teste vizinho cadastra um módulo, e a falha
+     * apareceria neste teste, longe da causa.
+     */
+    const coordenador = comToken('coordenador');
+    const titulo = `Curso para concluir ${Date.now()}`;
+    const curso = await request.post(`${API}/api/trail-courses`, {
+      data: { data: { title: titulo, category: 'python', level: 'beginner', hours: 2, url: 'https://exemplo.test/curso' } },
+      ...coordenador,
+    });
+    expect(curso.ok(), `cadastrar o curso (HTTP ${curso.status()})`).toBeTruthy();
+    const cursoId = (await curso.json()).data.documentId;
+
+    try {
     await page.goto('/pt-br/painel');
     await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
     await page.mouse.move(900, 400);
+
+    // Filtra pelo título para que o primeiro cartão seja o deste teste.
+    await page.getByRole('searchbox').first().fill(titulo);
 
     const concluir = page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first();
     await expect(concluir).toBeVisible();
@@ -88,6 +106,7 @@ test.describe('integrante', () => {
     await page.reload();
     await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
     await page.mouse.move(900, 400);
+    await page.getByRole('searchbox').first().fill(titulo);
     await expect(page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first()).toHaveAttribute(
       'aria-pressed',
       String(!jaConcluido),
@@ -99,6 +118,9 @@ test.describe('integrante', () => {
 
     // Devolve ao estado original, para o teste não deixar rastro no banco.
     await page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first().click();
+    } finally {
+      await request.delete(`${API}/api/trail-courses/${cursoId}`, coordenador);
+    }
   });
 
   test('os cursos da trilha combinam pesquisa, filtros e paginação', async ({ page }) => {
@@ -438,6 +460,13 @@ test.describe('coordenação define a trilha pela tela', () => {
       for (const secao of ['Módulos da trilha', 'Competências', 'Itens das competências']) {
         await expect(page.getByText(secao, { exact: true }).first()).toBeVisible();
       }
+
+      // Os cursos de demonstração somem junto: a trilha do laboratório com doze
+      // cursos inventados embaixo, de "Ver curso" morto, é pior que lista vazia.
+      // Conferido pelo sumiço de um curso de demonstração, e não pela lista
+      // vazia: outro teste pode cadastrar um curso de verdade enquanto este roda.
+      const cursos = page.locator('section').filter({ hasText: 'Continue Aprendendo' }).last();
+      await expect(cursos.getByText('Git e GitHub na Prática')).toBeHidden();
     } finally {
       await request.delete(`${API}/api/trail-modules/${moduloId}`, autenticado);
     }

@@ -75,6 +75,7 @@ interface DashboardTrailProps {
   // Os mesmos cursos como vieram do Strapi, para o formulário de cadastro.
   rawCourses?: StrapiTrailCourse[];
   // Trilha cadastrada pela coordenação; vazia cai no catálogo de demonstração.
+  trilhaCadastrada?: boolean;
   modules?: TrailModule[];
   competencies?: TrailCompetency[];
   rawModules?: StrapiTrailModule[];
@@ -500,6 +501,7 @@ export default function DashboardTrail({
   steps,
   completed,
   courses: cursosCadastrados,
+  trilhaCadastrada = false,
   rawCourses = [],
   modules: modulosCadastrados,
   competencies: competenciasCadastradas,
@@ -550,7 +552,16 @@ export default function DashboardTrail({
       a.id === 'sem-competencia' ? 1 : b.id === 'sem-competencia' ? -1 : 0,
     );
   }, [exercises, competencias, locale, trail]);
-  const catalogo = cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : DEMO_COURSES;
+  /*
+   * Com a trilha cadastrada, o catálogo de demonstração some inteiro — como já
+   * acontece com módulos e competências. Antes ele sobrevivia aqui: a pessoa
+   * via a trilha do laboratório e, embaixo, doze cursos que não existem, com
+   * "Ver curso" que não leva a lugar nenhum e um "Concluí" que gravava no
+   * cadastro dela a conclusão de um curso inventado.
+   */
+  const catalogo =
+    cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : trilhaCadastrada ? [] : DEMO_COURSES;
+  const semCursoNenhum = catalogo.length === 0;
   const courses = useMemo(
     () => queryCourses(catalogo, courseQuery, locale, (category) => trail.courses.categories[category]),
     [catalogo, courseQuery, locale, trail],
@@ -957,7 +968,9 @@ export default function DashboardTrail({
             </div>
           )}
 
-          {/* Pesquisa e filtros: tudo combinado, resultado na hora. */}
+          {/* Pesquisa e filtros: tudo combinado, resultado na hora.
+              Sem curso nenhum eles não aparecem: filtrar o vazio não é tarefa. */}
+          {!semCursoNenhum && (
           <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center" role="search" aria-label={trail.courses.filterLabel}>
             <label className="relative block w-full lg:max-w-[32rem] lg:flex-[1_1_32rem]">
               <span className="sr-only">{trail.courses.searchLabel}</span>
@@ -1022,8 +1035,11 @@ export default function DashboardTrail({
               </button>
             </div>
           </div>
+          )}
 
-          {/* Contador e ordenação; também é o alvo da rolagem ao trocar de página. */}
+          {/* Contador e ordenação; também é o alvo da rolagem ao trocar de página.
+              Sem curso nenhum, contar e ordenar o vazio não ajuda ninguém. */}
+          {!semCursoNenhum && (
           <div id="trail-courses-results" className="mt-4 flex scroll-mt-32 flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <p className="text-[0.88rem] text-[#1b2559]" aria-live="polite">
               {emphasize(courses.length === 1 ? trail.courses.foundOne : trail.courses.foundMany, 'count', courses.length)}
@@ -1040,10 +1056,12 @@ export default function DashboardTrail({
               />
             </div>
           </div>
+          )}
 
           {courses.length === 0 ? (
             <p className="mt-5 rounded-[14px] border border-dashed border-[#d9deea] px-4 py-8 text-center text-sm text-[#5a6a92]">
-              {trail.courses.emptyState}
+              {/* Culpar o filtro que a pessoa não usou manda procurar o erro no lugar errado. */}
+              {semCursoNenhum ? trail.courses.semCursos : trail.courses.emptyState}
             </p>
           ) : (
             <>

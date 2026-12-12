@@ -1769,6 +1769,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                 // verdade, o que está gravado no próprio cadastro.
                 progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : trailProgress}
                 courses={mappedTrailCourses}
+                trilhaCadastrada={trilhaCadastrada}
                 rawCourses={trailCourses}
                 modules={mappedTrailModules}
                 competencies={mappedTrailCompetencies}
