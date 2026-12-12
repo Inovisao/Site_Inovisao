@@ -20,8 +20,6 @@ import { FOCUS_RING, Reveal } from '../dashboardUi';
 export interface ExercicioDaTrilha {
   id: string;
   titulo: string;
-  // Qual competência este exercício treina; ausente enquanto não houver vínculo.
-  competencia?: string;
   enunciado: string;
   linguagem: LinguagemExercicio;
   codigoInicial: string;
@@ -92,7 +90,9 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
   return (
     <Reveal as="article" className="rounded-[16px] border border-[#e2e6f0] bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-[1.05rem] font-extrabold leading-tight text-[#101d70]">{exercicio.titulo}</h4>
+        {/* h5 porque o título do grupo (a competência) ocupa o h4: no mesmo
+            nível, quem navega por títulos perderia o agrupamento. */}
+        <h5 className="text-[1.05rem] font-extrabold leading-tight text-[#101d70]">{exercicio.titulo}</h5>
         <span className="rounded-md bg-[#eceffa] px-2 py-0.5 text-[0.75rem] font-bold uppercase tracking-wide text-[#101d70]">
           {exercicio.linguagem === 'python' ? 'Python' : 'C++'}
         </span>
@@ -102,10 +102,6 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
           </span>
         )}
       </div>
-
-      {exercicio.competencia && (
-        <p className="mt-1 text-[0.78rem] font-semibold text-[#5a6a92]">{exercicio.competencia}</p>
-      )}
 
       <p className="mt-2 whitespace-pre-line text-[0.92rem] leading-relaxed text-[#3b4566]">{exercicio.enunciado}</p>
 

@@ -196,6 +196,64 @@ test.describe('resolver pela tela', () => {
     }
   });
 
+  test('os exercícios aparecem agrupados pela competência que treinam', async ({ page, request }) => {
+    // Numa lista corrida, com a trilha cheia, a pessoa não sabe o que está
+    // praticando: o exercício de média fica ao lado do de matriz de confusão.
+    const coordenador = comToken('coordenador');
+    const marca = Date.now();
+    const competenciaTitulo = `Competência agrupadora ${marca}`;
+    let moduloId = '';
+    let exercicioId = '';
+
+    try {
+      const modulo = await request.post(`${API}/api/trail-modules`, {
+        data: { data: { title: `Módulo agrupador ${marca}`, icon: 'brain', displayOrder: 1 } },
+        ...coordenador,
+      });
+      expect(modulo.ok(), `criar módulo (HTTP ${modulo.status()})`).toBeTruthy();
+      moduloId = (await modulo.json()).data.documentId;
+
+      const competencia = await request.post(`${API}/api/trail-competencies`, {
+        data: { data: { title: competenciaTitulo, icon: 'brain', tag: 'beginner', module: moduloId, displayOrder: 1 } },
+        ...coordenador,
+      });
+      expect(competencia.ok(), `criar competência (HTTP ${competencia.status()})`).toBeTruthy();
+      const competenciaId = (await competencia.json()).data.documentId;
+
+      const exercicio = await request.post(`${API}/api/trail-exercises`, {
+        data: {
+          data: {
+            title: `Exercício agrupado ${marca}`,
+            language: 'python',
+            statement: 'Imprima 1.',
+            starterCode: 'print(1)',
+            expectedOutput: '1',
+            competency: competenciaId,
+            displayOrder: 1,
+          },
+        },
+        ...coordenador,
+      });
+      expect(exercicio.ok(), `criar exercício (HTTP ${exercicio.status()})`).toBeTruthy();
+      exercicioId = (await exercicio.json()).data.documentId;
+
+      await page.goto('/pt-br/painel');
+      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+
+      const secao = page.locator('section').filter({ hasText: 'Exercícios para treinar' }).last();
+      // O grupo é a competência (h4) e o exercício vive dentro dele (h5): no
+      // mesmo nível, quem navega por títulos perderia o agrupamento.
+      await expect(secao.getByRole('heading', { level: 4, name: competenciaTitulo })).toBeVisible({ timeout: 15000 });
+      await expect(secao.getByRole('heading', { level: 5, name: `Exercício agrupado ${marca}` })).toBeVisible();
+
+      // E o grupo diz quantos daquele conjunto já foram concluídos.
+      await expect(secao.getByText('0 de 1 concluídos')).toBeVisible();
+    } finally {
+      if (exercicioId) await request.delete(`${API}/api/trail-exercises/${exercicioId}`, coordenador);
+      if (moduloId) await request.delete(`${API}/api/trail-modules/${moduloId}`, coordenador);
+    }
+  });
+
   test('código do exercício não alcança a sessão de quem está resolvendo', async ({ page, request }) => {
     // O Pyodide dá ao Python acesso ao ambiente que o hospeda. Se isso rodasse
     // na janela do portal, um exercício cadastrado com código malicioso leria o

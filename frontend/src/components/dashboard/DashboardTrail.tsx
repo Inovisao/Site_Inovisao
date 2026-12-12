@@ -532,6 +532,24 @@ export default function DashboardTrail({
     [modulosCadastrados, competencias, exercises],
   );
   const summary = useMemo(() => summarizeTrail(modulos, progress), [modulos, progress]);
+
+  // A lista já chega na ordem da trilha (sortExercisesByTrail), então basta
+  // agrupar preservando essa ordem — sem reordenar nada aqui.
+  const gruposDeExercicios = useMemo(() => {
+    const porCompetencia = new Map<string, { id: string; titulo: string; exercicios: typeof exercises }>();
+    for (const exercicio of exercises) {
+      const competencia = competencias.find((c) => c.id === exercicio.competencyId);
+      const id = competencia?.id ?? 'sem-competencia';
+      const titulo = competencia ? competencia.title[locale] : trail.exercises.semCompetencia;
+      const grupo = porCompetencia.get(id) ?? { id, titulo, exercicios: [] };
+      grupo.exercicios.push(exercicio);
+      porCompetencia.set(id, grupo);
+    }
+    // Quem não tem competência fica por último: é cadastro incompleto, não etapa.
+    return [...porCompetencia.values()].sort((a, b) =>
+      a.id === 'sem-competencia' ? 1 : b.id === 'sem-competencia' ? -1 : 0,
+    );
+  }, [exercises, competencias, locale, trail]);
   const catalogo = cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : DEMO_COURSES;
   const courses = useMemo(
     () => queryCourses(catalogo, courseQuery, locale, (category) => trail.courses.categories[category]),
@@ -1079,27 +1097,52 @@ export default function DashboardTrail({
               <p className="mt-4 rounded-[10px] bg-[#f4f7ff] px-3.5 py-2.5 text-[0.85rem] text-[#3b4566]">
                 {trail.exercises.primeiraVez}
               </p>
-              <div className="mt-4 grid gap-4">
-                {exercises.map((exercicio) => (
-                  <TrailExercise
-                    key={exercicio.id}
-                    locale={locale}
-                    textos={trail.exercises}
-                    concluido={completedExercises.includes(exercicio.id)}
-                    onConcluir={onFinishExercise}
-                    exercicio={{
-                      id: exercicio.id,
-                      titulo: exercicio.titulo[locale],
-                      competencia: competencias.find((c) => c.id === exercicio.competencyId)?.title[locale],
-                      enunciado: exercicio.enunciado[locale],
-                      linguagem: exercicio.linguagem,
-                      codigoInicial: exercicio.codigoInicial,
-                      saidaEsperada: exercicio.saidaEsperada,
-                      entrada: exercicio.entrada,
-                      dica: exercicio.dica[locale],
-                    }}
-                  />
-                ))}
+              {/*
+                * Agrupados pela competência que treinam, na ordem da trilha.
+                * Numa lista corrida, com a trilha cheia, a pessoa não sabe o
+                * que está praticando nem onde parar: o exercício de média fica
+                * a um palmo do de matriz de confusão, sem nada dizendo que são
+                * assuntos diferentes.
+                */}
+              <div className="mt-4 grid gap-7">
+                {gruposDeExercicios.map((grupo) => {
+                  const concluidosNoGrupo = grupo.exercicios.filter((e) => completedExercises.includes(e.id)).length;
+                  return (
+                    <div key={grupo.id}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#eceff5] pb-2">
+                        <h4 className="text-[1rem] font-extrabold leading-tight text-[#101d70]">{grupo.titulo}</h4>
+                        <span className="text-[0.78rem] font-semibold text-[#5a6a92]">
+                          {fill(trail.exercises.grupoProgresso, {
+                            done: concluidosNoGrupo,
+                            total: grupo.exercicios.length,
+                          })}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid gap-4">
+                        {grupo.exercicios.map((exercicio) => (
+                          <TrailExercise
+                            key={exercicio.id}
+                            locale={locale}
+                            textos={trail.exercises}
+                            concluido={completedExercises.includes(exercicio.id)}
+                            onConcluir={onFinishExercise}
+                            exercicio={{
+                              id: exercicio.id,
+                              titulo: exercicio.titulo[locale],
+                              enunciado: exercicio.enunciado[locale],
+                              linguagem: exercicio.linguagem,
+                              codigoInicial: exercicio.codigoInicial,
+                              saidaEsperada: exercicio.saidaEsperada,
+                              entrada: exercicio.entrada,
+                              dica: exercicio.dica[locale],
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}

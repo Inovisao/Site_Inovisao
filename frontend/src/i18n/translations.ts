@@ -244,6 +244,10 @@ export interface DashboardTranslations {
   tempoEsgotado: string;
       feito: string;
       primeiraVez: string;
+      // Exercício cadastrado sem vínculo com competência: vai para o fim.
+      semCompetencia: string;
+      // "{done} de {total} concluídos", ao lado do título do grupo.
+      grupoProgresso: string;
     };
     // Aulas do professor, reaproveitadas do memorial.
     lectures: {
@@ -1268,6 +1272,8 @@ export const translations: Record<Locale, Translations> = {
           tempoEsgotado: 'The program ran for too long and was stopped. Look for a loop that never ends.',
           feito: 'Done',
           primeiraVez: 'The first Python run downloads the interpreter (a few MB). It is cached afterwards.',
+          semCompetencia: 'Other exercises',
+          grupoProgresso: '{done} of {total} done',
         },
         lectures: {
           heading: 'Lectures by professor Hemerson Pistori',
@@ -2216,6 +2222,8 @@ export const translations: Record<Locale, Translations> = {
           tempoEsgotado: 'O programa rodou tempo demais e foi encerrado. Procure um laço que não termina.',
           feito: 'Concluído',
           primeiraVez: 'A primeira execução em Python baixa o interpretador (alguns MB). Depois disso fica no cache.',
+          semCompetencia: 'Outros exercícios',
+          grupoProgresso: '{done} de {total} concluídos',
         },
         lectures: {
           heading: 'Aulas do professor Hemerson Pistori',
