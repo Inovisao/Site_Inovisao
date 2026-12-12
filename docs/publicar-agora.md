@@ -103,6 +103,48 @@ dizer o motivo** — é o erro mais comum deste caminho.
 
 ---
 
+## 5.1 Quem é quem, e quem cria quem
+
+O Strapi tem **dois sistemas de conta separados**, e confundi-los é o engano mais
+comum aqui:
+
+| Sistema | Endereço | Para quem |
+| --- | --- | --- |
+| Admin do Strapi | `SEU-ENDERECO.onrender.com/admin` | Quem mexe na máquina: os desenvolvedores |
+| Contas do portal | `inovisao.vercel.app/pt-br/painel` | Integrantes, coordenação, Host |
+
+**A conta de dev é a do admin**, aquela criada no primeiro acesso. Para outro
+desenvolvedor, convide pelo admin, em *Settings → Administration Panel → Users*,
+com papel **Editor**; guarde `Super Admin` para quem administra de fato, porque
+ele mexe em permissões e tokens, e com isso desfaz as regras que a subida
+configura. Uma conta por pessoa, nunca um login compartilhado: o admin registra
+quem fez o quê, e isso só vale se cada login for de alguém.
+
+A conta `AdministradorProgramador`, que existe no ambiente de desenvolvimento,
+**não é criada em produção** — a subida desiste quando `NODE_ENV=production`,
+mesmo com a variável ligada. É uma conta de Host com nome fixo e senha em
+variável de ambiente: em desenvolvimento, conveniência; em produção, porta dos
+fundos.
+
+**No portal, só a primeira conta nasce pelo admin.** Depois dela, o caminho é um
+só: a pessoa se cadastra pelo site e entra como Candidato; quem audita aprova, e
+ela vira Integrante. Para nomear quem audita a própria equipe, a aba **Contas**
+tem o seletor de papel.
+
+| Papel | Pode |
+| --- | --- |
+| Candidato | Só o próprio cadastro, enquanto espera análise |
+| Integrante | Perfil, projetos, publicações e trilha; editar algo publicado gera pedido de revisão |
+| Coordenador | O do integrante, mais auditar a própria equipe e cadastrar conteúdo da trilha |
+| Host | Tudo, e é o único que administra contas |
+
+Duas regras que o sistema impõe: ninguém muda o próprio papel (evita ficar sem
+Host), e rebaixar alguém retira o acesso ao perfil junto, senão a decisão seria
+desfeita no próximo reinício.
+
+Crie **duas contas de Host**. Com uma só, perder a senha significa voltar ao
+admin do Strapi para recuperar o portal.
+
 ## 6. Ver funcionando
 
 1. Em `https://inovisao.vercel.app/pt-br/painel`, entre com a conta de Host.
