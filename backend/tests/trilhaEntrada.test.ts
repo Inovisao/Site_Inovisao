@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { trilhaDeEntradaConcluida } from '../../frontend/src/components/dashboard/trail/trailCatalog';
+import { summarizeTrail, trilhaDeEntradaConcluida } from '../../frontend/src/components/dashboard/trail/trailCatalog';
 
 /*
  * A trava do portal mora no frontend, mas é o seed do backend que decide se
@@ -33,4 +33,28 @@ test('com etapa cadastrada, vale o que a pessoa concluiu', () => {
     trilhaDeEntradaConcluida({ carregado: true, etapas: [...UMA, { id: 'etapa-2' }], concluidas: ['etapa-1'] }),
     false,
   );
+});
+
+/*
+ * O número do topo da trilha. Contando módulos terminados, ele ficava em 0%
+ * por semanas e discordava do cartão do módulo, que já mostrava progresso.
+ */
+const modulo = { id: 'm1', key: 'm1', icon: 'branch', title: { 'pt-br': 'M', en: 'M' }, description: { 'pt-br': '', en: '' }, estimatedMinutes: 0, activities: 0, displayOrder: 1 } as never;
+const competencia = (itens: string[]) =>
+  ({ id: 'c1', moduleId: 'm1', icon: 'branch', tag: 'beginner', title: { 'pt-br': 'C', en: 'C' }, description: { 'pt-br': '', en: '' }, items: itens.map((id) => ({ id, label: { 'pt-br': id, en: id } })), displayOrder: 1 }) as never;
+
+test('o progresso do topo anda a cada item estudado', () => {
+  const competencias = [competencia(['a', 'b', 'c', 'd'])];
+  const comUm = summarizeTrail([modulo], { modules: {}, completedItems: ['a'], completedCourses: [] }, competencias);
+  assert.equal(comUm.percent, 25, 'um item de quatro precisa mover o número do topo');
+
+  const vazio = summarizeTrail([modulo], { modules: {}, completedItems: [], completedCourses: [] }, competencias);
+  assert.equal(vazio.percent, 0);
+
+  const tudo = summarizeTrail(
+    [modulo],
+    { modules: {}, completedItems: ['a', 'b', 'c', 'd'], completedCourses: [] },
+    competencias,
+  );
+  assert.equal(tudo.percent, 100);
 });

@@ -827,9 +827,29 @@ export function withRealCounts(
   });
 }
 
-export function summarizeTrail(modules: TrailModule[], progress: TrailProgress) {
+export function summarizeTrail(modules: TrailModule[], progress: TrailProgress, competencies: TrailCompetency[] = []) {
   const done = modules.filter((module) => moduleProgress(progress, module.id).status === 'completed').length;
-  const percent = modules.length === 0 ? 0 : Math.round((done / modules.length) * 100);
+  /*
+   * O número do topo conta itens estudados, não módulos terminados.
+   *
+   * Contando módulos, ele ficava em 0% por semanas — um módulo são nove
+   * atividades —, e dizia 0% na mesma tela em que o cartão do módulo já
+   * mostrava 17%. Indicador que não se move depois do esforço ensina a
+   * ignorá-lo, e dois números discordando na mesma tela ensinam a não confiar
+   * em nenhum dos dois.
+   */
+  const itensTotais = competencies.reduce((soma, competency) => soma + competency.items.length, 0);
+  const concluidos = new Set(progress.completedItems);
+  const itensFeitos = competencies.reduce(
+    (soma, competency) => soma + competency.items.filter((item) => concluidos.has(item.id)).length,
+    0,
+  );
+  const percent =
+    itensTotais > 0
+      ? Math.round((itensFeitos / itensTotais) * 100)
+      : modules.length === 0
+        ? 0
+        : Math.round((done / modules.length) * 100);
   // Próximo módulo: o primeiro que ainda não foi concluído nem está bloqueado.
   const next =
     modules.find((module) => {

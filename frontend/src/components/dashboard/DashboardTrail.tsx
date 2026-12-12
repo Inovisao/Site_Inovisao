@@ -551,7 +551,7 @@ export default function DashboardTrail({
     () => withRealCounts(modulosCadastrados ?? TRAIL_MODULES, competencias, exercises),
     [modulosCadastrados, competencias, exercises],
   );
-  const summary = useMemo(() => summarizeTrail(modulos, progress), [modulos, progress]);
+  const summary = useMemo(() => summarizeTrail(modulos, progress, competencias), [competencias, modulos, progress]);
 
   // A lista já chega na ordem da trilha (sortExercisesByTrail), então basta
   // agrupar preservando essa ordem — sem reordenar nada aqui.
