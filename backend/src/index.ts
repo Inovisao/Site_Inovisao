@@ -9,6 +9,7 @@ import {
   promoteApprovedMembers,
 } from './utils/submission';
 import { seedDevData } from './utils/devSeed';
+import { seedTrilha } from './utils/trilhaSeed';
 import { applyAuthSettings } from './utils/authSettings';
 import { ensureIndices } from './utils/indices';
 
@@ -246,6 +247,8 @@ export default {
     await ensureIndices(strapi);
     await ensureLocalDevAdmin(strapi, hostRole);
     await seedDevData(strapi, process.env[DEV_ADMIN_PASSWORD_ENV]);
+    // Currículo do laboratório: roda uma vez, com a variável ligada e a trilha vazia.
+    await seedTrilha(strapi);
 
     // Depois do seed: conta aprovada que ficou em Candidato vira integrante de
     // fato, senão perde a trilha (ver promoteApprovedMembers).
