@@ -20,7 +20,10 @@ interface DashboardUsersProps {
 
 
 
-const ROLE_ORDER: PortalRoleType[] = ['candidate', 'authenticated', 'host'];
+// Na ordem da alçada, do menor para o maior. O coordenador fica entre os dois:
+// ele audita a própria equipe, e o Host audita todo mundo. Faltava aqui, e por
+// isso não havia como nomear um coordenador sem abrir o admin do Strapi.
+const ROLE_ORDER: PortalRoleType[] = ['candidate', 'authenticated', 'coordinator', 'host'];
 
 export default function DashboardUsers({ content, jwt, currentUserId }: DashboardUsersProps) {
   const labels = content.users;

@@ -262,6 +262,45 @@ test.describe('host', () => {
     await expect(confirmacao).toBeHidden();
     await expect(page.getByText('Ana Clara Ribeiro', { exact: true })).toBeVisible();
   });
+
+  test('nomear um coordenador pela tela, sem abrir o admin do Strapi', async ({ page, request }) => {
+    // O seletor já teve os quatro papéis menos este: nomear coordenador exigia
+    // o admin do Strapi, que ninguém da coordenação acessa.
+    await page.goto('/pt-br/painel');
+    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Contas/ }).click();
+
+    const linha = page.locator('li', { has: page.getByText('demo.integrante', { exact: false }) }).first();
+    const seletor = linha.getByRole('combobox', { name: 'Papel' });
+    await expect(seletor).toBeVisible();
+
+    const papeis = await seletor.locator('option').allInnerTexts();
+    expect(papeis, 'os quatro papéis precisam estar na lista').toEqual([
+      'Candidato',
+      'Integrante',
+      'Coordenador (própria equipe)',
+      'Host (auditor)',
+    ]);
+
+    try {
+      await seletor.selectOption({ value: 'coordinator' });
+      // A gravação é o que importa: a tela poderia mostrar a escolha sem salvar.
+      await expect
+        .poll(async () => {
+          const contas = await (await request.get(`${API}/api/session/users`, comToken('host'))).json();
+          return contas.find((c: { username: string }) => c.username === 'demo.integrante')?.roleType;
+        }, { message: 'o papel precisa chegar ao servidor' })
+        .toBe('coordinator');
+    } finally {
+      const contas = await (await request.get(`${API}/api/session/users`, comToken('host'))).json();
+      const alvo = contas.find((c: { username: string }) => c.username === 'demo.integrante');
+      if (alvo) {
+        await request.put(`${API}/api/session/users/${alvo.id}`, {
+          data: { roleType: 'authenticated' },
+          ...comToken('host'),
+        });
+      }
+    }
+  });
 });
 
 test.describe('sessão vencida', () => {
