@@ -5,7 +5,7 @@ import type { DashboardTranslations } from '../../i18n/translations';
 import type { TrailStep } from '../../types/content';
 import type { StrapiTrailStepEntity } from '../../lib/strapi';
 import ManagePanel, { type FieldDef } from './DashboardManage';
-import { FOCUS_RING, Reveal } from './dashboardUi';
+import { FOCUS_RING } from './dashboardUi';
 import { Dropdown, Pagination } from './trail/CourseControls';
 import TrailWelcomeCard from './trail/TrailWelcome';
 import {
@@ -252,9 +252,7 @@ function ModuleCard({
   );
 
   return (
-    <Reveal
-      as="article"
-      delay={(index % 2) * 0.06}
+    <article
       className={`${CARD_BASE} ${style.card} relative flex items-center gap-5 px-5 py-5 sm:gap-7 sm:py-[22px] sm:pl-[30px] sm:pr-6`}
     >
       <span id={`trail-module-${module.id}`} aria-hidden="true" className="absolute inset-x-0 top-0 scroll-mt-28" />
@@ -296,20 +294,18 @@ function ModuleCard({
           )}
         </div>
       </div>
-    </Reveal>
+    </article>
   );
 }
 
 function CompetencyCard({
   competency,
-  index,
   progress,
   locale,
   trail,
   onToggleItem,
 }: {
   competency: TrailCompetency;
-  index: number;
   progress: TrailProgress;
   locale: Locale;
   trail: DashboardTranslations['trail'];
@@ -338,10 +334,8 @@ function CompetencyCard({
   );
 
   return (
-    <Reveal
-      as="article"
+    <article
       id={`trail-competency-${competency.id}`}
-      delay={index * 0.06}
       className={`flex scroll-mt-28 flex-col rounded-[16px] border px-4 pb-2 pt-4 sm:px-[18px] sm:pt-[18px] ${
         started ? style.card : 'border-[#e2e6f0] bg-white'
       }`}
@@ -422,20 +416,18 @@ function CompetencyCard({
           );
         })}
       </ul>
-    </Reveal>
+    </article>
   );
 }
 
 function CourseCard({
   course,
-  index,
   locale,
   trail,
   done,
   onToggleCourse,
 }: {
   course: TrailCourse;
-  index: number;
   locale: Locale;
   trail: DashboardTranslations['trail'];
   done: boolean;
@@ -444,9 +436,7 @@ function CourseCard({
   const viewClass = `${SMALL_BUTTON} h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold`;
   const [gravando, setGravando] = useState(false);
   return (
-    <Reveal
-      as="article"
-      delay={(index % 3) * 0.05}
+    <article
       className={`flex gap-3 rounded-[14px] border p-3 min-[1800px]:gap-5 ${
         done ? 'border-[#39b06b]/40 bg-[#f3fbf6]' : 'border-[#e2e6f0] bg-white'
       }`}
@@ -508,7 +498,7 @@ function CourseCard({
           ) : null}
         </div>
       </div>
-    </Reveal>
+    </article>
   );
 }
 
@@ -758,6 +748,36 @@ export default function DashboardTrail({
     { name: 'displayOrder', kind: 'number' },
   ];
 
+  /*
+   * A trilha deixou de ser uma rolagem única.
+   *
+   * Com o currículo inteiro na mesma página, quem vinha estudar Python passava
+   * por terminal, Git, anotação e LaTeX antes de chegar ao que procurava — e o
+   * exercício de média ficava a um palmo do de matriz de confusão. Agora cada
+   * módulo é uma aba: dentro dela ficam só os assuntos daquele módulo, o
+   * material de estudo e os exercícios que ele cobra.
+   *
+   * O progresso e o que abre a trilha continuam na visão geral, que é onde a
+   * pessoa se situa antes de escolher o que estudar hoje.
+   */
+  const [abaEscolhida, setAbaEscolhida] = useState('visao');
+  // Um módulo pode ser removido pela coordenação enquanto alguém o tem aberto.
+  const aba = abaEscolhida === 'cursos' || modulos.some((m) => m.id === abaEscolhida) ? abaEscolhida : 'visao';
+  const moduloAtivo = modulos.find((m) => m.id === aba);
+  const competenciasDaAba = useMemo(
+    () => (moduloAtivo ? competencias.filter((c) => c.moduleId === moduloAtivo.id) : competencias),
+    [competencias, moduloAtivo],
+  );
+  /*
+   * Exercício sem competência não pertence a módulo nenhum, então não tem aba
+   * para chamar de sua — e sumiria do portal, que é pior que aparecer fora de
+   * lugar. Ele fica na visão geral, onde a coordenação vê que falta vincular.
+   */
+  const gruposDaAba = useMemo(() => {
+    if (moduloAtivo) return gruposDeExercicios.filter((g) => competenciasDaAba.some((c) => c.id === g.id));
+    return gruposDeExercicios.filter((g) => !competencias.some((c) => c.id === g.id));
+  }, [competencias, competenciasDaAba, gruposDeExercicios, moduloAtivo]);
+
   const next = summary.next;
   const facts = [
     { icon: <Icon.layers className="h-6 w-6" />, text: <strong className="font-bold">{fill(trail.facts.modules, { count: summary.total })}</strong> },
@@ -788,9 +808,39 @@ export default function DashboardTrail({
         <p className="mt-[clamp(0.5rem,0.875vw,0.875rem)] text-[clamp(0.95rem,1.13vw,1.13rem)] leading-relaxed text-[#3b4566]">{trail.intro}</p>
       </header>
 
+      {/*
+        * As abas ficam logo abaixo do título: é a primeira decisão de quem
+        * chega ("o que vou estudar hoje"), e não algo a procurar rolando.
+        */}
+      <div role="tablist" aria-label={trail.heading} className="mt-6 flex flex-wrap gap-2 border-b border-[#e4e8f1] pb-3 sm:px-3">
+        {[
+          { id: 'visao', rotulo: trail.tabs.overview },
+          ...modulos.map((m) => ({ id: m.id, rotulo: m.feature.title[locale] })),
+          { id: 'cursos', rotulo: trail.tabs.courses },
+        ].map((item) => {
+          const ativa = item.id === aba;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={ativa}
+              onClick={() => setAbaEscolhida(item.id)}
+              className={`min-h-11 rounded-[10px] px-4 text-[0.92rem] font-semibold transition ${FOCUS_RING} ${
+                ativa ? 'bg-[#13206f] text-white' : 'bg-[#f1f4fb] text-[#2c3557] hover:bg-[#e4e9f7]'
+              }`}
+            >
+              {item.rotulo}
+            </button>
+          );
+        })}
+      </div>
+
+      {aba === 'visao' && (
+        <>
       {/* Progresso geral e próximo módulo */}
       <div className="mt-[clamp(1.5rem,2.25vw,2.25rem)] grid gap-[clamp(16px,1.625vw,26px)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Reveal
+        <div
           className={`${CARD_BASE} flex flex-col items-center gap-6 px-6 py-8 sm:min-h-[clamp(200px,16.4vw,263px)] sm:flex-row sm:gap-0 sm:px-[clamp(1.5rem,2.5vw,2.5rem)] sm:py-[clamp(1.25rem,1.5vw,1.5rem)]`}
         >
           <Ring
@@ -841,10 +891,9 @@ export default function DashboardTrail({
               </button>
             </div>
           </div>
-        </Reveal>
+        </div>
 
-        <Reveal
-          delay={0.06}
+        <div
           className={`${CARD_BASE} bg-[linear-gradient(140deg,#fafbff_0%,#f3f6fd_100%)] px-6 py-7 sm:px-[clamp(1.5rem,2vw,2rem)] sm:pb-[clamp(1.5rem,2.25vw,2.25rem)] sm:pt-[clamp(1.25rem,1.875vw,1.875rem)]`}
         >
           <p className="flex items-center gap-3 text-[clamp(0.75rem,0.85vw,0.85rem)] font-bold uppercase tracking-[0.2em] text-[#2c3557]">
@@ -876,12 +925,15 @@ export default function DashboardTrail({
               </div>
             </div>
           )}
-        </Reveal>
+        </div>
       </div>
+        </>
+      )}
 
+      {aba === 'visao' && (
+        <>
       {/* Indicadores da trilha: os quatro na mesma linha a partir de notebooks. */}
-      <Reveal
-        delay={0.1}
+      <div
         className="mt-[clamp(1.25rem,2.25vw,2.25rem)] rounded-[16px] border border-[#e4e8f1] bg-white/80 px-4 py-4 shadow-[0_8px_24px_-20px_rgba(16,29,112,0.25)] lg:py-[clamp(10px,0.94vw,15px)]"
       >
         {/*
@@ -907,11 +959,19 @@ export default function DashboardTrail({
             </li>
           ))}
         </ul>
-      </Reveal>
+      </div>
+        </>
+      )}
 
+      {aba === 'visao' && (
+        <>
       {/* Boas-vindas ao Inovisão: leitura institucional que abre a trilha. */}
-      <TrailWelcomeCard content={trail.welcome} />
+      <TrailWelcomeCard content={trail.welcome} onIrPara={(alvo) => setAbaEscolhida(alvo === 'modulo' ? (modulos[0]?.id ?? 'visao') : alvo)} />
+        </>
+      )}
 
+      {aba === 'visao' && (
+        <>
       {/* 2. Módulos da trilha */}
       <section id="trail-modules" className="mt-[clamp(1.75rem,2.25vw,2.25rem)] scroll-mt-28" aria-labelledby="trail-modules-heading">
         <div className="sm:px-3">
@@ -925,8 +985,6 @@ export default function DashboardTrail({
         </div>
         <div className="mt-8 grid grid-cols-1 gap-[23px] lg:grid-cols-2 [&>*]:min-w-0">
           {modulos.map((module, index) => {
-            // A primeira competência do módulo é o destino do botão do card.
-            const primeira = competencias.find((competency) => competency.moduleId === module.id);
             return (
               <ModuleCard
                 key={module.id}
@@ -935,28 +993,36 @@ export default function DashboardTrail({
                 progress={progress}
                 locale={locale}
                 trail={trail}
-                onOpen={primeira ? () => scrollTo(`trail-competency-${primeira.id}`) : undefined}
+                onOpen={() => setAbaEscolhida(module.id)}
               />
             );
           })}
         </div>
       </section>
+        </>
+      )}
 
+      {moduloAtivo && (
+        <>
       {/* 3. Desenvolvimento por competência */}
-      <Reveal className={`${PANEL_BASE} mt-12 p-4 sm:p-[22px]`}>
+      <div className={`${PANEL_BASE} mt-12 p-4 sm:p-[22px]`}>
         <section aria-labelledby="trail-competencies-heading">
+          {/*
+            * O cabeçalho é o do módulo aberto, e não um título genérico: a aba
+            * já diz onde a pessoa está, e repetir "Desenvolvimento por
+            * competência" em todas as abas não informa nada.
+            */}
           <SectionPanelHeader
             id="trail-competencies-heading"
-            icon={<Icon.chart className="h-8 w-8" />}
-            title={trail.competencies.heading}
-            description={trail.competencies.paragraph}
+            icon={moduloAtivo ? <FeatureGlyph icon={moduloAtivo.icon} className="h-8 w-8" /> : <Icon.chart className="h-8 w-8" />}
+            title={moduloAtivo ? moduloAtivo.feature.title[locale] : trail.competencies.heading}
+            description={moduloAtivo ? moduloAtivo.description[locale] : trail.competencies.paragraph}
           />
-          <div className="mt-6 grid grid-cols-1 gap-[14px] md:grid-cols-2 2xl:grid-cols-4 [&>*]:min-w-0">
-            {competencias.map((competency, index) => (
+          <div className="mt-6 grid grid-cols-1 gap-[14px] md:grid-cols-2 [&>*]:min-w-0">
+            {competenciasDaAba.map((competency) => (
               <CompetencyCard
                 key={competency.id}
                 competency={competency}
-                index={index}
                 progress={progress}
                 locale={locale}
                 trail={trail}
@@ -965,10 +1031,14 @@ export default function DashboardTrail({
             ))}
           </div>
         </section>
-      </Reveal>
+      </div>
+        </>
+      )}
 
+      {aba === 'cursos' && (
+        <>
       {/* Continue aprendendo: cursos recomendados (demonstrativos por enquanto) */}
-      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+      <div className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
         <section aria-labelledby="trail-courses-heading">
           <SectionPanelHeader
             id="trail-courses-heading"
@@ -1105,11 +1175,10 @@ export default function DashboardTrail({
           ) : (
             <>
               <div className="mt-4 grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-                {pageCourses.map((course, index) => (
+                {pageCourses.map((course) => (
                   <CourseCard
                     key={course.id}
                     course={course}
-                    index={index}
                     locale={locale}
                     trail={trail}
                     done={progress.completedCourses.includes(course.id)}
@@ -1134,10 +1203,14 @@ export default function DashboardTrail({
             </>
           )}
         </section>
-      </Reveal>
+      </div>
+        </>
+      )}
 
+      {(moduloAtivo || (aba === 'visao' && gruposDaAba.length > 0)) && (
+        <>
       {/* Exercícios: o código roda aqui mesmo, e a saída decide o acerto. */}
-      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+      <div className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
         <section aria-labelledby="trail-exercises-heading">
           <SectionPanelHeader
             id="trail-exercises-heading"
@@ -1146,7 +1219,7 @@ export default function DashboardTrail({
             description={trail.exercises.paragraph}
           />
 
-          {exercises.length === 0 ? (
+          {gruposDaAba.length === 0 ? (
             <p className="mt-5 text-[0.95rem] text-[#5a6a92]">{trail.exercises.emptyState}</p>
           ) : (
             <>
@@ -1162,7 +1235,7 @@ export default function DashboardTrail({
                 * assuntos diferentes.
                 */}
               <div className="mt-4 grid gap-7">
-                {gruposDeExercicios.map((grupo) => {
+                {gruposDaAba.map((grupo) => {
                   const concluidosNoGrupo = grupo.exercicios.filter((e) => completedExercises.includes(e.id)).length;
                   return (
                     <div key={grupo.id}>
@@ -1220,10 +1293,14 @@ export default function DashboardTrail({
             </div>
           )}
         </section>
-      </Reveal>
+      </div>
+        </>
+      )}
 
+      {aba === 'cursos' && (
+        <>
       {/* Aulas do professor: vêm do memorial, já conferidas na fonte. */}
-      <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+      <div className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
         <TrailLectures
           locale={locale}
           heading={trail.lectures.heading}
@@ -1232,11 +1309,13 @@ export default function DashboardTrail({
           channelLabel={trail.lectures.channelLabel}
           externalChannelLabel={trail.lectures.externalChannelLabel}
         />
-      </Reveal>
+      </div>
+        </>
+      )}
 
       {/* Etapas definidas pela coordenação: concluí-las libera o restante do portal. */}
-      {(orderedSteps.length > 0 || canEdit) && (
-        <Reveal className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
+      {aba === 'visao' && (orderedSteps.length > 0 || canEdit) && (
+        <div className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>
           <section aria-labelledby="trail-steps-heading">
             <SectionPanelHeader
               id="trail-steps-heading"
@@ -1364,7 +1443,7 @@ export default function DashboardTrail({
               <p className="mt-3 text-xs text-[#8894b4]">{trail.manageHint}</p>
             )}
           </section>
-        </Reveal>
+        </div>
       )}
     </section>
   );

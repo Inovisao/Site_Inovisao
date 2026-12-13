@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { comToken, SESSOES } from './sessoes';
+import { abrirAbaDaTrilha, comToken, SESSOES } from './sessoes';
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
 
@@ -80,15 +80,13 @@ test.describe('integrante', () => {
     await guia.click();
     await expect(page.getByRole('button', { name: 'Fechar o guia' })).toBeVisible();
 
-    const verExercicios = page.getByRole('link', { name: 'Ver os exercícios' });
-    await expect(verExercicios).toHaveAttribute('href', '#trail-exercises-heading');
-    await verExercicios.click();
-
-    // Chegou com o título à vista, e não escondido atrás do cabeçalho fixo.
-    const titulo = page.locator('#trail-exercises-heading');
-    await expect(titulo).toBeInViewport();
-    const topo = (await titulo.boundingBox())?.y ?? 0;
-    expect(topo, 'o título ficou embaixo do cabeçalho fixo').toBeGreaterThan(60);
+    // O passo abre a aba que ele descreve. Era âncora enquanto a trilha era
+    // uma página só; agora o destino é outra aba, e âncora para conteúdo que
+    // não está montado não leva a lugar nenhum.
+    await page.getByRole('button', { name: 'Ver os exercícios' }).click();
+    await expect(page.locator('#trail-exercises-heading')).toBeVisible();
+    const abaAtiva = page.getByRole('tab', { selected: true });
+    await expect(abaAtiva).not.toHaveText('Visão geral');
 
     // E nenhum controle da trilha fica só de enfeite.
     const enfeites = await page.locator('#dashboard-trail [aria-disabled="true"], #dashboard-trail a[href="#"]').count();
@@ -148,7 +146,7 @@ test.describe('integrante', () => {
 
     try {
     await page.goto('/pt-br/painel');
-    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await abrirAbaDaTrilha(page, { aba: /Cursos e aulas/ });
     await page.mouse.move(900, 400);
 
     // Filtra pelo título para que o primeiro cartão seja o deste teste.
@@ -168,7 +166,7 @@ test.describe('integrante', () => {
 
     // Recarrega: o que importa é ter ficado gravado, não ter mudado na tela.
     await page.reload();
-    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await abrirAbaDaTrilha(page, { aba: /Cursos e aulas/ });
     await page.mouse.move(900, 400);
     await page.getByRole('searchbox').first().fill(titulo);
     await expect(page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first()).toHaveAttribute(
@@ -189,7 +187,7 @@ test.describe('integrante', () => {
 
   test('os cursos da trilha combinam pesquisa, filtros e paginação', async ({ page }) => {
     await page.goto('/pt-br/painel');
-    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await abrirAbaDaTrilha(page, { aba: /Cursos e aulas/ });
     await page.mouse.move(900, 400);
 
     const contador = page.locator('#trail-courses-results p');
@@ -402,7 +400,7 @@ test.describe('sessão vencida', () => {
       rota.fulfill({ status: 401, contentType: 'application/json', body: '{"error":{"message":"Invalid credentials"}}' }),
     );
 
-    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await abrirAbaDaTrilha(page, { aba: /Cursos e aulas/ });
     await page.mouse.move(900, 400);
     await page.getByRole('button', { name: /^(Concluí|Desfazer)$/ }).first().click();
 
@@ -484,7 +482,7 @@ test.describe('coordenação na trilha', () => {
 
   test('cadastra um curso pela tela e ele aparece na lista', async ({ page }) => {
     await page.goto('/pt-br/painel');
-    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+    await abrirAbaDaTrilha(page, { aba: /Cursos e aulas/ });
     await page.mouse.move(900, 400);
 
     // O cadastro fica recolhido: quem vem estudar não precisa vê-lo.
@@ -787,4 +785,54 @@ test.describe('trilha: nada vaza do cartão', () => {
       expect(vazamentos, `saindo do cartão: ${JSON.stringify(vazamentos)}`).toEqual([]);
     });
   }
+});
+
+test.describe('trilha em abas', () => {
+  test.use({ storageState: SESSOES.coordenador });
+
+  test('cada módulo mostra só o que é dele, e o vizinho fica fora', async ({ page, request }) => {
+    // A trilha inteira numa rolagem só misturava terminal, Git, anotação e
+    // LaTeX: quem vinha estudar Python passava por tudo antes de chegar lá.
+    const coordenador = comToken('coordenador');
+    const marca = Date.now();
+    const criados: { modulo: string; competencia: string }[] = [];
+
+    try {
+      for (const nome of ['A', 'B']) {
+        const modulo = await request.post(`${API}/api/trail-modules`, {
+          data: { data: { title: `Módulo ${nome} ${marca}`, icon: 'brain', displayOrder: nome === 'A' ? 1 : 2 } },
+          ...coordenador,
+        });
+        expect(modulo.ok(), `criar módulo ${nome} (HTTP ${modulo.status()})`).toBeTruthy();
+        const moduloId = (await modulo.json()).data.documentId;
+
+        const competencia = await request.post(`${API}/api/trail-competencies`, {
+          data: { data: { title: `Assunto de ${nome} ${marca}`, icon: 'brain', tag: 'beginner', module: moduloId, displayOrder: 1 } },
+          ...coordenador,
+        });
+        expect(competencia.ok(), `criar competência ${nome} (HTTP ${competencia.status()})`).toBeTruthy();
+        criados.push({ modulo: moduloId, competencia: (await competencia.json()).data.documentId });
+      }
+
+      await page.goto('/pt-br/painel');
+      await abrirAbaDaTrilha(page, { aba: new RegExp(`Módulo A ${marca}`) });
+
+      await expect(page.getByRole('heading', { name: `Assunto de A ${marca}` })).toBeVisible();
+      await expect(page.getByRole('heading', { name: `Assunto de B ${marca}` })).toHaveCount(0);
+
+      // E a aba vizinha troca o conteúdo, em vez de empilhar mais rolagem.
+      await page.getByRole('tab', { name: `Módulo B ${marca}` }).click();
+      await expect(page.getByRole('heading', { name: `Assunto de B ${marca}` })).toBeVisible();
+      await expect(page.getByRole('heading', { name: `Assunto de A ${marca}` })).toHaveCount(0);
+
+      // O progresso continua na visão geral: é lá que a pessoa se situa.
+      await page.getByRole('tab', { name: 'Visão geral' }).click();
+      await expect(page.getByText(/módulos concluídos|modules completed/)).toBeVisible();
+    } finally {
+      for (const { modulo, competencia } of criados) {
+        await request.delete(`${API}/api/trail-competencies/${competencia}`, coordenador);
+        await request.delete(`${API}/api/trail-modules/${modulo}`, coordenador);
+      }
+    }
+  });
 });

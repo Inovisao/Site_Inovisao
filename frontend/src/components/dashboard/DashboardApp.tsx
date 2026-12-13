@@ -407,7 +407,15 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
 
   const load = useCallback(async () => {
     if (!session) return;
-    setStatus('loading');
+    /*
+     * Só a primeira carga apaga a tela.
+     *
+     * Recarregar depois de cadastrar algo trocava o painel inteiro pelo aviso
+     * de "carregando" e o remontava em seguida: a aba aberta da trilha, o que
+     * estava digitado na busca e a posição da rolagem iam junto, e a pessoa
+     * voltava ao começo a cada item cadastrado.
+     */
+    setStatus((atual) => (atual === 'ready' ? atual : 'loading'));
 
     try {
       const [memberList, projectList, eventList, publicationList, stepList, courseList, moduleList, competencyList, exerciseList, info] =

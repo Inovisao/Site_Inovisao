@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { comToken, SESSOES } from './sessoes';
+import { abrirAbaDaTrilha, comToken, SESSOES } from './sessoes';
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
 
@@ -135,7 +135,7 @@ test.describe('resolver pela tela', () => {
 
     try {
       await page.goto('/pt-br/painel');
-      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
       await page.mouse.move(900, 400);
 
       const exercicio = page.locator('article').filter({ hasText: 'Soma de 1 a 5' }).first();
@@ -194,7 +194,7 @@ test.describe('resolver pela tela', () => {
 
     try {
       await page.goto('/pt-br/painel');
-      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
       await page.mouse.move(900, 400);
 
       const exercicio = page.locator('article').filter({ hasText: 'Média de dois números' }).first();
@@ -250,7 +250,9 @@ test.describe('resolver pela tela', () => {
       exercicioId = (await exercicio.json()).data.documentId;
 
       await page.goto('/pt-br/painel');
-      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      // A aba é a do módulo recém-criado: procurar "a primeira aba com
+      // exercícios" acharia a de outro módulo do currículo.
+      await abrirAbaDaTrilha(page, { aba: new RegExp(`Módulo agrupador ${marca}`) });
 
       const secao = page.locator('section').filter({ hasText: 'Exercícios para treinar' }).last();
       // O grupo é a competência (h4) e o exercício vive dentro dele (h5): no
@@ -289,7 +291,7 @@ test.describe('resolver pela tela', () => {
 
     try {
       await page.goto('/pt-br/painel');
-      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
       await page.mouse.move(900, 400);
 
       const exercicio = page.locator('article').filter({ hasText: 'Tentativa de ler a sessão' }).first();

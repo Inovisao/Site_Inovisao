@@ -208,6 +208,7 @@ export interface DashboardTranslations {
     // Página da trilha (cabeçalho, módulos, competências e cursos).
     eyebrow: string;
     intro: string;
+    tabs: { overview: string; courses: string };
     overview: {
       modulesDone: string;
       paragraph: string;
@@ -235,7 +236,7 @@ export interface DashboardTranslations {
        */
       guide: {
         close: string;
-        steps: { title: string; text: string; link: string; href: string }[];
+        steps: { title: string; text: string; link: string; aba: 'visao' | 'modulo' | 'cursos' }[];
       };
     };
     modules: { heading: string; paragraph: string; openLabel: string };
@@ -1235,6 +1236,7 @@ export const translations: Record<Locale, Translations> = {
         stages: { onboarding: 'Onboarding', fundamentals: 'Fundamentals', research: 'Research', advanced: 'Advanced' },
         kinds: { video: 'Video', reading: 'Reading', course: 'Course', practice: 'Practice', other: 'Other' },
         eyebrow: 'Initial training',
+        tabs: { overview: 'Overview', courses: 'Courses and lectures' },
         intro: 'New members must complete the mandatory learning trail before joining projects.',
         overview: {
           modulesDone: '{done} of {total} modules completed',
@@ -1261,25 +1263,25 @@ export const translations: Record<Locale, Translations> = {
                 title: 'Modules, in order',
                 text: 'Each module is a stage of the lab, from the terminal to scientific writing. The order is the one the lab recommends.',
                 link: 'See the modules',
-                href: '#trail-modules',
+                aba: 'visao' as const,
               },
               {
                 title: 'Competencies and study material',
                 text: 'Inside each module, competencies list what to learn. Every item links to the material, and you tick it once you have studied it.',
                 link: 'See the competencies',
-                href: '#trail-competencies-heading',
+                aba: 'modulo' as const,
               },
               {
                 title: 'Exercises with a terminal',
                 text: 'Write and run the code here. The program output decides whether it is right — no grade, no attempt counter.',
                 link: 'See the exercises',
-                href: '#trail-exercises-heading',
+                aba: 'modulo' as const,
               },
               {
                 title: 'Courses and lectures',
                 text: 'Longer material for when you want to go deeper, including lectures by professor Hemerson Pistori.',
                 link: 'See the courses',
-                href: '#trail-courses-heading',
+                aba: 'cursos' as const,
               },
             ],
           },
@@ -2216,6 +2218,7 @@ export const translations: Record<Locale, Translations> = {
         stages: { onboarding: 'Boas-vindas', fundamentals: 'Fundamentos', research: 'Pesquisa', advanced: 'Avançado' },
         kinds: { video: 'Vídeo', reading: 'Leitura', course: 'Curso', practice: 'Prática', other: 'Outro' },
         eyebrow: 'Formação inicial',
+        tabs: { overview: 'Visão geral', courses: 'Cursos e aulas' },
         intro: 'Novos integrantes devem concluir a trilha de aprendizagem obrigatória antes de participar de projetos.',
         overview: {
           modulesDone: '{done} de {total} módulos concluídos',
@@ -2242,25 +2245,25 @@ export const translations: Record<Locale, Translations> = {
                 title: 'Módulos, na ordem',
                 text: 'Cada módulo é uma etapa do laboratório, do terminal à escrita científica. A ordem é a que o laboratório recomenda.',
                 link: 'Ver os módulos',
-                href: '#trail-modules',
+                aba: 'visao' as const,
               },
               {
                 title: 'Competências e material de estudo',
                 text: 'Dentro de cada módulo, as competências listam o que aprender. Todo item leva ao material, e você marca depois de estudar.',
                 link: 'Ver as competências',
-                href: '#trail-competencies-heading',
+                aba: 'modulo' as const,
               },
               {
                 title: 'Exercícios com terminal',
                 text: 'Escreva e rode o código aqui mesmo. Quem decide o acerto é a saída do programa — não há nota nem tentativa contada.',
                 link: 'Ver os exercícios',
-                href: '#trail-exercises-heading',
+                aba: 'modulo' as const,
               },
               {
                 title: 'Cursos e aulas',
                 text: 'Material mais longo para quando quiser se aprofundar, com as aulas do professor Hemerson Pistori.',
                 link: 'Ver os cursos',
-                href: '#trail-courses-heading',
+                aba: 'cursos' as const,
               },
             ],
           },

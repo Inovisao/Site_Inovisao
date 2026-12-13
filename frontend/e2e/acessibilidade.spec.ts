@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { comToken, SESSOES } from './sessoes';
+import { abrirAbaDaTrilha, comToken, SESSOES } from './sessoes';
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
 
@@ -18,13 +18,17 @@ const API = process.env.E2E_API_URL ?? 'http://localhost:1337';
 
 const GRAVES = ['serious', 'critical'];
 
-const analisar = async (page: import('@playwright/test').Page, caminho: string, abrir?: () => Promise<void>) => {
+const analisar = async (page: import('@playwright/test').Page, caminho: string, abrir?: () => Promise<void>, escopo?: string) => {
   await page.goto(caminho);
   await page.waitForLoadState('networkidle');
   // Seções do portal só existem no DOM depois de abertas.
   if (abrir) await abrir();
 
-  const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  // Com escopo, analisa só aquela parte: a trilha inteira mais o resto do
+  // portal estourava o tempo com a suíte em paralelo, e o painel já tem o seu
+  // próprio teste.
+  const construtor = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  const resultado = await (escopo ? construtor.include(escopo) : construtor).analyze();
   const graves = resultado.violations.filter((v) => GRAVES.includes(v.impact ?? ''));
 
   // A mensagem precisa dizer o que consertar, não só que falhou.
@@ -55,6 +59,9 @@ test.describe('portal', () => {
   });
 
   test('sem barreira grave na trilha', async ({ page, request }) => {
+    // A tela mais densa do portal, analisada inteira pelo axe: sozinho leva
+    // segundos, mas com a suíte toda em paralelo não cabe no tempo padrão.
+    test.slow();
     /*
      * A trilha fica fora do que o teste do painel alcança: ela só entra no DOM
      * depois do clique. É a tela mais densa do portal — editor de código,
@@ -85,10 +92,15 @@ test.describe('portal', () => {
     const exercicioId = (await criado.json()).data.documentId;
 
     try {
-      await analisar(page, '/pt-br/painel', async () => {
-        await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
-        await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
-      });
+      await analisar(
+        page,
+        '/pt-br/painel',
+        async () => {
+          await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
+          await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
+        },
+        '#dashboard-trail',
+      );
     } finally {
       await request.delete(`${API}/api/trail-exercises/${exercicioId}`, coordenador);
     }

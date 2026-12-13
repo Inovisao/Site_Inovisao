@@ -17,7 +17,7 @@ const fluid = {
   body: 'text-[clamp(0.9rem,1.06vw,1.06rem)]',
 };
 
-export default function TrailWelcomeCard({ content }: { content: DashboardTranslations['trail']['welcome'] }) {
+export default function TrailWelcomeCard({ content, onIrPara }: { content: DashboardTranslations['trail']['welcome']; onIrPara: (aba: 'visao' | 'modulo' | 'cursos') => void }) {
   const [aberto, setAberto] = useState(false);
   const ctaClass = `inline-flex h-[clamp(42px,2.75vw,44px)] shrink-0 items-center justify-center gap-3 whitespace-nowrap rounded-[8px] bg-[#13206f] px-[clamp(1.1rem,1.4vw,1.4rem)] text-[clamp(0.92rem,1.06vw,1.06rem)] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(19,32,111,0.7)] transition duration-200 hover:bg-[#1c2c8a] ${FOCUS_RING}`;
   return (
@@ -76,7 +76,7 @@ export default function TrailWelcomeCard({ content }: { content: DashboardTransl
       {aberto && (
         <ol id="trail-welcome-guide" className="grid gap-px border-t border-[#e3e5f3] bg-[#e3e5f3] sm:grid-cols-2">
           {content.guide.steps.map((passo, indice) => (
-            <li key={passo.href} className="bg-[#fbfbff] p-[clamp(1rem,1.4vw,1.4rem)]">
+            <li key={passo.title} className="bg-[#fbfbff] p-[clamp(1rem,1.4vw,1.4rem)]">
               <p className="flex items-baseline gap-2 font-bold text-[#101d70]">
                 <span aria-hidden="true" className="text-[0.85rem] tabular-nums text-[#5a6a92]">
                   {String(indice + 1).padStart(2, '0')}
@@ -85,16 +85,18 @@ export default function TrailWelcomeCard({ content }: { content: DashboardTransl
               </p>
               <p className="mt-1.5 text-[0.92rem] leading-[1.5] text-[#3b4566]">{passo.text}</p>
               {/*
-               * Leva à seção que o passo acabou de descrever: explicar e
-               * deixar a pessoa procurar na página seria ensinar pela metade.
+               * Abre a aba que o passo acabou de descrever. Era um link de
+               * âncora enquanto a trilha era uma página só; agora o destino é
+               * outra aba, e âncora para conteúdo não montado não leva a nada.
                */}
-              <a
-                href={passo.href}
+              <button
+                type="button"
+                onClick={() => onIrPara(passo.aba)}
                 className={`mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-md text-[0.9rem] font-semibold text-[#2f4bd6] hover:underline ${FOCUS_RING}`}
               >
                 {passo.link}
                 <Icon.arrowRight className="h-4 w-4" strokeWidth={2.2} />
-              </a>
+              </button>
             </li>
           ))}
         </ol>

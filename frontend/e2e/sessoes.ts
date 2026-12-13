@@ -34,3 +34,42 @@ export function tokenDe(persona: keyof typeof SESSOES): string {
 export const comToken = (persona: keyof typeof SESSOES) => ({
   headers: { Authorization: `Bearer ${tokenDe(persona)}` },
 });
+
+/**
+ * Abre a trilha e, nela, a aba pedida.
+ *
+ * A trilha deixou de ser uma rolagem única: competências e exercícios vivem na
+ * aba do módulo, e cursos e aulas na sua. Sem abrir a aba, o teste procura na
+ * tela conteúdo que nem foi montado.
+ *
+ * `conteudo` existe para os casos em que o teste não sabe de que módulo é o
+ * exercício que ele criou: percorre as abas até achar quem o contém.
+ */
+export async function abrirAbaDaTrilha(
+  page: import('@playwright/test').Page,
+  alvo: { aba?: RegExp; conteudo?: RegExp },
+) {
+  await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+  const abas = page.getByRole('tab');
+  await abas.first().waitFor();
+
+  if (alvo.aba) {
+    await abas.filter({ hasText: alvo.aba }).first().click();
+    return;
+  }
+
+  const quantas = await abas.count();
+  for (let i = 0; i < quantas; i += 1) {
+    await abas.nth(i).click();
+    try {
+      // Esperar é o ponto: a trilha chega do servidor, e perguntar "está
+      // visível agora?" logo depois do clique reprova a aba certa por um
+      // décimo de segundo e segue procurando na errada.
+      await page.getByText(alvo.conteudo!).first().waitFor({ state: 'visible', timeout: 2500 });
+      return;
+    } catch {
+      // esta aba não é; segue para a próxima
+    }
+  }
+  throw new Error(`nenhuma aba da trilha mostra ${alvo.conteudo}`);
+}
