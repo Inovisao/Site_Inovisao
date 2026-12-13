@@ -38,9 +38,23 @@ interface SingleResponse<T> {
   data: T;
 }
 
+/*
+ * Teto para cada chamada do portal.
+ *
+ * Sem ele, uma requisição que nunca responde — servidor acordando, rede caída
+ * no meio — deixa o painel em "Carregando dados" para sempre: sem erro, sem
+ * "tentar de novo", sem nada que a pessoa possa fazer. Com o teto, a falha
+ * chega à tela de erro, que já sabe oferecer nova tentativa.
+ */
+const TEMPO_LIMITE_MS = 30_000;
+
 async function request<T>(path: string, jwt: string, init?: RequestInit): Promise<T> {
+  const controle = new AbortController();
+  const relogio = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
+  try {
   const response = await fetch(`${STRAPI_URL}${path}`, {
     ...init,
+    signal: controle.signal,
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
@@ -62,6 +76,9 @@ async function request<T>(path: string, jwt: string, init?: RequestInit): Promis
 
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+  } finally {
+    clearTimeout(relogio);
+  }
 }
 
 export async function listEntries<T>(collection: Collection, jwt: string): Promise<T[]> {

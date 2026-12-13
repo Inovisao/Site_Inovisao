@@ -20,7 +20,14 @@ const GRAVES = ['serious', 'critical'];
 
 const analisar = async (page: import('@playwright/test').Page, caminho: string, abrir?: () => Promise<void>, escopo?: string) => {
   await page.goto(caminho);
-  await page.waitForLoadState('networkidle');
+  /*
+   * 'networkidle' espera 500 ms sem rede nenhuma. Com a suíte em paralelo,
+   * uma requisição atrasada de outra aba adia esse silêncio indefinidamente —
+   * o teste ficava 90 s parado numa página que já estava pronta. Com teto, a
+   * espera serve ao caso comum (a página pública, que precisa dela para
+   * assentar) sem travar o caso em que ela nunca chega.
+   */
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   // Seções do portal só existem no DOM depois de abertas.
   if (abrir) await abrir();
 
@@ -59,9 +66,13 @@ test.describe('portal', () => {
   });
 
   test('sem barreira grave na trilha', async ({ page, request }) => {
-    // A tela mais densa do portal, analisada inteira pelo axe: sozinho leva
-    // segundos, mas com a suíte toda em paralelo não cabe no tempo padrão.
-    test.slow();
+    /*
+     * Sozinho este teste leva ~2 s. O tempo maior é por causa da vizinhança:
+     * os testes de exercício baixam e compilam o Python em WebAssembly (uns
+     * 12 MB) nas abas ao lado, e a análise do axe disputa a mesma CPU. Sem
+     * folga, o que falha é o relógio, não a acessibilidade.
+     */
+    test.setTimeout(180_000);
     /*
      * A trilha fica fora do que o teste do painel alcança: ela só entra no DOM
      * depois do clique. É a tela mais densa do portal — editor de código,
@@ -96,7 +107,7 @@ test.describe('portal', () => {
         page,
         '/pt-br/painel',
         async () => {
-          await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
+          await abrirAbaDaTrilha(page, { aba: /Visão geral/ });
           await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
         },
         '#dashboard-trail',

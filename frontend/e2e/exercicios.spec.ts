@@ -135,7 +135,7 @@ test.describe('resolver pela tela', () => {
 
     try {
       await page.goto('/pt-br/painel');
-      await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
+      await abrirAbaDaTrilha(page, { aba: /Visão geral/ });
       await page.mouse.move(900, 400);
 
       const exercicio = page.locator('article').filter({ hasText: 'Soma de 1 a 5' }).first();
@@ -194,7 +194,7 @@ test.describe('resolver pela tela', () => {
 
     try {
       await page.goto('/pt-br/painel');
-      await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
+      await abrirAbaDaTrilha(page, { aba: /Visão geral/ });
       await page.mouse.move(900, 400);
 
       const exercicio = page.locator('article').filter({ hasText: 'Média de dois números' }).first();
@@ -291,7 +291,7 @@ test.describe('resolver pela tela', () => {
 
     try {
       await page.goto('/pt-br/painel');
-      await abrirAbaDaTrilha(page, { conteudo: /Exercícios/ });
+      await abrirAbaDaTrilha(page, { aba: /Visão geral/ });
       await page.mouse.move(900, 400);
 
       const exercicio = page.locator('article').filter({ hasText: 'Tentativa de ler a sessão' }).first();

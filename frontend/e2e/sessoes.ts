@@ -49,18 +49,43 @@ export async function abrirAbaDaTrilha(
   page: import('@playwright/test').Page,
   alvo: { aba?: RegExp; conteudo?: RegExp },
 ) {
-  await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+  /*
+   * Prazo explícito em cada passo.
+   *
+   * Sem ele, um clique espera o elemento ficar clicável até o teste inteiro
+   * estourar — e o relatório diz só "tempo esgotado", sem dizer se o painel
+   * não abriu, se a aba não apareceu ou se o conteúdo não chegou.
+   */
+  await page
+    .getByRole('navigation', { name: 'Seções do painel' })
+    .getByRole('button', { name: /Trilha/ })
+    .click({ timeout: 20_000 });
+  /*
+   * Tira o ponteiro de cima do menu lateral.
+   *
+   * O menu abre ao passar o mouse e, aberto, vai de 72 px a 272 px por cima do
+   * conteúdo. Depois do clique o ponteiro fica onde estava — sobre ele —, e a
+   * primeira aba da trilha nasce embaixo. Quem usa mouse move a mão em seguida
+   * e o menu recolhe sozinho; o teste precisa fazer o mesmo, senão espera para
+   * sempre por um clique que nunca alcança a aba.
+   */
+  const janela = page.viewportSize();
+  await page.mouse.move(janela ? janela.width - 40 : 1200, janela ? janela.height / 2 : 360);
+
   const abas = page.getByRole('tab');
-  await abas.first().waitFor();
+  await abas.first().waitFor({ timeout: 20_000 });
+  // As abas ficam no topo da trilha: rolar até elas a partir de onde a página
+  // estava acorda as animações de entrada das outras seções do painel.
+  await page.evaluate(() => window.scrollTo({ top: 0 }));
 
   if (alvo.aba) {
-    await abas.filter({ hasText: alvo.aba }).first().click();
+    await abas.filter({ hasText: alvo.aba }).first().click({ timeout: 20_000 });
     return;
   }
 
   const quantas = await abas.count();
   for (let i = 0; i < quantas; i += 1) {
-    await abas.nth(i).click();
+    await abas.nth(i).click({ timeout: 20_000 });
     try {
       // Esperar é o ponto: a trilha chega do servidor, e perguntar "está
       // visível agora?" logo depois do clique reprova a aba certa por um
