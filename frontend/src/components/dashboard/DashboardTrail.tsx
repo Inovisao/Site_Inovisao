@@ -19,6 +19,7 @@ import {
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
   withRealCounts,
+  competencyProgress,
   moduleProgress,
   queryCourses,
   summarizeTrail,
@@ -317,7 +318,7 @@ function CompetencyCard({
   // Enquanto a gravação não volta, o item já aparece marcado: a trilha é uma
   // lista de afazeres, e esperar o servidor para ver o risco no papel trava a mão.
   const [gravando, setGravando] = useState<string | null>(null);
-  const { status, percent } = moduleProgress(progress, competency.moduleId);
+  const { status, percent } = competencyProgress(progress, competency);
   const started = status === 'in-progress' || status === 'completed' || status === 'awaiting-review';
   const style = STATUS_STYLES[status];
   const completedItems = new Set(progress.completedItems);

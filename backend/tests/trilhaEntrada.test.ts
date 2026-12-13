@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { summarizeTrail, trilhaDeEntradaConcluida } from '../../frontend/src/components/dashboard/trail/trailCatalog';
+import { buildTrailProgress, competencyProgress, summarizeTrail, trilhaDeEntradaConcluida } from '../../frontend/src/components/dashboard/trail/trailCatalog';
+import type { TrailCompetency } from '../../frontend/src/components/dashboard/trail/trailCatalog';
 
 /*
  * A trava do portal mora no frontend, mas é o seed do backend que decide se
@@ -57,4 +58,26 @@ test('o progresso do topo anda a cada item estudado', () => {
     competencias,
   );
   assert.equal(tudo.percent, 100);
+});
+
+test('o progresso de uma competência conta só os itens dela', () => {
+  // Duas competências do MESMO módulo: era aqui que marcar um item de uma
+  // subia o número da outra, porque o cartão mostrava o total do módulo.
+  const terminal: TrailCompetency = {
+    id: 'c-terminal',
+    moduleId: 'm-ferramentas',
+    title: { 'pt-br': 'Terminal', en: 'Terminal' },
+    description: { 'pt-br': '', en: '' },
+    items: [{ id: 'i1', title: { 'pt-br': 'a', en: 'a' } }, { id: 'i2', title: { 'pt-br': 'b', en: 'b' } }],
+  } as TrailCompetency;
+  const git: TrailCompetency = {
+    ...terminal,
+    id: 'c-git',
+    items: [{ id: 'i3', title: { 'pt-br': 'c', en: 'c' } }, { id: 'i4', title: { 'pt-br': 'd', en: 'd' } }],
+  } as TrailCompetency;
+
+  const progresso = buildTrailProgress([terminal, git], ['i3']);
+
+  assert.deepEqual(competencyProgress(progresso, git), { status: 'in-progress', percent: 50 });
+  assert.deepEqual(competencyProgress(progresso, terminal), { status: 'not-started', percent: 0 });
 });

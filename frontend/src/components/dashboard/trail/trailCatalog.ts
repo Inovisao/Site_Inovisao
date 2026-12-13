@@ -739,6 +739,24 @@ export function buildTrailProgress(
   return { modules, completedItems, completedCourses };
 }
 
+/*
+ * Progresso de UMA competência, contado dos itens dela.
+ *
+ * O cartão de competência mostrava o progresso do módulo. Como um módulo tem
+ * várias competências, marcar um item em "Git e Conda" subia também o número
+ * de "Terminal e Bash": a pessoa via avanço no que não estudou, e o cartão
+ * dizia "Em andamento" sobre um assunto intocado.
+ */
+export function competencyProgress(progress: TrailProgress, competency: TrailCompetency): ModuleProgress {
+  const concluidos = new Set(progress.completedItems);
+  const total = competency.items.length;
+  const prontos = competency.items.filter((item) => concluidos.has(item.id)).length;
+  return {
+    status: prontos === 0 ? 'not-started' : prontos === total ? 'completed' : 'in-progress',
+    percent: total === 0 ? 0 : Math.round((prontos / total) * 100),
+  };
+}
+
 export function moduleProgress(progress: TrailProgress, moduleId: string): ModuleProgress {
   return progress.modules[moduleId] ?? { status: 'not-started', percent: 0 };
 }
