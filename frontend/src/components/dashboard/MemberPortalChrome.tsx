@@ -147,6 +147,7 @@ function NotificationsButton({ content }: { content: DashboardTranslations['memb
 export function MemberPortalHeader({
   content,
   homeHref,
+  onSignOut,
   locale,
   currentPath,
   userName,
@@ -159,6 +160,7 @@ export function MemberPortalHeader({
   currentPath: string;
   userName: string;
   userImage?: string | null;
+  onSignOut: () => void;
 }) {
   return (
     <header className="fixed inset-x-0 top-0 z-30 flex h-20 items-center border-b border-[#202863]/10 bg-white px-6 md:px-10">
@@ -172,6 +174,26 @@ export function MemberPortalHeader({
       </a>
 
       <div className="ml-auto flex items-center gap-3 sm:gap-5">
+        {/*
+          * Saída do portal, em palavras.
+          *
+          * A única porta para fora era o logo, sem rótulo visível, e não havia
+          * "Sair" nenhum: quem entrava ficava preso na área interna, sem como
+          * voltar ao site nem encerrar a sessão num computador compartilhado.
+          */}
+        <a
+          href={homeHref}
+          className="hidden items-center gap-1.5 rounded-md px-2 py-1.5 text-[0.9rem] font-semibold text-[#2c3557] hover:text-inovisao-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inovisao-navy/50 sm:inline-flex"
+        >
+          {content.backToSite}
+        </a>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="inline-flex min-h-9 items-center rounded-md border border-[#d6dcec] px-3 py-1.5 text-[0.9rem] font-semibold text-[#2c3557] transition hover:border-[#aab4cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inovisao-navy/50"
+        >
+          {content.signOut}
+        </button>
         <NotificationsButton content={content} />
         <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={false} />
         <span aria-hidden="true" className="h-10 w-px bg-[#202863]/12" />

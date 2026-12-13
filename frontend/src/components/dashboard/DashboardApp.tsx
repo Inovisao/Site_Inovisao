@@ -1332,6 +1332,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
             currentPath={ROUTES.dashboard[locale]}
             userName={ownProfile?.name ?? session.user.username}
             userImage={ownProfile?.image}
+            onSignOut={signOut}
           />
           <MemberPortalRail
             sections={sections.map((section) => ({ ...section, badge: railBadges[section.id] }))}

@@ -836,3 +836,22 @@ test.describe('trilha em abas', () => {
     }
   });
 });
+
+test.describe('saída do portal', () => {
+  test.use({ storageState: SESSOES.integrante });
+
+  test('dá para voltar ao site e encerrar a sessão', async ({ page }) => {
+    // A única porta para fora era o logo, sem rótulo visível, e não havia
+    // "Sair" nenhum: quem entrava ficava preso na área interna, sem como
+    // voltar ao site nem encerrar a sessão num computador compartilhado.
+    await page.goto('/pt-br/painel');
+    await expect(page.getByRole('navigation', { name: 'Seções do painel' })).toBeVisible();
+
+    const voltar = page.getByRole('link', { name: 'Voltar ao site' });
+    await expect(voltar).toHaveAttribute('href', '/pt-br');
+
+    await page.getByRole('button', { name: 'Sair' }).click();
+    // Encerrar leva de volta à porta de entrada, e não a uma tela em branco.
+    await expect(page.getByRole('button', { name: 'Abrir login' })).toBeVisible({ timeout: 15000 });
+  });
+});

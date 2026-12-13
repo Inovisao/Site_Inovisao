@@ -138,6 +138,8 @@ export interface DashboardTranslations {
   // Cabeçalho e lateral da área interna do integrante (Pós-Cadastro e Completo).
   memberChrome: {
     homeLabel: string;
+    backToSite: string;
+    signOut: string;
     expandNav: string;
     collapseNav: string;
     lockedHint: string;
@@ -1159,6 +1161,8 @@ export const translations: Record<Locale, Translations> = {
       sectionsLabel: 'Dashboard sections',
       memberChrome: {
         homeLabel: 'INOVISÃO home page',
+        backToSite: 'Back to the site',
+        signOut: 'Sign out',
         expandNav: 'Expand menu',
         collapseNav: 'Collapse menu',
         lockedHint: 'Unlocked after the Knowledge Trail',
@@ -2141,6 +2145,8 @@ export const translations: Record<Locale, Translations> = {
       sectionsLabel: 'Seções do painel',
       memberChrome: {
         homeLabel: 'Página inicial do INOVISÃO',
+        backToSite: 'Voltar ao site',
+        signOut: 'Sair',
         expandNav: 'Expandir menu',
         collapseNav: 'Recolher menu',
         lockedHint: 'Liberado após a Trilha de Conhecimento',
