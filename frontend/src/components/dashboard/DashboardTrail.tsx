@@ -207,14 +207,14 @@ function Bar({ percent, className }: { percent: number; className: string }) {
 function SectionPanelHeader({ icon, id, title, description, action }: { icon: ReactNode; id: string; title: string; description: string; action?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start gap-4 sm:flex-nowrap sm:items-center sm:gap-5">
-      <span className={`${ICON_TILE} h-14 w-14 rounded-[14px] sm:h-16 sm:w-16`}>{icon}</span>
+      <span className={`${ICON_TILE} h-11 w-11 rounded-[12px]`}>{icon}</span>
       <div className="min-w-0 flex-1">
         {/*
           * scroll-mt-28: este título é alvo de link dentro da página. Sem a
           * margem, quem clica cai com o título escondido atrás do cabeçalho
           * fixo e aterrissa no meio da seção, sem saber onde chegou.
           */}
-        <h3 id={id} className="scroll-mt-28 text-[1.45rem] font-extrabold leading-tight text-[#101d70] sm:text-[1.7rem]">
+        <h3 id={id} className="scroll-mt-28 text-[1.2rem] font-bold leading-tight text-[#101d70] sm:text-[1.35rem]">
           {title}
         </h3>
         <p className="mt-1 text-[0.95rem] leading-snug text-[#3b4566] sm:text-[1rem]">{description}</p>
@@ -256,8 +256,8 @@ function ModuleCard({
       className={`${CARD_BASE} ${style.card} relative flex items-center gap-5 px-5 py-5 sm:gap-7 sm:py-[22px] sm:pl-[30px] sm:pr-6`}
     >
       <span id={`trail-module-${module.id}`} aria-hidden="true" className="absolute inset-x-0 top-0 scroll-mt-28" />
-      <span className={`${ICON_TILE} hidden h-20 w-[84px] rounded-[18px] sm:grid`}>
-        <FeatureGlyph icon={module.icon} className="h-10 w-10" />
+      <span className={`${ICON_TILE} hidden h-14 w-14 rounded-[12px] sm:grid`}>
+        <FeatureGlyph icon={module.icon} className="h-7 w-7" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3">
@@ -801,7 +801,7 @@ export default function DashboardTrail({
         </p>
         <h2
           id="dashboard-trail-heading"
-          className="mt-[clamp(0.5rem,0.75vw,0.75rem)] text-[clamp(1.9rem,2.9vw,2.9rem)] font-extrabold leading-[1.1] tracking-[-0.01em] text-[#101d70]"
+          className="mt-[clamp(0.5rem,0.75vw,0.75rem)] text-[clamp(1.5rem,2vw,2rem)] font-bold leading-[1.15] tracking-[-0.01em] text-[#101d70]"
         >
           {trail.heading}
         </h2>
@@ -845,7 +845,7 @@ export default function DashboardTrail({
         >
           <Ring
             percent={summary.percent}
-            size={166}
+            size={120}
             stroke={13}
             color="#101d70"
             className="h-[clamp(120px,10.4vw,166px)] w-[clamp(120px,10.4vw,166px)]"
@@ -902,8 +902,8 @@ export default function DashboardTrail({
           </p>
           {next && (
             <div className="mt-[clamp(1rem,1.5vw,1.5rem)] flex gap-[clamp(1rem,1.5vw,1.5rem)]">
-              <span className={`${ICON_TILE} h-[clamp(72px,6.125vw,98px)] w-[clamp(74px,6.25vw,100px)] rounded-[clamp(14px,1.125vw,18px)]`}>
-                <FeatureGlyph icon={next.feature.icon} className="h-[clamp(34px,3vw,48px)] w-[clamp(34px,3vw,48px)]" />
+              <span className={`${ICON_TILE} h-14 w-14 rounded-[12px]`}>
+                <FeatureGlyph icon={next.feature.icon} className="h-7 w-7" />
               </span>
               <div className="min-w-0 flex-1">
                 <h3 className="text-[clamp(1.15rem,1.55vw,1.55rem)] font-extrabold leading-tight text-[#101d70]">{next.feature.title[locale]}</h3>
@@ -977,7 +977,7 @@ export default function DashboardTrail({
         <div className="sm:px-3">
           <h2
             id="trail-modules-heading"
-            className="text-[clamp(1.75rem,2.5vw,2.5rem)] font-extrabold leading-tight tracking-[-0.01em] text-[#101d70]"
+            className="text-[clamp(1.3rem,1.6vw,1.6rem)] font-bold leading-tight tracking-[-0.01em] text-[#101d70]"
           >
             {trail.modules.heading}
           </h2>
@@ -1014,7 +1014,7 @@ export default function DashboardTrail({
             */}
           <SectionPanelHeader
             id="trail-competencies-heading"
-            icon={moduloAtivo ? <FeatureGlyph icon={moduloAtivo.icon} className="h-8 w-8" /> : <Icon.chart className="h-8 w-8" />}
+            icon={moduloAtivo ? <FeatureGlyph icon={moduloAtivo.icon} className="h-6 w-6" /> : <Icon.chart className="h-6 w-6" />}
             title={moduloAtivo ? moduloAtivo.feature.title[locale] : trail.competencies.heading}
             description={moduloAtivo ? moduloAtivo.description[locale] : trail.competencies.paragraph}
           />
@@ -1042,7 +1042,7 @@ export default function DashboardTrail({
         <section aria-labelledby="trail-courses-heading">
           <SectionPanelHeader
             id="trail-courses-heading"
-            icon={<Icon.book className="h-8 w-8" />}
+            icon={<Icon.book className="h-6 w-6" />}
             title={trail.courses.heading}
             description={trail.courses.paragraph}
             action={
@@ -1214,7 +1214,7 @@ export default function DashboardTrail({
         <section aria-labelledby="trail-exercises-heading">
           <SectionPanelHeader
             id="trail-exercises-heading"
-            icon={<Icon.code className="h-8 w-8" />}
+            icon={<Icon.code className="h-6 w-6" />}
             title={trail.exercises.heading}
             description={trail.exercises.paragraph}
           />
@@ -1319,7 +1319,7 @@ export default function DashboardTrail({
           <section aria-labelledby="trail-steps-heading">
             <SectionPanelHeader
               id="trail-steps-heading"
-              icon={<Icon.steps className="h-8 w-8" />}
+              icon={<Icon.steps className="h-6 w-6" />}
               title={trail.steps.heading}
               description={trail.steps.paragraph}
               action={
