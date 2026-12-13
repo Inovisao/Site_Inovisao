@@ -467,7 +467,7 @@ function CourseCard({
         </div>
         <h4 className="mt-1.5 text-[1.02rem] font-extrabold leading-tight text-[#101d70]">{course.title[locale]}</h4>
         <p className="mt-1 line-clamp-2 text-[0.82rem] leading-snug text-[#3b4566]">{course.description[locale]}</p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 whitespace-nowrap pt-2.5 text-[0.78rem] text-[#2c3557]">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-2.5 text-[0.78rem] text-[#2c3557]">
           <span className="inline-flex items-center gap-1.5">
             <Icon.levelBars className="h-4 w-4" />
             {trail.courses.levels[course.level]}
@@ -865,7 +865,7 @@ export default function DashboardTrail({
                   ].map((chip) => (
                     <span
                       key={chip.text}
-                      className="inline-flex h-[clamp(34px,2.625vw,42px)] items-center gap-2.5 whitespace-nowrap rounded-[12px] border border-[#dde2ee] bg-white/60 px-[clamp(0.75rem,1vw,1rem)] text-[clamp(0.8rem,0.95vw,0.95rem)] font-semibold text-[#1b2559]"
+                      className="inline-flex min-h-[clamp(34px,2.625vw,42px)] max-w-full items-center gap-2.5 rounded-[12px] border border-[#dde2ee] bg-white/60 py-1 px-[clamp(0.75rem,1vw,1rem)] text-[clamp(0.8rem,0.95vw,0.95rem)] font-semibold text-[#1b2559]"
                     >
                       {chip.icon}
                       {chip.text}
@@ -883,12 +883,19 @@ export default function DashboardTrail({
         delay={0.1}
         className="mt-[clamp(1.25rem,2.25vw,2.25rem)] rounded-[16px] border border-[#e4e8f1] bg-white/80 px-4 py-4 shadow-[0_8px_24px_-20px_rgba(16,29,112,0.25)] lg:py-[clamp(10px,0.94vw,15px)]"
       >
-        {/* A coluna do texto mais longo é um pouco mais larga, para nenhum item quebrar linha no desktop. */}
+        {/*
+          * A coluna do texto mais longo é um pouco mais larga, para nenhum item
+          * quebrar linha no desktop.
+          *
+          * Havia aqui um xl:whitespace-nowrap. Proibir a quebra só tem efeito
+          * quando o texto não cabe — isto é, só no caso em que ele fazia o item
+          * transbordar o cartão. Cabendo, o resultado é o mesmo sem ele.
+          */}
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_1.3fr_1fr] lg:gap-0">
           {facts.map((fact, index) => (
             <li
               key={index}
-              className={`flex min-w-0 items-center gap-[clamp(0.6rem,1vw,1rem)] px-2 text-[clamp(0.85rem,1.06vw,1.06rem)] xl:whitespace-nowrap text-[#1b2559] lg:justify-center ${
+              className={`flex min-w-0 items-center gap-[clamp(0.6rem,1vw,1rem)] px-2 text-[clamp(0.85rem,1.06vw,1.06rem)] text-[#1b2559] lg:justify-center ${
                 index > 0 ? 'lg:border-l lg:border-[#e1e5ef]' : ''
               }`}
             >

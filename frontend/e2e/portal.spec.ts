@@ -758,7 +758,7 @@ test.describe('trilha: nada vaza do cartão', () => {
   test.use({ storageState: SESSOES.host });
 
   for (const largura of [1280, 1600]) {
-    test(`nenhum controle da trilha ultrapassa a borda do cartão em ${largura}px`, async ({ page }) => {
+    test(`nada na trilha ultrapassa a borda do cartão em ${largura}px`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto('/pt-br/painel');
       await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
@@ -773,7 +773,7 @@ test.describe('trilha: nada vaza do cartão', () => {
         );
         for (const cartao of cartoes) {
           const limite = cartao.getBoundingClientRect();
-          for (const filho of cartao.querySelectorAll('button, a')) {
+          for (const filho of cartao.querySelectorAll('button, a, span, li')) {
             const caixa = filho.getBoundingClientRect();
             // 2px de folga: arredondamento de subpixel não é vazamento.
             if (caixa.width > 0 && caixa.right > limite.right + 2) {
@@ -784,7 +784,7 @@ test.describe('trilha: nada vaza do cartão', () => {
         return fora;
       });
 
-      expect(vazamentos, `controles saindo do cartão: ${JSON.stringify(vazamentos)}`).toEqual([]);
+      expect(vazamentos, `saindo do cartão: ${JSON.stringify(vazamentos)}`).toEqual([]);
     });
   }
 });
