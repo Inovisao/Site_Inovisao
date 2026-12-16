@@ -1,3 +1,4 @@
+import { apagarRascunhos } from './rascunhos';
 import { STRAPI_URL, StrapiError } from './strapi';
 
 /**
@@ -51,6 +52,7 @@ export function announceExpiredSession() {
 
 export function clearSession() {
   window.localStorage.removeItem(SESSION_KEY);
+  apagarRascunhos();
 }
 
 export async function login(identifier: string, password: string): Promise<Session> {

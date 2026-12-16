@@ -1,7 +1,8 @@
 import { authHeaders, announceExpiredSession } from './auth';
-import { invalidateStrapiCache, STRAPI_URL, StrapiError } from './strapi';
+import { invalidateStrapiCache, lerTodasAsPaginas, STRAPI_URL, StrapiError } from './strapi';
 import type {
   StrapiEventEntity,
+  StrapiListResponse,
   StrapiMemberEntity,
   StrapiProjectEntity,
   StrapiPublicationEntity,
@@ -29,10 +30,6 @@ export const COLLECTION_POPULATE: Record<Collection, string> = {
   'trail-competency-items': 'populate[competency]=true',
   'trail-exercises': 'populate[competency]=true',
 };
-
-interface ListResponse<T> {
-  data: T[];
-}
 
 interface SingleResponse<T> {
   data: T;
@@ -83,9 +80,10 @@ async function request<T>(path: string, jwt: string, init?: RequestInit): Promis
 
 export async function listEntries<T>(collection: Collection, jwt: string): Promise<T[]> {
   const populate = COLLECTION_POPULATE[collection];
-  const query = [populate, 'pagination[pageSize]=200'].filter(Boolean).join('&');
-  const response = await request<ListResponse<T>>(`/api/${collection}?${query}`, jwt);
-  return response.data;
+  return lerTodasAsPaginas((paginacao) => {
+    const query = [populate, 'sort[0]=id:asc', paginacao].filter(Boolean).join('&');
+    return request<StrapiListResponse<T>>(`/api/${collection}?${query}`, jwt);
+  });
 }
 
 export async function createEntry<T>(collection: Collection, data: Record<string, unknown>, jwt: string): Promise<T> {

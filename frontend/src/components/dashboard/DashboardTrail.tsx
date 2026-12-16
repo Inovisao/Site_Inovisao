@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Locale } from '../../i18n/config';
 import type { DashboardTranslations } from '../../i18n/translations';
 import type { TrailStep } from '../../types/content';
@@ -311,9 +311,6 @@ function CompetencyCard({
   trail: DashboardTranslations['trail'];
   onToggleItem?: (itemId: string, done: boolean) => Promise<void>;
 }) {
-  // Enquanto a gravação não volta, o item já aparece marcado: a trilha é uma
-  // lista de afazeres, e esperar o servidor para ver o risco no papel trava a mão.
-  const [gravando, setGravando] = useState<string | null>(null);
   const { status, percent } = competencyProgress(progress, competency);
   const started = status === 'in-progress' || status === 'completed' || status === 'awaiting-review';
   const style = STATUS_STYLES[status];
@@ -340,17 +337,21 @@ function CompetencyCard({
         started ? style.card : 'border-[#e2e6f0] bg-white'
       }`}
     >
-      <div className="flex items-start gap-3">
-        <span className={`${ICON_TILE} h-[52px] w-[52px] rounded-[13px] min-[1800px]:h-[72px] min-[1800px]:w-[72px]`}>
+      {/* No celular a descrição desce para a largura toda: entre o ícone e o
+          anel ela ficava com uma palavra por linha. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-rows-[auto_1fr] sm:items-start">
+        <span className={`${ICON_TILE} h-[52px] w-[52px] rounded-[13px] sm:row-span-2 min-[1800px]:h-[72px] min-[1800px]:w-[72px]`}>
           <FeatureGlyph icon={competency.icon} className="h-7 w-7 min-[1800px]:h-9 min-[1800px]:w-9" />
         </span>
-        <div className="min-w-0 flex-1">
-          <h4 className="text-[1.15rem] font-extrabold leading-[1.15] text-[#101d70] min-[1800px]:text-[1.3rem]">{title}</h4>
-          <p className="mt-1.5 text-[0.85rem] leading-[1.45] text-[#3b4566] min-[1800px]:text-[0.9rem]">{competency.description[locale]}</p>
+        <h4 className="text-[1.15rem] font-extrabold leading-[1.15] text-[#101d70] min-[1800px]:text-[1.3rem]">{title}</h4>
+        <div className="sm:row-span-2">
+          <Ring percent={percent} size={66} stroke={7} color="#f4b30c" label={`${title}: ${percent}%`}>
+            <span className="text-[1rem] font-extrabold tabular-nums text-[#101d70]">{percent}%</span>
+          </Ring>
         </div>
-        <Ring percent={percent} size={66} stroke={7} color="#f4b30c" label={`${title}: ${percent}%`}>
-          <span className="text-[1rem] font-extrabold tabular-nums text-[#101d70]">{percent}%</span>
-        </Ring>
+        <p className="col-span-3 mt-2.5 text-[0.85rem] leading-[1.45] text-[#3b4566] sm:col-span-1 sm:col-start-2 sm:mt-1.5 min-[1800px]:text-[0.9rem]">
+          {competency.description[locale]}
+        </p>
       </div>
 
       <div className="mt-3 flex pl-0 sm:pl-[66px] min-[1800px]:pl-[86px]">{indicator}</div>
@@ -367,22 +368,11 @@ function CompetencyCard({
                 // ao lado que sai cortado para fora do cartão.
                 className={`flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-md py-2 text-left text-[0.95rem] text-[#1b2559] ${FOCUS_RING} ${
                   onToggleItem ? 'hover:bg-[#f6f8fe]' : ''
-                } ${gravando === item.id ? 'opacity-60' : ''}`}
+                }`}
                 aria-label={`${label} (${done ? trail.competencies.itemDone : trail.competencies.itemPending})`}
                 aria-pressed={onToggleItem ? done : undefined}
-                disabled={gravando === item.id}
-                onClick={
-                  onToggleItem
-                    ? async () => {
-                        setGravando(item.id);
-                        try {
-                          await onToggleItem(item.id, !done);
-                        } finally {
-                          setGravando(null);
-                        }
-                      }
-                    : undefined
-                }
+                // A marca aparece na hora; gravar, e desfazer se falhar, é do painel.
+                onClick={onToggleItem ? () => void onToggleItem(item.id, !done) : undefined}
                 {...(onToggleItem ? {} : soonProps(trail.comingSoon))}
               >
                 {done ? (
@@ -392,8 +382,9 @@ function CompetencyCard({
                 ) : (
                   <span className="h-5 w-5 shrink-0 rounded-full border-[1.6px] border-[#2c3557]" />
                 )}
-                <span className="min-w-0 flex-1 truncate">{label}</span>
-                <Icon.chevronRight className="h-4 w-4 shrink-0 text-[#2c3557]" strokeWidth={2.2} />
+                {/* Quebra em vez de cortar, e sem seta: o botão marca o item, e
+                    quem leva a algum lugar é o "Estudar" ao lado. */}
+                <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{label}</span>
               </button>
 
               {/*
@@ -434,7 +425,6 @@ function CourseCard({
   onToggleCourse?: (courseId: string, done: boolean) => Promise<void>;
 }) {
   const viewClass = `${SMALL_BUTTON} h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold`;
-  const [gravando, setGravando] = useState(false);
   return (
     <article
       className={`flex gap-3 rounded-[14px] border p-3 min-[1800px]:gap-5 ${
@@ -472,19 +462,9 @@ function CourseCard({
           {onToggleCourse && (
             <button
               type="button"
-              disabled={gravando}
               aria-pressed={done}
-              onClick={async () => {
-                setGravando(true);
-                try {
-                  await onToggleCourse(course.id, !done);
-                } finally {
-                  setGravando(false);
-                }
-              }}
-              className={`${SMALL_BUTTON} ml-auto h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold ${
-                gravando ? 'opacity-60' : ''
-              } ${done ? 'text-[#1d7a46]' : ''}`}
+              onClick={() => void onToggleCourse(course.id, !done)}
+              className={`${SMALL_BUTTON} ml-auto h-[34px] shrink-0 grid-flow-col gap-1.5 px-2.5 text-[0.82rem] font-bold ${done ? 'text-[#1d7a46]' : ''}`}
             >
               <Icon.check className="h-3.5 w-3.5" strokeWidth={2.6} />
               {done ? trail.courses.undoLabel : trail.courses.markLabel}
@@ -530,7 +510,6 @@ export default function DashboardTrail({
 }: DashboardTrailProps) {
   const { trail } = content;
   const shouldReduceMotion = useReducedMotion();
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [courseQuery, setCourseQuery] = useState<CourseQuery>(EMPTY_COURSE_QUERY);
   // O cadastro de cursos fica recolhido: quem vem estudar não precisa vê-lo.
   const [cadastroAberto, setCadastroAberto] = useState(false);
@@ -595,16 +574,6 @@ export default function DashboardTrail({
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth', block: 'start' });
-  };
-
-  const toggle = async (step: TrailStep) => {
-    if (!onToggle) return;
-    setBusyId(step.id);
-    try {
-      await onToggle(step.id, !completedSet.has(step.id));
-    } finally {
-      setBusyId(null);
-    }
   };
 
   const stepFields: FieldDef[] = [
@@ -764,6 +733,18 @@ export default function DashboardTrail({
   // Um módulo pode ser removido pela coordenação enquanto alguém o tem aberto.
   const aba = abaEscolhida === 'cursos' || modulos.some((m) => m.id === abaEscolhida) ? abaEscolhida : 'visao';
   const moduloAtivo = modulos.find((m) => m.id === aba);
+  /*
+   * Trocar de aba leva a pessoa até ela. Quem abre um módulo pelo cartão, no
+   * pé da visão geral, caía no meio do conteúdo novo; e no celular a aba
+   * escolhida podia ficar fora da faixa rolável.
+   */
+  const abaAtivaRef = useRef<HTMLButtonElement | null>(null);
+  const abaAnterior = useRef(aba);
+  useEffect(() => {
+    if (abaAnterior.current === aba) return;
+    abaAnterior.current = aba;
+    abaAtivaRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [aba]);
   const competenciasDaAba = useMemo(
     () => (moduloAtivo ? competencias.filter((c) => c.moduleId === moduloAtivo.id) : competencias),
     [competencias, moduloAtivo],
@@ -812,7 +793,7 @@ export default function DashboardTrail({
         * As abas ficam logo abaixo do título: é a primeira decisão de quem
         * chega ("o que vou estudar hoje"), e não algo a procurar rolando.
         */}
-      <div role="tablist" aria-label={trail.heading} className="mt-6 flex flex-wrap gap-2 border-b border-[#e4e8f1] pb-3 sm:px-3">
+      <div role="tablist" aria-label={trail.heading} className="mt-6 flex gap-2 overflow-x-auto border-b border-[#e4e8f1] p-1 pb-3 sm:flex-wrap sm:overflow-visible sm:px-3">
         {[
           { id: 'visao', rotulo: trail.tabs.overview },
           ...modulos.map((m) => ({ id: m.id, rotulo: m.feature.title[locale] })),
@@ -822,11 +803,12 @@ export default function DashboardTrail({
           return (
             <button
               key={item.id}
+              ref={ativa ? abaAtivaRef : undefined}
               type="button"
               role="tab"
               aria-selected={ativa}
               onClick={() => setAbaEscolhida(item.id)}
-              className={`min-h-11 rounded-[10px] px-4 text-[0.92rem] font-semibold transition ${FOCUS_RING} ${
+              className={`min-h-11 shrink-0 scroll-mx-4 scroll-mt-28 whitespace-nowrap rounded-[10px] px-4 text-[0.92rem] font-semibold transition ${FOCUS_RING} ${
                 ativa ? 'bg-[#13206f] text-white' : 'bg-[#f1f4fb] text-[#2c3557] hover:bg-[#e4e9f7]'
               }`}
             >
@@ -876,7 +858,7 @@ export default function DashboardTrail({
             <div className="mt-[clamp(1rem,1.75vw,1.75rem)] flex flex-wrap justify-center gap-[clamp(0.6rem,1vw,1rem)] sm:justify-start">
               <button
                 type="button"
-                onClick={() => scrollTo(next ? `trail-module-${next.id}` : 'trail-modules')}
+                onClick={() => (next ? setAbaEscolhida(next.id) : scrollTo('trail-modules'))}
                 className={`inline-flex min-h-[clamp(42px,3.125vw,50px)] max-w-full items-center justify-center gap-[clamp(0.6rem,1vw,1rem)] rounded-[8px] bg-[#13206f] px-[clamp(1.1rem,2.25vw,2.25rem)] py-2 text-[clamp(0.9rem,1.1vw,1.1rem)] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(19,32,111,0.7)] transition duration-200 hover:bg-[#1c2c8a] ${FOCUS_RING}`}
               >
                 {trail.overview.continueLabel}
@@ -1341,8 +1323,8 @@ export default function DashboardTrail({
                     <li key={step.id} className="flex items-start gap-3 border-t border-[#eceff5] py-3">
                       <button
                         type="button"
-                        disabled={!onToggle || busyId === step.id}
-                        onClick={() => void toggle(step)}
+                        disabled={!onToggle}
+                        onClick={() => void onToggle?.(step.id, !isDone)}
                         aria-pressed={isDone}
                         aria-label={isDone ? trail.undoLabel : trail.completeLabel}
                         title={isDone ? trail.undoLabel : trail.completeLabel}

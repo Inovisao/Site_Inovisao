@@ -311,6 +311,11 @@ function MetricCard({ icon, label, value, index }: { icon: DashboardIcon; label:
   );
 }
 
+type CampoDeProgresso = 'trailProgress' | 'completedTrailItems' | 'completedTrailCourses' | 'completedTrailExercises';
+
+const comMarca = (lista: string[], id: string, feito: boolean): string[] =>
+  feito ? [...new Set([...lista, id])] : lista.filter((valor) => valor !== id);
+
 export default function DashboardApp({ content, peopleContent, projectsContent, locale }: DashboardAppProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
@@ -654,7 +659,9 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     () => (ownMember ? mapMember(ownMember, locale) : null),
     [locale, ownMember],
   );
-  const trailPercent = mappedTrailSteps.length === 0 ? 0 : Math.round((ownTrailProgress.length / mappedTrailSteps.length) * 100);
+  // Só etapas que ainda existem: contar as removidas levava o número além de 100%.
+  const etapasFeitas = mappedTrailSteps.filter((step) => ownTrailProgress.includes(step.id)).length;
+  const trailPercent = mappedTrailSteps.length === 0 ? 0 : Math.round((etapasFeitas / mappedTrailSteps.length) * 100);
   const trailComplete = effectivePersona === 'member'
     ? devMemberStage === 'complete'
     : trilhaDeEntradaConcluida({
@@ -754,51 +761,46 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expirou);
   }, []);
 
-  const toggleTrailStep = useCallback(
-    async (stepId: string, done: boolean) => {
-      if (!session || !ownMember) return;
-      const next = done ? [...new Set([...ownTrailProgress, stepId])] : ownTrailProgress.filter((id) => id !== stepId);
-      await updateEntry('members', ownMember.documentId, { trailProgress: next }, session.jwt);
-      await load();
-    },
-    [load, ownMember, ownTrailProgress, session],
-  );
-
   /*
-   * Concluir (ou desfazer) um item de competência e um curso. Grava a lista
-   * inteira: é um campo privado do cadastro, então a escrita não devolve o
-   * registro para a auditoria (ver PRIVATE_FIELDS em backend/src/utils/submission.ts).
+   * Marcar (ou desmarcar) algo da trilha: etapa, item, curso ou exercício.
+   *
+   * A tela muda na hora e a gravação segue atrás, uma de cada vez. O servidor
+   * guarda a lista inteira, então duas gravações simultâneas — cada uma
+   * partindo da lista que tinha em mãos — faziam a segunda apagar a primeira:
+   * quem marcava dois itens seguidos perdia um. Por isso a fila, e por isso
+   * cada gravação relê a lista antes de somar a própria mudança (o que também
+   * cobre o portal aberto em duas abas).
+   *
+   * Se não der para gravar, a marca volta atrás e a pessoa é avisada.
    */
-  const gravarTrilha = useCallback(
-    async (campo: 'completedTrailItems' | 'completedTrailCourses' | 'completedTrailExercises', atual: string[], id: string, done: boolean) => {
-      if (!session || !ownMember) return;
-      const proxima = done ? [...new Set([...atual, id])] : atual.filter((valor) => valor !== id);
-      await updateEntry('members', ownMember.documentId, { [campo]: proxima }, session.jwt);
-      /*
-       * Só a sessão é relida, e não o painel inteiro: o progresso mora nela
-       * (ver /api/session/me). Recarregar tudo desmontava a trilha, e quem
-       * acabava de rodar um exercício via o resultado sumir da tela junto com
-       * o selo de concluído aparecendo.
-       */
-      setSessionInfo(await fetchSessionInfo(session.jwt));
+  const filaDoProgresso = useRef<Promise<void>>(Promise.resolve());
+  const [falhaAoGravar, setFalhaAoGravar] = useState(false);
+  const marcarProgresso = useCallback(
+    (campo: CampoDeProgresso, id: string, done: boolean): Promise<void> => {
+      if (!session || !ownMember) return Promise.resolve();
+      const naTela = (feito: boolean) =>
+        setSessionInfo((atual) => (atual ? { ...atual, [campo]: comMarca(atual[campo] ?? [], id, feito) } : atual));
+
+      setFalhaAoGravar(false);
+      naTela(done);
+      filaDoProgresso.current = filaDoProgresso.current.then(async () => {
+        try {
+          const gravado = (await fetchSessionInfo(session.jwt))[campo] ?? [];
+          await updateEntry('members', ownMember.documentId, { [campo]: comMarca(gravado, id, done) }, session.jwt);
+        } catch {
+          naTela(!done);
+          setFalhaAoGravar(true);
+        }
+      });
+      return filaDoProgresso.current;
     },
-    [load, ownMember, session],
+    [ownMember, session],
   );
 
-  const toggleTrailItem = useCallback(
-    (itemId: string, done: boolean) => gravarTrilha('completedTrailItems', ownTrailItems, itemId, done),
-    [gravarTrilha, ownTrailItems],
-  );
-
-  const concluirExercicio = useCallback(
-    (exercicioId: string) => gravarTrilha('completedTrailExercises', ownTrailExercises, exercicioId, true),
-    [gravarTrilha, ownTrailExercises],
-  );
-
-  const toggleTrailCourse = useCallback(
-    (courseId: string, done: boolean) => gravarTrilha('completedTrailCourses', ownTrailCourses, courseId, done),
-    [gravarTrilha, ownTrailCourses],
-  );
+  const toggleTrailStep = useCallback((id: string, done: boolean) => marcarProgresso('trailProgress', id, done), [marcarProgresso]);
+  const toggleTrailItem = useCallback((id: string, done: boolean) => marcarProgresso('completedTrailItems', id, done), [marcarProgresso]);
+  const toggleTrailCourse = useCallback((id: string, done: boolean) => marcarProgresso('completedTrailCourses', id, done), [marcarProgresso]);
+  const concluirExercicio = useCallback((id: string) => marcarProgresso('completedTrailExercises', id, true), [marcarProgresso]);
 
   /*
    * Dossiê de cada submissão: o que o auditor lê antes de decidir. Para uma
@@ -2000,6 +2002,23 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
           )}
         </div>
       </div>
+      {/* Fixo na tela: o cartão marcado pode estar longe do topo da trilha. */}
+      {falhaAoGravar && (
+        <div
+          role="alert"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-[#a63b32]/25 bg-[#fdeeed] px-4 py-3 text-sm font-semibold text-[#a63b32] shadow-[0_12px_32px_-12px_rgba(16,29,112,0.45)]"
+        >
+          <p className="min-w-0 flex-1">{content.trail.saveError}</p>
+          <button
+            type="button"
+            aria-label={content.trail.dismissLabel}
+            onClick={() => setFalhaAoGravar(false)}
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-md text-lg leading-none hover:bg-[#a63b32]/10 ${FOCUS_RING}`}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
       {isLocalDevAdmin ? (
         <DemoDock
           content={content.demo}

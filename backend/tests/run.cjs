@@ -22,7 +22,8 @@ const outfiles = entryPoints.map((entry) => {
     platform: 'node',
     format: 'cjs',
     outfile,
-    define: { 'import.meta.env': '{}' },
+    // Código do site testado aqui: sem Vite, estes dois nomes não existem.
+    define: { 'import.meta.env': '{}', 'import.meta.url': '"file:///teste/"' },
   });
   return outfile;
 });

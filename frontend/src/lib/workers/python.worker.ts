@@ -46,6 +46,10 @@ self.onmessage = async (evento: MessageEvent<{ codigo: string; entrada: string }
     return;
   }
 
+  // Daqui em diante o tempo é do programa, e não do download: quem chama só
+  // agora liga o relógio do laço infinito.
+  self.postMessage({ pronto: true });
+
   const saida: string[] = [];
   const erro: string[] = [];
   const linhas = entrada.length > 0 ? entrada.split('\n') : [];
