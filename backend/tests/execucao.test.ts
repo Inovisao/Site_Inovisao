@@ -58,3 +58,16 @@ test('interpretador que nunca chega é problema de rede, não do código', () =>
     mock.timers.tick(120_000);
     assert.deepEqual(await execucao, { saida: '', erro: 'offline', executou: false });
   }));
+
+test('o programa não consegue renovar o próprio prazo', () =>
+  comRelogio(async () => {
+    // O Python alcança o postMessage do worker: repetir "pronto" não pode
+    // reiniciar o relógio, senão o limite deixa de existir.
+    const execucao = executarPython('while True: js.postMessage(pronto)');
+    WorkerFalso.ultimo.onmessage?.({ data: { pronto: true } });
+    mock.timers.tick(10_000);
+    WorkerFalso.ultimo.onmessage?.({ data: { pronto: true } });
+    mock.timers.tick(5_000);
+    assert.equal(WorkerFalso.ultimo.encerrado, true);
+    assert.equal((await execucao).erro, 'tempo-esgotado');
+  }));

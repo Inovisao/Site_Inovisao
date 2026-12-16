@@ -58,8 +58,13 @@ export async function executarPython(codigo: string, entrada = ''): Promise<Resu
 
     let relogio = setTimeout(() => encerrar({ saida: '', erro: 'offline', executou: false }), LIMITE_DOWNLOAD_MS);
 
+    let rodando = false;
     worker.onmessage = (evento: MessageEvent<ResultadoExecucao | { pronto: true }>) => {
       if ('pronto' in evento.data) {
+        // Só o primeiro vale: o código do exercício também alcança o
+        // postMessage, e repetir o aviso adiaria o limite para sempre.
+        if (rodando) return;
+        rodando = true;
         clearTimeout(relogio);
         relogio = setTimeout(() => encerrar({ saida: '', erro: 'tempo-esgotado', executou: true }), LIMITE_MS);
         return;
