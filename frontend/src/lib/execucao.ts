@@ -37,6 +37,13 @@ const RUNNER_URL = import.meta.env.PUBLIC_RUNNER_URL ?? '';
  */
 const LIMITE_MS = 15_000;
 
+/*
+ * Quanto esperar pelo interpretador (~12 MB na primeira vez). É outro relógio
+ * porque é outro problema: contado junto com a execução, quem tinha internet
+ * lenta ouvia que o próprio código tinha um laço que não termina.
+ */
+const LIMITE_DOWNLOAD_MS = 120_000;
+
 export async function executarPython(codigo: string, entrada = ''): Promise<ResultadoExecucao> {
   if (typeof Worker === 'undefined') return { saida: '', erro: 'offline', executou: false };
 
@@ -49,9 +56,16 @@ export async function executarPython(codigo: string, entrada = ''): Promise<Resu
       resolver(resultado);
     };
 
-    const relogio = setTimeout(() => encerrar({ saida: '', erro: 'tempo-esgotado', executou: true }), LIMITE_MS);
+    let relogio = setTimeout(() => encerrar({ saida: '', erro: 'offline', executou: false }), LIMITE_DOWNLOAD_MS);
 
-    worker.onmessage = (evento: MessageEvent<ResultadoExecucao>) => encerrar(evento.data);
+    worker.onmessage = (evento: MessageEvent<ResultadoExecucao | { pronto: true }>) => {
+      if ('pronto' in evento.data) {
+        clearTimeout(relogio);
+        relogio = setTimeout(() => encerrar({ saida: '', erro: 'tempo-esgotado', executou: true }), LIMITE_MS);
+        return;
+      }
+      encerrar(evento.data);
+    };
     worker.onerror = () => encerrar({ saida: '', erro: 'offline', executou: false });
     worker.postMessage({ codigo, entrada });
   });

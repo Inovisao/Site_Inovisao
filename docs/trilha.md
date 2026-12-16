@@ -74,7 +74,9 @@ Duas limitações que mudam como se escreve exercício:
    sem depender de ninguém. O teste de ponta a ponta pula o caso quando o CDN
    não responde, em vez de acusar o nosso código.
 3. **Tempo limitado a 15 segundos.** Laço infinito é encerrado com explicação,
-   em vez de travar a página.
+   em vez de travar a página. O relógio só começa depois que o interpretador
+   chegou: o download tem limite próprio (2 minutos) e, se estourar, o aviso é
+   de conexão, não de erro no código.
 
 **C++ está sem compilador.** O código fala a API do Piston, por
 `PUBLIC_RUNNER_URL`. A instância pública (`emkc.org`) virou **lista de permissão

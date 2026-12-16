@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import type { Locale } from '../../../i18n/config';
 import type { DashboardTranslations } from '../../../i18n/translations';
 import { executar, saidaConfere, type LinguagemExercicio } from '../../../lib/execucao';
+import { apagarRascunho, guardarRascunho, lerRascunho } from '../../../lib/rascunhos';
 import { FOCUS_RING } from '../dashboardUi';
 
 /**
@@ -39,7 +40,11 @@ interface TrailExerciseProps {
 
 
 export default function TrailExercise({ exercicio, textos, onConcluir, concluido = false }: TrailExerciseProps) {
-  const [codigo, setCodigo] = useState(exercicio.codigoInicial);
+  const [codigo, setCodigo] = useState(() => lerRascunho(exercicio.id) ?? exercicio.codigoInicial);
+  const escrever = (novo: string) => {
+    setCodigo(novo);
+    guardarRascunho(exercicio.id, novo);
+  };
   const [rodando, setRodando] = useState(false);
   const [saida, setSaida] = useState<string | null>(null);
   const [erro, setErro] = useState('');
@@ -83,7 +88,7 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
     const campo = evento.currentTarget;
     const { selectionStart, selectionEnd, value } = campo;
     const novo = `${value.slice(0, selectionStart)}    ${value.slice(selectionEnd)}`;
-    setCodigo(novo);
+    escrever(novo);
     requestAnimationFrame(() => campo.setSelectionRange(selectionStart + 4, selectionStart + 4));
   };
 
@@ -156,7 +161,7 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
                */
               aria-label={`${textos.codigoLabel} — ${exercicio.titulo}`}
               value={codigo}
-              onChange={(evento) => setCodigo(evento.currentTarget.value)}
+              onChange={(evento) => escrever(evento.currentTarget.value)}
               onKeyDown={aoTeclar}
               onScroll={(evento) => {
                 // A numeração acompanha a rolagem do editor; sem isto ela
@@ -184,6 +189,7 @@ export default function TrailExercise({ exercicio, textos, onConcluir, concluido
             type="button"
             onClick={() => {
               setCodigo(exercicio.codigoInicial);
+              apagarRascunho(exercicio.id);
               setSaida(null);
               setErro('');
               setAcertou(null);

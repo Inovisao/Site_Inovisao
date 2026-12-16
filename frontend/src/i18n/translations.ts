@@ -327,6 +327,9 @@ export interface DashboardTranslations {
     };
     // Recursos que ainda não existem: o botão aparece, mas avisa que vem depois.
     comingSoon: string;
+    // Aviso de progresso que o servidor não aceitou.
+    saveError: string;
+    dismissLabel: string;
     steps: { heading: string; paragraph: string };
   };
   agenda: { heading: string; emptyState: string };
@@ -1381,6 +1384,8 @@ export const translations: Record<Locale, Translations> = {
           pageOf: 'Page {page} of {total}',
         },
         comingSoon: 'Coming soon',
+        saveError: 'Your last change was not saved. Check your connection and try again.',
+        dismissLabel: 'Dismiss message',
         steps: {
           heading: 'Coordination steps',
           paragraph: 'Steps defined by coordinators and the Host. Mark each one as you complete it.',
@@ -2365,6 +2370,8 @@ export const translations: Record<Locale, Translations> = {
           pageOf: 'Página {page} de {total}',
         },
         comingSoon: 'Em breve',
+        saveError: 'O que você acabou de marcar não foi gravado. Veja sua conexão e tente de novo.',
+        dismissLabel: 'Fechar aviso',
         steps: {
           heading: 'Etapas da coordenação',
           paragraph: 'Etapas definidas pelos coordenadores e pelo Host. Marque cada uma conforme concluir.',

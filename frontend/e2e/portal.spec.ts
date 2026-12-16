@@ -855,3 +855,135 @@ test.describe('saída do portal', () => {
     await expect(page.getByRole('button', { name: 'Abrir login' })).toBeVisible({ timeout: 15000 });
   });
 });
+
+test.describe('trilha: o que a pessoa faz não se perde', () => {
+  test.use({ storageState: SESSOES.integrante });
+
+  /** Módulo com dois itens e um exercício, apagados no fim. */
+  const comTrilha = async (
+    request: import('@playwright/test').APIRequestContext,
+    caso: (marca: number) => Promise<void>,
+  ) => {
+    const coordenador = comToken('coordenador');
+    const marca = Date.now();
+    const criados: Array<[string, string]> = [];
+    const criar = async (colecao: string, data: Record<string, unknown>) => {
+      const resposta = await request.post(`${API}/api/${colecao}`, { data: { data }, ...coordenador });
+      expect(resposta.ok(), `criar ${colecao} (HTTP ${resposta.status()})`).toBeTruthy();
+      const id = (await resposta.json()).data.documentId as string;
+      criados.unshift([colecao, id]);
+      return id;
+    };
+    try {
+      const modulo = await criar('trail-modules', { title: `Módulo firme ${marca}`, icon: 'code', displayOrder: 0 });
+      const competencia = await criar('trail-competencies', {
+        title: `Competência firme ${marca}`, icon: 'python', tag: 'beginner', module: modulo, displayOrder: 1,
+      });
+      await criar('trail-competency-items', { label: `Primeiro ${marca}`, competency: competencia, displayOrder: 1 });
+      await criar('trail-competency-items', { label: `Segundo ${marca}`, competency: competencia, displayOrder: 2 });
+      await criar('trail-exercises', {
+        title: `Rascunho ${marca}`, language: 'python', starterCode: 'print(0)', expectedOutput: '1', competency: competencia,
+      });
+      await caso(marca);
+    } finally {
+      for (const [colecao, id] of criados) await request.delete(`${API}/api/${colecao}/${id}`, coordenador);
+    }
+  };
+
+  test('marcar dois itens em seguida grava os dois', async ({ page, request }) => {
+    await comTrilha(request, async (marca) => {
+      // Servidor lento é o caso comum em produção, e é ele que abre a janela
+      // em que o segundo clique partia da lista velha e apagava o primeiro.
+      await page.route('**/api/members/*', async (rota) => {
+        await new Promise((resolver) => setTimeout(resolver, 600));
+        await rota.continue();
+      });
+      await page.goto('/pt-br/painel');
+      await abrirAbaDaTrilha(page, { aba: new RegExp(`Módulo firme ${marca}`) });
+
+      const primeiro = page.getByRole('button', { name: new RegExp(`^Primeiro ${marca}`) });
+      const segundo = page.getByRole('button', { name: new RegExp(`^Segundo ${marca}`) });
+      const antes = (await (await request.get(`${API}/api/session/me`, comToken('integrante'))).json()).completedTrailItems.length;
+      await primeiro.click();
+      await segundo.click();
+      await expect(primeiro).toHaveAttribute('aria-pressed', 'true');
+      await expect(segundo).toHaveAttribute('aria-pressed', 'true');
+
+      await expect
+        .poll(async () => {
+          const sessao = await (await request.get(`${API}/api/session/me`, comToken('integrante'))).json();
+          return sessao.completedTrailItems.length - antes;
+        })
+        .toBe(2);
+      await page.reload();
+      await abrirAbaDaTrilha(page, { aba: new RegExp(`Módulo firme ${marca}`) });
+      await expect(primeiro).toHaveAttribute('aria-pressed', 'true');
+      await expect(segundo).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  test('quando não dá para gravar, a tela desfaz e avisa', async ({ page, request }) => {
+    await comTrilha(request, async (marca) => {
+      await page.goto('/pt-br/painel');
+      await abrirAbaDaTrilha(page, { aba: new RegExp(`Módulo firme ${marca}`) });
+      await page.route('**/api/members/*', (rota) =>
+        rota.request().method() === 'PUT' ? rota.abort() : rota.continue(),
+      );
+      const item = page.getByRole('button', { name: new RegExp(`^Primeiro ${marca}`) });
+      await item.click();
+      await expect(page.getByRole('alert')).toContainText('não foi gravado');
+      await expect(item).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
+  test('o código escrito continua lá ao trocar de aba e voltar', async ({ page, request }) => {
+    await comTrilha(request, async (marca) => {
+      await page.goto('/pt-br/painel');
+      const aba = new RegExp(`Módulo firme ${marca}`);
+      await abrirAbaDaTrilha(page, { aba });
+      const editor = page.getByRole('textbox', { name: new RegExp(`Rascunho ${marca}`) });
+      await editor.fill('print("meu raciocínio")');
+      await page.getByRole('tab', { name: /Cursos e aulas/ }).click();
+      await page.getByRole('tab', { name: aba }).click();
+      await expect(editor).toHaveValue('print("meu raciocínio")');
+
+      await page.getByRole('button', { name: 'Recomeçar' }).click();
+      await expect(editor).toHaveValue('print(0)');
+    });
+  });
+
+  test('no celular dá para ler a trilha inteira, sem cortes', async ({ page, request }) => {
+    await comTrilha(request, async (marca) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto('/pt-br/painel');
+      await abrirAbaDaTrilha(page, { aba: new RegExp(`Módulo firme ${marca}`) });
+      await expect(page.getByRole('button', { name: new RegExp(`^Primeiro ${marca}`) })).toBeVisible();
+
+      // O nome do item é o conteúdo: "Navegaç…" não diz a ninguém o que estudar.
+      const cortados = await page.locator('#dashboard-trail li button span').evaluateAll((textos) =>
+        textos.filter((texto) => texto.scrollWidth > texto.clientWidth && texto.textContent).map((texto) => texto.textContent),
+      );
+      expect(cortados).toEqual([]);
+
+      // As abas ficam numa faixa só, com a escolhida à vista, e não em sete linhas.
+      const faixa = await page.getByRole('tablist').boundingBox();
+      expect(faixa!.height).toBeLessThan(80);
+      await expect(page.getByRole('tab', { selected: true })).toBeInViewport({ ratio: 0.9 });
+
+      // E o logo não encosta nos botões do cabeçalho.
+      const logo = await page.locator('.nav-logotype:visible').first().boundingBox();
+      const sair = await page.getByRole('button', { name: 'Sair' }).boundingBox();
+      expect(sair!.x - (logo!.x + logo!.width)).toBeGreaterThanOrEqual(8);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+  });
+
+  test('"Continuar aprendendo" abre o módulo a estudar', async ({ page, request }) => {
+    await comTrilha(request, async (marca) => {
+      await page.goto('/pt-br/painel');
+      await abrirAbaDaTrilha(page, { aba: /Visão geral/ });
+      await page.getByRole('button', { name: 'Continuar aprendendo' }).click();
+      await expect(page.getByRole('tab', { selected: true })).toHaveText(`Módulo firme ${marca}`);
+    });
+  });
+});

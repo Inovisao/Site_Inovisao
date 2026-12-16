@@ -163,7 +163,7 @@ export function MemberPortalHeader({
   onSignOut: () => void;
 }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-30 flex h-20 items-center border-b border-[#202863]/10 bg-white px-6 md:px-10">
+    <header className="fixed inset-x-0 top-0 z-30 flex h-20 items-center border-b border-[#202863]/10 bg-white px-4 sm:px-6 md:px-10">
       {/* Mesmo logo e mesma posição da navegação pública. */}
       <a
         href={homeHref}
@@ -196,9 +196,13 @@ export function MemberPortalHeader({
         </button>
         <NotificationsButton content={content} />
         <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={false} />
-        <span aria-hidden="true" className="h-10 w-px bg-[#202863]/12" />
-        <span title={userName} className="rounded-full">
-          <Avatar name={userName} image={userImage ?? undefined} size={52} className="ring-2 ring-[#eaf0fb]" />
+        {/* No celular o retrato não cabe: ele empurrava os botões contra o logo
+            e saía achatado. O nome continua disponível para leitor de tela. */}
+        <span aria-hidden="true" className="hidden h-10 w-px bg-[#202863]/12 sm:block" />
+        <span title={userName} className="shrink-0 rounded-full">
+          <span className="hidden sm:block">
+            <Avatar name={userName} image={userImage ?? undefined} size={52} className="ring-2 ring-[#eaf0fb]" />
+          </span>
           <span className="sr-only">{userName}</span>
         </span>
       </div>

@@ -41,6 +41,25 @@ export class StrapiError extends Error {
 
 interface StrapiListResponse<T> {
   data: T[];
+  meta?: { pagination?: { pageCount?: number } };
+}
+
+/*
+ * Lê a lista inteira, página por página.
+ *
+ * O servidor devolve no máximo 100 registros por vez (maxLimit em
+ * backend/config/api.ts), mesmo que se peça mais, e não avisa que cortou. A
+ * ordenação de quem chama precisa ser total — daí o desempate por id —, senão
+ * um registro pode trocar de página entre uma leitura e outra.
+ */
+export async function lerTodasAsPaginas<T>(
+  buscar: (paginacao: string) => Promise<StrapiListResponse<T>>,
+): Promise<T[]> {
+  const pagina = (numero: number) => buscar(`pagination[pageSize]=100&pagination[page]=${numero}`);
+  const primeira = await pagina(1);
+  const restantes = Math.max(0, (primeira.meta?.pagination?.pageCount ?? 1) - 1);
+  const demais = await Promise.all(Array.from({ length: restantes }, (_, i) => pagina(i + 2)));
+  return [primeira, ...demais].flatMap((resposta) => resposta.data);
 }
 
 interface StrapiSingleResponse<T> {
@@ -394,31 +413,39 @@ const MEMBER_POPULATE = 'populate[photo]=true&populate[projects]=true&populate[o
 const PROJECT_POPULATE = 'populate[cover]=true&populate[owner]=true&populate[team]=true';
 
 export async function fetchMembers(locale: Locale): Promise<Member[]> {
-  const response = await strapiFetch<StrapiListResponse<StrapiMemberEntity>>(
-    `/api/members?${APPROVED_ONLY}&${MEMBER_POPULATE}&sort[0]=displayOrder:asc&sort[1]=name:asc&pagination[pageSize]=200`,
+  const entidades = await lerTodasAsPaginas((paginacao) =>
+    strapiFetch<StrapiListResponse<StrapiMemberEntity>>(
+      `/api/members?${APPROVED_ONLY}&${MEMBER_POPULATE}&sort[0]=displayOrder:asc&sort[1]=name:asc&sort[2]=id:asc&${paginacao}`,
+    ),
   );
-  return response.data.map((entity) => mapMember(entity, locale));
+  return entidades.map((entity) => mapMember(entity, locale));
 }
 
 export async function fetchProjects(locale: Locale): Promise<ProjectItem[]> {
-  const response = await strapiFetch<StrapiListResponse<StrapiProjectEntity>>(
-    `/api/projects?${APPROVED_ONLY}&${PROJECT_POPULATE}&sort[0]=displayOrder:asc&sort[1]=title:asc&pagination[pageSize]=200`,
+  const entidades = await lerTodasAsPaginas((paginacao) =>
+    strapiFetch<StrapiListResponse<StrapiProjectEntity>>(
+      `/api/projects?${APPROVED_ONLY}&${PROJECT_POPULATE}&sort[0]=displayOrder:asc&sort[1]=title:asc&sort[2]=id:asc&${paginacao}`,
+    ),
   );
-  return response.data.map((entity) => mapProject(entity, locale));
+  return entidades.map((entity) => mapProject(entity, locale));
 }
 
 export async function fetchPublications(locale: Locale): Promise<Publication[]> {
-  const response = await strapiFetch<StrapiListResponse<StrapiPublicationEntity>>(
-    `/api/publications?${APPROVED_ONLY}&populate[members]=true&sort[0]=year:desc&sort[1]=displayOrder:asc&pagination[pageSize]=200`,
+  const entidades = await lerTodasAsPaginas((paginacao) =>
+    strapiFetch<StrapiListResponse<StrapiPublicationEntity>>(
+      `/api/publications?${APPROVED_ONLY}&populate[members]=true&sort[0]=year:desc&sort[1]=displayOrder:asc&sort[2]=id:asc&${paginacao}`,
+    ),
   );
-  return response.data.map((entity) => mapPublication(entity, locale));
+  return entidades.map((entity) => mapPublication(entity, locale));
 }
 
 export async function fetchEvents(locale: Locale): Promise<LabEvent[]> {
-  const response = await strapiFetch<StrapiListResponse<StrapiEventEntity>>(
-    `/api/events?sort[0]=startsAt:asc&pagination[pageSize]=200`,
+  const entidades = await lerTodasAsPaginas((paginacao) =>
+    strapiFetch<StrapiListResponse<StrapiEventEntity>>(
+      `/api/events?sort[0]=startsAt:asc&sort[1]=id:asc&${paginacao}`,
+    ),
   );
-  return response.data.map((entity) => mapEvent(entity, locale));
+  return entidades.map((entity) => mapEvent(entity, locale));
 }
 
 export type {
