@@ -190,3 +190,23 @@ test.describe('coordenador', () => {
     await expect(page.locator('#dashboard-profile, [id^="dashboard-profile"]').first()).toBeVisible();
   });
 });
+
+test('projeto abre em dois cartões, com endereço clicável, e devolve o foco ao fechar', async ({ page }) => {
+  await page.route(`${API}/api/projects**`, async (rota) => {
+    const resposta = await rota.fetch();
+    const corpo = await resposta.json();
+    corpo.data[0].title = 'Projeto com site';
+    corpo.data[0].description = 'Veja em https://exemplo.test/app.';
+    await rota.fulfill({ response: resposta, json: corpo });
+  });
+  await page.goto('/pt-br/projetos');
+  const cartao = page.getByRole('button', { name: /Projeto com site/ });
+  await cartao.click();
+
+  const painel = page.getByRole('dialog', { name: 'Projeto com site' });
+  // O ponto final é da frase, não do endereço.
+  await expect(painel.getByRole('link', { name: 'exemplo.test/app' })).toHaveAttribute('href', 'https://exemplo.test/app');
+  await page.keyboard.press('Escape');
+  await expect(painel).toBeHidden();
+  await expect(cartao).toBeFocused();
+});
