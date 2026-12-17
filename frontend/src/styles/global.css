@@ -23,8 +23,8 @@
  */
 .logo-icon {
   background-color: currentColor;
-  mask-image: url("/imagens/desenho_inovisao.png");
-  -webkit-mask-image: url("/imagens/desenho_inovisao.png");
+  mask-image: url("/imagens/desenho_inovisao.webp");
+  -webkit-mask-image: url("/imagens/desenho_inovisao.webp");
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
   mask-position: center;

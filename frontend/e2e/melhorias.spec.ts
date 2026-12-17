@@ -78,6 +78,22 @@ test('o link de uma pessoa abre a página já no cartão dela', async ({ page })
   await expect(page.locator(`[id="${ancora}"]`)).toBeInViewport();
 });
 
+test('no celular, a página não baixa imagem pesada', async ({ browser }) => {
+  // O símbolo e a foto do topo somavam 1,2 MB: numa rede de celular, segundos de
+  // espera antes de qualquer conteúdo.
+  const contexto = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 3 });
+  const page = await contexto.newPage();
+  const pesadas: string[] = [];
+  page.on('response', async (resposta) => {
+    if (!resposta.url().includes('/imagens/')) return;
+    const bytes = (await resposta.body().catch(() => Buffer.alloc(0))).length;
+    if (bytes > 200_000) pesadas.push(`${resposta.url()} (${Math.round(bytes / 1024)} KB)`);
+  });
+  for (const rota of ['/pt-br', '/pt-br/projetos']) await page.goto(rota, { waitUntil: 'networkidle' });
+  expect(pesadas).toEqual([]);
+  await contexto.close();
+});
+
 test('sem conexão, o login não acusa a senha', async ({ page }) => {
   await page.route(`${API}/api/auth/local`, (rota) => rota.abort());
   await page.goto('/pt-br/painel');
