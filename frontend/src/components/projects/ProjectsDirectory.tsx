@@ -4,6 +4,7 @@ import type { ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import type { Member, ProjectCategory, ProjectItem } from '../../types/content';
 import { fetchMembers, fetchProjects } from '../../lib/strapi';
+import { useImagem } from '../../lib/useImagem';
 import { useStrapiResource } from '../../lib/useStrapiResource';
 import DataState from '../common/DataState';
 import { memberAnchorId } from '../people/memberAnchor';
@@ -86,14 +87,15 @@ interface ProjectCoverProps {
  * contínuo — por isso este componente, e não duas marcações separadas.
  */
 export function ProjectCover({ project, coverLabel, className, layoutId }: ProjectCoverProps) {
+  const capa = useImagem(project.image);
   return (
     <motion.div
       layoutId={layoutId}
       className={`relative shrink-0 overflow-hidden rounded-xl bg-[#eef3ff] ${className}`}
     >
-      {project.image ? (
+      {capa.src ? (
         <img
-          src={project.image}
+          {...capa}
           alt={coverLabel.replace('{title}', project.title)}
           className="h-full w-full object-cover"
           style={{ objectPosition: project.imagePosition ?? 'center' }}

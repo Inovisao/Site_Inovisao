@@ -208,6 +208,10 @@ export interface PortalUser {
   confirmed: boolean;
   roleType: PortalRoleType;
   roleName: string;
+  // Cadastro de integrante ligado à conta.
+  profileId: string | null;
+  profileName: string | null;
+  profileStatus: SessionInfo['profileStatus'];
 }
 
 /** Contas do portal (só o Host enxerga). */
@@ -215,16 +219,29 @@ export async function listPortalUsers(jwt: string): Promise<PortalUser[]> {
   return request<PortalUser[]>('/api/session/users', jwt);
 }
 
-/** Muda o papel de uma conta ou bloqueia o acesso. */
+/** Muda o papel de uma conta, bloqueia o acesso ou a liga a um cadastro (null desliga). */
 export async function updatePortalUser(
   userId: number,
-  data: { roleType?: PortalRoleType; blocked?: boolean },
+  data: { roleType?: PortalRoleType; blocked?: boolean; profileId?: string | null },
   jwt: string,
 ): Promise<PortalUser> {
   return request<PortalUser>(`/api/session/users/${userId}`, jwt, {
     method: 'PUT',
     body: JSON.stringify(data),
   });
+}
+
+/** Convida alguém: cria a conta e devolve o código do link em que a pessoa escolhe a senha. */
+export async function invitePortalUser(
+  data: { email: string; name?: string; memberId?: string; roleType: PortalRoleType },
+  jwt: string,
+): Promise<{ user: PortalUser; code: string }> {
+  return request('/api/session/invites', jwt, { method: 'POST', body: JSON.stringify(data) });
+}
+
+/** Código novo para quem esqueceu a senha; o anterior deixa de valer. */
+export async function createAccessLink(userId: number, jwt: string): Promise<{ code: string }> {
+  return request(`/api/session/users/${userId}/access-link`, jwt, { method: 'POST' });
 }
 
 /** Quem está logado e se pode auditar (ver backend/src/api/session). */

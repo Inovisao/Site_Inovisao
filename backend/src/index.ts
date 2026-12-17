@@ -12,6 +12,8 @@ import { seedDevData } from './utils/devSeed';
 import { seedTrilha } from './utils/trilhaSeed';
 import { applyAuthSettings } from './utils/authSettings';
 import { ensureIndices } from './utils/indices';
+import { acompanharTrocasDeSenha } from './utils/sessoes';
+import { instalarFotosNoBanco } from './utils/fotosNoBanco';
 
 // Conteúdos que o site consome e que a área de integrantes cadastra.
 const CONTENT_TYPES = [
@@ -64,7 +66,12 @@ const AUTHENTICATED_PLUGIN_ACTIONS = [
 ];
 
 // Administração de contas dentro do portal: exclusiva do Host.
-const HOST_ONLY_ACTIONS = ['api::session.session.users', 'api::session.session.updateUser'];
+const HOST_ONLY_ACTIONS = [
+  'api::session.session.users',
+  'api::session.session.updateUser',
+  'api::session.session.invite',
+  'api::session.session.accessLink',
+];
 // Recusar um cadastro (exclui a conta): de quem audita. A alçada é conferida na rota.
 const REVIEWER_ACTIONS = ['api::session.session.refuseRegistration'];
 const DEV_ADMIN_ENABLED_ENV = 'INOVISAO_DEV_ADMIN_ENABLED';
@@ -209,7 +216,9 @@ async function ensureLocalDevAdmin(strapi: Core.Strapi, hostRole: { id: number |
 }
 
 export default {
-  register(/* { strapi }: { strapi: Core.Strapi } */) {},
+  register({ strapi }: { strapi: Core.Strapi }) {
+    instalarFotosNoBanco(strapi);
+  },
 
   /**
    * Abre as permissões de API na primeira subida: sem isso, /api/members e
@@ -217,6 +226,7 @@ export default {
    * caixas na tela de Settings → Roles do admin.
    */
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+    acompanharTrocasDeSenha(strapi);
     const publicActions = PUBLIC_CONTENT_TYPES.flatMap((uid) => PUBLIC_ACTIONS.map((action) => `${uid}.${action}`));
     const authenticatedActions = [
       ...CONTENT_TYPES.flatMap((uid) => AUTHENTICATED_ACTIONS.map((action) => `${uid}.${action}`)),

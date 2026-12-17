@@ -10,26 +10,38 @@
  * recusa (ver src/utils/memberRevision.ts).
  */
 
-import { factories } from '@strapi/strapi';
+import { factories, type Core } from '@strapi/strapi';
 import { applyMemberPrivacy, attachTrailSummary, MEMBER_PROFILE_FIELDS, validateMemberProfile } from '../../../utils/memberValidation';
 import {
   applyMemberRevision,
-  createMemberRevision,
-  diffMemberFields,
   readMemberRevision,
 } from '../../../utils/memberRevision';
 import { notifyMemberDecision } from '../../../utils/memberNotifications';
-import { hideRevision, revisionVisibility } from '../../../utils/revision';
+import { removeMedia } from '../../../utils/registrationRefusal';
+import { hideRevision, revisionVisibility, stashAuthorRevision } from '../../../utils/revision';
 import {
   applyWriteRules,
+  devolverACandidato,
   promoteApprovedMember,
   ensureOwnership,
   ensureSingleProfile,
+  isHost,
   restrictReads,
   stampSubmitter,
 } from '../../../utils/submission';
 
 type Entry = Record<string, unknown> & { submittedByUsername?: string | null };
+
+/** A foto substituída não serve a mais ninguém. */
+async function descartarFotoTrocada(
+  strapi: Core.Strapi,
+  previous: { photo?: { id?: number } | null } | null,
+  data: Record<string, unknown>,
+) {
+  const antiga = previous?.photo;
+  if (!antiga?.id || !('photo' in data) || String(data.photo) === String(antiga.id)) return;
+  await removeMedia(strapi, antiga);
+}
 
 export default factories.createCoreController('api::member.member', ({ strapi }) => ({
   async find(ctx) {
@@ -62,7 +74,14 @@ export default factories.createCoreController('api::member.member', ({ strapi })
     if (invalid.length) return ctx.badRequest('Invalid member profile', { fields: invalid });
     applyMemberPrivacy(data);
     const response = await super.create(ctx);
-    await stampSubmitter(strapi, 'api::member.member', response?.data?.documentId, ctx.state.user);
+    /*
+     * O Host cadastra outras pessoas: assinar como dono faria o cadastro delas
+     * virar "o perfil" dele. Quem é dono se define em Contas, no convite ou
+     * ligando a conta ao cadastro.
+     */
+    if (!(await isHost(strapi, ctx.state.user))) {
+      await stampSubmitter(strapi, 'api::member.member', response?.data?.documentId, ctx.state.user);
+    }
     return response;
   },
 
@@ -72,12 +91,13 @@ export default factories.createCoreController('api::member.member', ({ strapi })
     const decision = data.revisionDecision;
     delete data.revisionDecision;
     const touchesProfile = MEMBER_PROFILE_FIELDS.some((field) => Object.prototype.hasOwnProperty.call(data, field));
-    // applyWriteRules marca como pendente toda edição de conteúdo feita pelo autor.
-    const authorEdit = data.submissionStatus === 'pending';
+    // Sinal de applyWriteRules. Olhar só para "pendente" confundia a edição do
+    // autor com quem audita devolvendo um registro publicado para a fila.
+    const authorEdit = Boolean(ctx.state.edicaoDoAutor);
 
     const previous =
       decision || touchesProfile || authorEdit
-        ? await strapi.documents('api::member.member').findOne({ documentId: ctx.params.id, populate: ['photo'] as never })
+        ? await strapi.documents('api::member.member').findOne({ documentId: ctx.params.id, populate: ['photo', 'advisor'] as never })
         : null;
     // Situação antes da decisão: aprovação e pedido de ajustes avisam a pessoa por e-mail.
     const statusBefore =
@@ -107,7 +127,7 @@ export default factories.createCoreController('api::member.member', ({ strapi })
         return ctx.badRequest('Unknown revision decision');
       }
       const decided = await super.update(ctx);
-      await promoteApprovedMember(strapi, ctx.params.id);
+      await descartarFotoTrocada(strapi, previous as never, data);
       return decided;
     }
 
@@ -129,27 +149,39 @@ export default factories.createCoreController('api::member.member', ({ strapi })
      * diferença, não há o que revisar e nada é gravado.
      */
     if (authorEdit && previous?.submissionStatus === 'approved') {
-      const fields = diffMemberFields(previous as Record<string, unknown>, data);
-      if (typeof fields.photo === 'number' || typeof fields.photo === 'string') {
-        const file = await strapi.query('plugin::upload.file').findOne({ where: { id: fields.photo } });
-        fields.photo = file ? { id: file.id, url: file.url } : null;
-      }
-      // O formulário parte do pedido anterior e só reenvia a foto se ela for trocada.
-      const earlier = readMemberRevision(previous.pendingChanges);
-      if (earlier?.fields.photo !== undefined && !('photo' in data)) fields.photo = earlier.fields.photo;
-      for (const key of Object.keys(data)) delete data[key];
-      if (Object.keys(fields).length > 0) data.pendingChanges = createMemberRevision(fields);
+      await stashAuthorRevision(strapi, ctx as never, previous as never, ['photo']);
     }
 
+    /*
+     * Só a aprovação promove. Qualquer gravação promovia, e quem o Host tinha
+     * tirado do portal voltava sozinho ao salvar o perfil. Regravar um cadastro
+     * que já estava aprovado também não devolve o acesso.
+     */
+    const aprovouAgora = data.submissionStatus === 'approved' && statusBefore !== 'approved';
+    if (data.submissionStatus === 'approved' && !aprovouAgora) delete data.accessGranted;
+
     const response = await super.update(ctx);
-    // Aprovou o cadastro: a conta deixa de ser candidata e vira integrante.
-    await promoteApprovedMember(strapi, ctx.params.id);
+    if (aprovouAgora) await promoteApprovedMember(strapi, ctx.params.id);
+    await descartarFotoTrocada(strapi, previous as never, data);
     await notifyMemberDecision(strapi, ctx.params.id, statusBefore, data.submissionStatus);
     return response;
   },
 
   async delete(ctx) {
     if (!(await ensureOwnership(strapi, ctx as never, 'api::member.member'))) return;
-    return super.delete(ctx);
+    const cadastro = (await strapi
+      .documents('api::member.member')
+      .findOne({ documentId: ctx.params.id, populate: ['photo', 'submittedBy'] as never })) as {
+      photo?: { id?: number } | null;
+      submittedBy?: { id?: number } | null;
+    } | null;
+
+    const response = await super.delete(ctx);
+
+    // A foto não serve a mais ninguém, e a conta volta a ser de quem ainda não
+    // tem cadastro: pode preencher outro, mas não usa o portal até ser aprovada.
+    await removeMedia(strapi, cadastro?.photo);
+    await devolverACandidato(strapi, cadastro?.submittedBy?.id);
+    return response;
   },
 }));

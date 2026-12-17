@@ -11,6 +11,14 @@ import type { Locale } from '../../../i18n/config';
  * DEMO_TRAIL_PROGRESS só aparece no modo de demonstração do painel.
  */
 
+/*
+ * Enquanto a coordenação não cadastra a trilha, este catálogo serve para ver o
+ * layout. No site de verdade ele não aparece: a pessoa marcaria como estudado um
+ * item que some quando a trilha real entrar. Vale no desenvolvimento e no build
+ * dos testes (PUBLIC_TRILHA_EXEMPLO=true, ver scripts/e2e.sh).
+ */
+export const TRILHA_DE_EXEMPLO = import.meta.env.DEV || import.meta.env.PUBLIC_TRILHA_EXEMPLO === 'true';
+
 export type Localized = Record<Locale, string>;
 
 export type ModuleIcon = 'branch' | 'code' | 'image' | 'brain' | 'checklist' | 'trophy';
@@ -845,7 +853,11 @@ export function withRealCounts(
   });
 }
 
-export function summarizeTrail(modules: TrailModule[], progress: TrailProgress, competencies: TrailCompetency[] = []) {
+export function summarizeTrail(todos: TrailModule[], progress: TrailProgress, competencies: TrailCompetency[] = []) {
+  // Módulo ainda sem conteúdo não tem como ser concluído: contá-lo deixava a trilha eterna.
+  const modules = todos.filter((module) =>
+    competencies.some((competency) => competency.moduleId === module.id && competency.items.length > 0),
+  );
   const done = modules.filter((module) => moduleProgress(progress, module.id).status === 'completed').length;
   /*
    * O número do topo conta itens estudados, não módulos terminados.
@@ -876,6 +888,17 @@ export function summarizeTrail(modules: TrailModule[], progress: TrailProgress, 
     }) ?? null;
   const totalMinutes = modules.reduce((sum, module) => sum + module.estimatedMinutes, 0);
   return { done, total: modules.length, percent, next, totalMinutes };
+}
+
+/**
+ * Etapas que valem como entrada para quem chegou em `desde`.
+ *
+ * Uma etapa nova, criada pela coordenação meses depois, trancava de novo o
+ * portal de quem já tinha concluído tudo. Ela aparece na trilha para todos, mas
+ * só é porta de entrada para quem se cadastrou depois dela. Sem data, vale.
+ */
+export function etapasDeEntrada<T extends { createdAt?: string }>(etapas: T[], desde?: string): T[] {
+  return etapas.filter((etapa) => !desde || !etapa.createdAt || new Date(etapa.createdAt) <= new Date(desde));
 }
 
 /*

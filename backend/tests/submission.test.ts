@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { applyWriteRules, canReview, promoteApprovedMember, restrictReads } from '../src/utils/submission';
 import { attachTrailSummary } from '../src/utils/memberValidation';
 import {
+  applyRevision,
   createRevision,
   decideRevision,
   diffRevisionFields,
@@ -323,4 +324,105 @@ test('trail progress never lands inside a pending revision', async () => {
   });
 
   assert.deepEqual(Object.keys(fields), ['bio']);
+});
+
+/* ---- O que conta como mudança numa revisão ---- */
+
+test('desfazer a edição retira o pedido que esperava na fila', async () => {
+  const data: Record<string, unknown> = { summary: 'No ar', submissionStatus: 'pending' };
+  const ctx = { params: {}, state: {}, request: { body: { data } }, badRequest: () => undefined };
+  await stashAuthorRevision({} as never, ctx as never, {
+    summary: 'No ar',
+    submissionStatus: 'approved',
+    pendingChanges: createRevision({ summary: 'Texto abandonado' }),
+  });
+  assert.deepEqual(data, { pendingChanges: null });
+});
+
+test('relação igual à publicada não vira mudança; relação trocada, sim', () => {
+  const publicado = {
+    owner: { id: 1, documentId: 'ana', name: 'Ana' },
+    team: [{ id: 1, documentId: 'ana' }, { id: 2, documentId: 'bia' }],
+    advisor: null,
+  };
+  assert.deepEqual(
+    diffRevisionFields(publicado, { owner: { set: ['ana'] }, team: { set: ['bia', 'ana'] }, advisor: { set: [] } }),
+    {},
+  );
+  assert.deepEqual(diffRevisionFields(publicado, { owner: { set: ['bia'] }, team: { set: ['ana'] } }), {
+    owner: { set: ['bia'] },
+    team: { set: ['ana'] },
+  });
+});
+
+test('a ordem das chaves no JSON do Postgres e a lista vazia não contam como mudança', () => {
+  const publicado = { links: [{ href: 'https://a.br', kind: 'lattes', label: 'Lattes' }], highlights: null };
+  assert.deepEqual(
+    diffRevisionFields(publicado, { links: [{ kind: 'lattes', label: 'Lattes', href: 'https://a.br' }], highlights: [] }),
+    {},
+  );
+});
+
+test('uma revisão não carrega campo de controle para o registro', () => {
+  const revisao = createRevision({ summary: 'ok', accessGranted: true, submittedBy: 1, submissionStatus: 'approved' });
+  assert.deepEqual(applyRevision(revisao), { summary: 'ok' });
+});
+
+test('ninguém escreve a revisão pela API', async () => {
+  const data: Record<string, unknown> = { title: 'x', pendingChanges: createRevision({ accessGranted: true }) };
+  const ctx = {
+    params: {},
+    query: {},
+    state: { user: { id: 9, role: { type: 'authenticated' } } },
+    request: { body: { data } },
+    forbidden: () => undefined,
+  };
+  await applyWriteRules({} as never, ctx as never, 'api::project.project', 'create');
+  assert.equal('pendingChanges' in data, false);
+});
+
+test('asking only for a decision one cannot take is refused, instead of a silent empty write', async () => {
+  // O projeto é do próprio coordenador: quem decide é o Host.
+  const data: Record<string, unknown> = { submissionStatus: 'approved', reviewNote: '' };
+  const { ctx } = context(data, user(7, 'coord', 'coordinator'), 'own-project');
+  let recusado = false;
+  (ctx as { forbidden: unknown }).forbidden = () => {
+    recusado = true;
+  };
+  const strapi = {
+    documents: () => ({
+      findMany: async () => [{ documentId: 'coordinator-profile' }],
+      findOne: async () => ({ submittedBy: { id: 7 }, owner: { documentId: 'coordinator-profile' } }),
+    }),
+  };
+  assert.equal(await applyWriteRules(strapi as never, ctx as never, 'api::project.project', 'update'), false);
+  assert.equal(recusado, true);
+});
+
+test('sending an approved record back to the queue is a decision, not an author edit', async () => {
+  const doHost = context({ submissionStatus: 'pending' }, user(1, 'host', 'host'), 'qualquer').ctx;
+  await applyWriteRules({} as never, doHost as never, 'api::project.project', 'update');
+  assert.equal((doHost.state as { edicaoDoAutor?: boolean }).edicaoDoAutor, undefined);
+
+  const doAutor = context({ title: 'Novo' }, user(3, 'membro', 'authenticated'), 'meu').ctx;
+  const strapi = { documents: () => ({ findOne: async () => ({ submittedBy: { id: 3 } }), findMany: async () => [] }) };
+  await applyWriteRules(strapi as never, doAutor as never, 'api::project.project', 'update');
+  assert.equal((doAutor.state as { edicaoDoAutor?: boolean }).edicaoDoAutor, true);
+});
+
+test('a coordinator reviews a project sent by an advisee, whoever is responsible for it', async () => {
+  const strapi = (orientador: string) => ({
+    documents: (uid: string) => ({
+      findMany: async ({ filters }: { filters: { submittedBy: { id: number } } }) => [
+        { documentId: filters.submittedBy.id === 7 ? 'coordinator-profile' : 'aluno' },
+      ],
+      findOne: async () =>
+        uid === 'api::member.member'
+          ? { advisor: { documentId: orientador } }
+          : { submittedBy: { id: 3 }, owner: { documentId: 'aluno' } },
+    }),
+  });
+  const coord = user(7, 'coord', 'coordinator');
+  assert.equal(await canReview(strapi('coordinator-profile') as never, coord, 'api::project.project', 'p'), true);
+  assert.equal(await canReview(strapi('outro') as never, coord, 'api::project.project', 'p'), false);
 });

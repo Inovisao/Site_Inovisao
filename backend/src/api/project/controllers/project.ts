@@ -17,6 +17,8 @@ import { decideRevision, hideRevisionInResponse, stashAuthorRevision } from '../
 const UID = 'api::project.project';
 // Campos de mídia que a revisão guarda com id + url, para a auditoria ver a imagem.
 const MEDIA_FIELDS = ['cover'];
+// Relações que o autor edita: a revisão só as guarda quando mudam.
+const RELATION_FIELDS = ['owner', 'team'];
 
 export default factories.createCoreController(UID, ({ strapi }) => ({
   async find(ctx) {
@@ -46,12 +48,13 @@ export default factories.createCoreController(UID, ({ strapi }) => ({
     const data = ctx.request.body?.data ?? {};
     const decision = data.revisionDecision;
     delete data.revisionDecision;
-    // applyWriteRules marca como pendente toda edição de conteúdo feita pelo autor.
-    const authorEdit = data.submissionStatus === 'pending';
+    // Sinal de applyWriteRules. Olhar só para "pendente" confundia a edição do
+    // autor com quem audita devolvendo um registro publicado para a fila.
+    const authorEdit = Boolean(ctx.state.edicaoDoAutor);
 
     const previous =
       decision || authorEdit
-        ? await strapi.documents(UID).findOne({ documentId: ctx.params.id, populate: MEDIA_FIELDS as never })
+        ? await strapi.documents(UID).findOne({ documentId: ctx.params.id, populate: [...MEDIA_FIELDS, ...RELATION_FIELDS] as never })
         : null;
 
     if (decision) {

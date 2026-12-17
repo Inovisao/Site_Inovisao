@@ -9,7 +9,7 @@ import { servidorIndisponivel } from '../../lib/strapi';
 import { isStrongPassword, MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy';
 
 /**
- * Página aberta pelo link que chega por e-mail em "esqueci a senha". O código
+ * Página aberta pelo link de "esqueci a senha" ou pelo convite do Host. O código
  * vem na URL (?code=…), vale uma vez e tem prazo; trocá-lo pela senha nova já
  * abre a sessão, então a pessoa cai direto no portal, sem um segundo login.
  *
@@ -30,6 +30,7 @@ const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visibl
 export default function PasswordResetForm({ content, locale }: PasswordResetFormProps) {
   const ids = { password: useId(), confirm: useId() };
   const [code, setCode] = useState<string | null>(null);
+  const [invited, setInvited] = useState(false);
   const [checked, setChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +38,9 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    setCode(new URLSearchParams(window.location.search).get('code'));
+    const params = new URLSearchParams(window.location.search);
+    setCode(params.get('code'));
+    setInvited(params.get('convite') === '1');
     setChecked(true);
   }, []);
 
@@ -84,8 +87,8 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
       >
         <div className="bg-gradient-to-br from-[#101d70] to-[#070d2b] px-6 py-6 text-white">
           <span aria-hidden="true" className="logo-icon block h-9 w-12 text-white/90" />
-          <h1 className="mt-4 text-xl font-bold leading-tight">{content.heading}</h1>
-          <p className="mt-1.5 text-sm text-blue-100/80">{content.paragraph}</p>
+          <h1 className="mt-4 text-xl font-bold leading-tight">{invited ? content.inviteHeading : content.heading}</h1>
+          <p className="mt-1.5 text-sm text-blue-100/80">{invited ? content.inviteParagraph : content.paragraph}</p>
         </div>
         <div aria-hidden="true" className="h-1 bg-[#FEB13F]" />
 

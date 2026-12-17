@@ -18,6 +18,7 @@ import {
   EMPTY_COURSE_QUERY,
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
+  TRILHA_DE_EXEMPLO,
   withRealCounts,
   competencyProgress,
   moduleProgress,
@@ -91,6 +92,8 @@ interface DashboardTrailProps {
   onToggleCourse?: (courseId: string, done: boolean) => Promise<void>;
   // Quem define as etapas (Host e coordenadores) ganha o formulário.
   canEdit: boolean;
+  // Portal ainda trancado para a pessoa: quantas etapas de entrada faltam.
+  locked?: { remaining: number; total: number };
   rawSteps: StrapiTrailStepEntity[];
   jwt: string;
   onChanged: () => void;
@@ -195,7 +198,8 @@ function Bar({ percent, className }: { percent: number; className: string }) {
     <span className="block h-2 w-full overflow-hidden rounded-full bg-[#e3e7f1]" aria-hidden="true">
       <motion.span
         className={`block h-full rounded-full ${className}`}
-        initial={shouldReduceMotion ? false : { width: 0 }}
+        // Em style, e não em initial: a troca de telas ignora o initial, e a barra nascia cheia.
+        style={{ width: shouldReduceMotion ? `${percent}%` : '0%' }}
         whileInView={{ width: `${percent}%` }}
         viewport={{ once: true }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: EASE, delay: 0.15 }}
@@ -208,7 +212,7 @@ function SectionPanelHeader({ icon, id, title, description, action }: { icon: Re
   return (
     <div className="flex flex-wrap items-start gap-4 sm:flex-nowrap sm:items-center sm:gap-5">
       <span className={`${ICON_TILE} h-11 w-11 rounded-[12px]`}>{icon}</span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-44 sm:basis-0">
         {/*
           * scroll-mt-28: este título é alvo de link dentro da página. Sem a
           * margem, quem clica cai com o título escondido atrás do cabeçalho
@@ -504,6 +508,7 @@ export default function DashboardTrail({
   onToggleItem,
   onToggleCourse,
   canEdit,
+  locked,
   rawSteps,
   jwt,
   onChanged,
@@ -548,7 +553,7 @@ export default function DashboardTrail({
    * cadastro dela a conclusão de um curso inventado.
    */
   const catalogo =
-    cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : trilhaCadastrada ? [] : DEMO_COURSES;
+    cursosCadastrados && cursosCadastrados.length > 0 ? cursosCadastrados : trilhaCadastrada || !TRILHA_DE_EXEMPLO ? [] : DEMO_COURSES;
   const semCursoNenhum = catalogo.length === 0;
   const courses = useMemo(
     () => queryCourses(catalogo, courseQuery, locale, (category) => trail.courses.categories[category]),
@@ -760,6 +765,8 @@ export default function DashboardTrail({
   }, [competencias, competenciasDaAba, gruposDeExercicios, moduloAtivo]);
 
   const next = summary.next;
+  // Nenhum módulo com o que estudar: anéis em 0% e "tudo concluído" mentiriam.
+  const trilhaVazia = summary.total === 0;
   const facts = [
     { icon: <Icon.layers className="h-6 w-6" />, text: <strong className="font-bold">{fill(trail.facts.modules, { count: summary.total })}</strong> },
     { icon: <Icon.shield className="h-6 w-6" />, text: trail.facts.mandatory },
@@ -788,6 +795,32 @@ export default function DashboardTrail({
         </h2>
         <p className="mt-[clamp(0.5rem,0.875vw,0.875rem)] text-[clamp(0.95rem,1.13vw,1.13rem)] leading-relaxed text-[#3b4566]">{trail.intro}</p>
       </header>
+
+      {/* Por que o resto do portal está fechado, e o caminho mais curto para abrir. */}
+      {locked && locked.remaining > 0 && (
+        <div
+          role="status"
+          className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#FEB13F]/60 bg-[#fff7e8] px-5 py-4"
+        >
+          <div className="min-w-0 flex-1 basis-64">
+            <p className="text-[1rem] font-bold text-[#101d70]">
+              {fill(content.locked.title, { remaining: locked.remaining, total: locked.total })}
+            </p>
+            <p className="mt-1 text-[0.92rem] leading-snug text-[#3b4566]">{content.locked.paragraph}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAbaEscolhida('visao');
+              // A aba precisa estar na tela antes de rolar até as etapas.
+              window.setTimeout(() => scrollTo('trail-steps-heading'), 0);
+            }}
+            className={`inline-flex min-h-11 items-center rounded-[10px] bg-[#13206f] px-5 text-[0.92rem] font-semibold text-white transition hover:bg-[#1c2c8a] ${FOCUS_RING}`}
+          >
+            {content.locked.label}
+          </button>
+        </div>
+      )}
 
       {/*
         * As abas ficam logo abaixo do título: é a primeira decisão de quem
@@ -818,7 +851,13 @@ export default function DashboardTrail({
         })}
       </div>
 
-      {aba === 'visao' && (
+      {aba === 'visao' && trilhaVazia && (
+        <p role="status" className={`${CARD_BASE} mt-7 px-6 py-8 text-center text-[1rem] text-[#3b4566]`}>
+          {canEdit ? trail.vaziaParaQuemMonta : trail.vazia}
+        </p>
+      )}
+
+      {aba === 'visao' && !trilhaVazia && (
         <>
       {/* Progresso geral e próximo módulo */}
       <div className="mt-[clamp(1.5rem,2.25vw,2.25rem)] grid gap-[clamp(16px,1.625vw,26px)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -912,7 +951,7 @@ export default function DashboardTrail({
         </>
       )}
 
-      {aba === 'visao' && (
+      {aba === 'visao' && !trilhaVazia && (
         <>
       {/* Indicadores da trilha: os quatro na mesma linha a partir de notebooks. */}
       <div
@@ -952,7 +991,7 @@ export default function DashboardTrail({
         </>
       )}
 
-      {aba === 'visao' && (
+      {aba === 'visao' && modulos.length > 0 && (
         <>
       {/* 2. Módulos da trilha */}
       <section id="trail-modules" className="mt-[clamp(1.75rem,2.25vw,2.25rem)] scroll-mt-28" aria-labelledby="trail-modules-heading">
@@ -1046,6 +1085,7 @@ export default function DashboardTrail({
           {canManageCourses && cadastroAberto && (
             <div id="trail-courses-cadastro" className="mt-5 rounded-[14px] border border-[#e2e6f0] bg-[#fbfcff] p-4">
               <ManagePanel
+                locale={locale}
                 collection="trail-courses"
                 labels={content.manage}
                 formLabels={content.manage.trailCourses}
@@ -1262,6 +1302,7 @@ export default function DashboardTrail({
           {canEdit && (
             <div className="mt-5 border-t border-[#eceff5] pt-5">
               <ManagePanel
+                locale={locale}
                 collection="trail-exercises"
                 labels={content.manage}
                 formLabels={content.manage.trailExercises}
@@ -1366,6 +1407,7 @@ export default function DashboardTrail({
                     a pessoa marca como feito. Os três ficam juntos porque um
                     depende do outro para fazer sentido. */}
                 <ManagePanel
+                  locale={locale}
                   collection="trail-modules"
                   labels={content.manage}
                   formLabels={content.manage.trailModules}
@@ -1377,6 +1419,7 @@ export default function DashboardTrail({
                   onChanged={onChanged}
                 />
                 <ManagePanel
+                  locale={locale}
                   collection="trail-competencies"
                   labels={content.manage}
                   formLabels={content.manage.trailCompetencies}
@@ -1388,6 +1431,7 @@ export default function DashboardTrail({
                   onChanged={onChanged}
                 />
                 <ManagePanel
+                  locale={locale}
                   collection="trail-competency-items"
                   labels={content.manage}
                   formLabels={content.manage.trailCompetencyItems}
@@ -1410,6 +1454,7 @@ export default function DashboardTrail({
                   onChanged={onChanged}
                 />
                 <ManagePanel
+                  locale={locale}
                   collection="trail-steps"
                   labels={content.manage}
                   formLabels={content.manage.trailSteps}

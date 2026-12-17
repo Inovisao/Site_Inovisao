@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { refusedEmail, sendMemberEmail } from './memberNotifications';
-import { COORDINATOR_ROLE_TYPE, HOST_ROLE_TYPE } from './submission';
+import { readRevision } from './revision';
+import { CANDIDATE_ROLE_TYPE } from './submission';
 
 /*
  * Cadastro recusado: o desfecho final, para quem não é do Inovisão e criou
@@ -28,7 +29,9 @@ export const canRefuseRegistration = (input: {
   if (input.submissionStatus === 'approved' || input.accessGranted) return { ok: false, reason: 'approved' };
   if (!input.ownerId) return { ok: false, reason: 'no-account' };
   if (input.ownerId === input.requesterId) return { ok: false, reason: 'self' };
-  if (input.ownerRoleType === HOST_ROLE_TYPE || input.ownerRoleType === COORDINATOR_ROLE_TYPE) {
+  // Pedir ajustes a um integrante tira o acesso dele; o papel da conta é o que
+  // ainda diz que ele já foi aceito um dia. Só candidato pode ser excluído.
+  if (input.ownerRoleType && input.ownerRoleType !== CANDIDATE_ROLE_TYPE) {
     return { ok: false, reason: 'protected-role' };
   }
   return { ok: true };
@@ -39,9 +42,26 @@ const OWNED_COLLECTIONS = ['api::project.project', 'api::publication.publication
 
 type MediaRef = { id?: number } | null | undefined;
 
-async function removeMedia(strapi: Core.Strapi, media: MediaRef) {
+/** O id da foto vem de quem envia: pode ser o da foto de outra pessoa. */
+async function emUso(strapi: Core.Strapi, id: number): Promise<boolean> {
+  for (const [uid, campo] of [['api::member.member', 'photo'], ['api::project.project', 'cover']] as const) {
+    if (await strapi.db.query(uid).findOne({ where: { [campo]: { id } } as never })) return true;
+    const comRevisao = (await strapi.db
+      .query(uid)
+      .findMany({ where: { pendingChanges: { $notNull: true } } as never })) as Array<{ pendingChanges?: unknown }>;
+    for (const { pendingChanges } of comRevisao) {
+      const proposta = readRevision(pendingChanges)?.fields[campo] as MediaRef;
+      if (proposta?.id === id) return true;
+    }
+  }
+  return false;
+}
+
+/** Exclui um arquivo que deixou de ser usado; se outro registro o usa, fica. */
+export async function removeMedia(strapi: Core.Strapi, media: MediaRef) {
   if (!media?.id) return;
   try {
+    if (await emUso(strapi, media.id)) return;
     const file = await strapi.query('plugin::upload.file').findOne({ where: { id: media.id } });
     if (file) await strapi.plugin('upload').service('upload').remove(file);
   } catch (error) {

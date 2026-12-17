@@ -146,10 +146,11 @@
 }
 .member-research-input-wrap {
   position: relative;
-  width: min(100%, 420px);
+  width: min(100%, 600px);
 }
 .member-research-input {
-  padding-right: 128px;
+  /* O contador (texto e esmaecido) ocupa 160px: com menos, cobria o fim do que a pessoa digitou. */
+  padding-right: 164px;
 }
 .member-links {
   display: grid;
@@ -161,7 +162,7 @@
   display: flex;
   align-items: center;
   min-height: 46px;
-  width: min(100%, 420px);
+  width: min(100%, 600px);
   overflow: hidden;
   border: 1px solid #20286326;
   border-radius: 12px;

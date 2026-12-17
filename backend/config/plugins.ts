@@ -94,6 +94,13 @@ const usersPermissions = () => ({
       validationRules: {
         validatePassword: isStrongPassword,
       },
+      /*
+       * Atrás do proxy da hospedagem, o servidor vê o laboratório inteiro como
+       * um endereço só: com o padrão (10 por minuto), a 11ª pessoa a entrar no
+       * mesmo minuto era recusada. Com a política de senha forte, 60 por minuto
+       * continua longe de servir para adivinhar uma.
+       */
+      ratelimit: { enabled: true, interval: { min: 1 }, max: 60 },
     },
   },
 });

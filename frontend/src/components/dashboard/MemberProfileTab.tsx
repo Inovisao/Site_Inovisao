@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import type { Locale } from '../../i18n/config';
 import { memberFormTranslations } from '../../i18n/memberForm';
 import type { DashboardTranslations } from '../../i18n/translations';
+import { comRevisao } from '../../lib/revisao';
 import { mapMember, type StrapiMemberEntity } from '../../lib/strapi';
 import { DashboardGlyph } from './dashboardIcons';
 import type { FieldDef } from './DashboardManage';
@@ -53,10 +54,14 @@ interface MemberProfileTabProps {
   fields: FieldDef[];
   jwt: string;
   canEdit: boolean;
+  // Quem ainda não tem cadastro e já usa o portal (coordenador convidado) preenche aqui.
+  canCreate?: boolean;
+  // O Host publica direto; para os demais a edição passa pela auditoria.
+  directEdit?: boolean;
   onChanged: () => void;
 }
 
-export default function MemberProfileTab({ content, locale, portraitLabel, member, fields, jwt, canEdit, onChanged }: MemberProfileTabProps) {
+export default function MemberProfileTab({ content, locale, portraitLabel, member, fields, jwt, canEdit, canCreate = false, directEdit = false, onChanged }: MemberProfileTabProps) {
   const t = content.memberProfile;
   const shouldReduceMotion = useReducedMotion();
   const [editing, setEditing] = useState(false);
@@ -64,8 +69,8 @@ export default function MemberProfileTab({ content, locale, portraitLabel, membe
   const mapped = useMemo(() => (member ? mapMember(member, locale) : null), [locale, member]);
   // A edição parte do último pedido, para a pessoa continuar de onde parou.
   const editingEntity = useMemo(
-    () => (member ? ({ ...member, ...(revision?.fields ?? {}) } as unknown as Record<string, unknown>) : undefined),
-    [member, revision],
+    () => (member ? (comRevisao(member) as unknown as Record<string, unknown>) : undefined),
+    [member],
   );
   const changed = revision ? changedFieldLabels(Object.keys(revision.fields), locale) : [];
 
@@ -83,7 +88,24 @@ export default function MemberProfileTab({ content, locale, portraitLabel, membe
 
       <div className="px-6 pb-6 pt-5">
         {!mapped || !member ? (
-          <p className="py-8 text-center text-sm text-slate-500">{t.emptyState}</p>
+          canCreate ? (
+            <>
+              <p role="status" className="rounded-xl border border-[#FEB13F]/60 bg-[#fff7e8] px-4 py-3 text-sm text-[#40527a]">
+                {t.createNotice}
+              </p>
+              <MemberProfileForm
+                locale={locale}
+                fields={fields}
+                jwt={jwt}
+                labels={content.manage}
+                savingLabel={content.states.saving}
+                submitLabel={content.profile.submitLabel}
+                onSaved={onChanged}
+              />
+            </>
+          ) : (
+            <p className="py-8 text-center text-sm text-slate-500">{t.emptyState}</p>
+          )
         ) : (
           <>
             <AnimatePresence initial={false}>
@@ -146,7 +168,7 @@ export default function MemberProfileTab({ content, locale, portraitLabel, membe
                     jwt={jwt}
                     labels={content.manage}
                     savingLabel={content.states.saving}
-                    submitLabel={t.submitEditLabel}
+                    submitLabel={directEdit ? content.manage.saveLabel : t.submitEditLabel}
                     onSaved={() => {
                       setEditing(false);
                       onChanged();

@@ -2,8 +2,9 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useMemo } from 'react';
 import type { HomeTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
-import type { ProjectCategory, ProjectItem } from '../../types/content';
+import type { Member, ProjectCategory, ProjectItem } from '../../types/content';
 import { fetchMembers, fetchProjects } from '../../lib/strapi';
+import { useImagem } from '../../lib/useImagem';
 import { useStrapiResource } from '../../lib/useStrapiResource';
 import DataState from '../common/DataState';
 import { memberAnchorId } from '../people/memberAnchor';
@@ -31,6 +32,27 @@ const getInitials = (name: string) =>
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+
+function MemberThumb({ member, label }: { member: Member; label: string }) {
+  const foto = useImagem(member.image);
+  if (!foto.src) {
+    return (
+      <span role="img" aria-label={label} className="grid h-full w-full place-items-center text-lg font-bold text-[#2f6be6]">
+        {getInitials(member.name)}
+      </span>
+    );
+  }
+  return (
+    <img
+      {...foto}
+      alt={label}
+      className="h-full w-full object-cover"
+      style={{ objectPosition: member.imagePosition ?? 'center' }}
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
 
 /**
  * Blocos da Home que entram conforme a rolagem: frentes de pesquisa, projetos
@@ -200,24 +222,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
                   className="group/member flex flex-col items-center rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2"
                 >
                 <div className="relative h-20 w-20 overflow-hidden rounded-full bg-[#eef3ff] shadow-[0_8px_20px_rgba(32,40,99,0.10)] motion-safe:transition motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1">
-                  {member.image ? (
-                    <img
-                      src={member.image}
-                      alt={people.portraitLabel.replace('{name}', member.name)}
-                      className="h-full w-full object-cover"
-                      style={{ objectPosition: member.imagePosition ?? 'center' }}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <span
-                      role="img"
-                      aria-label={people.portraitLabel.replace('{name}', member.name)}
-                      className="grid h-full w-full place-items-center text-lg font-bold text-[#2f6be6]"
-                    >
-                      {getInitials(member.name)}
-                    </span>
-                  )}
+                  <MemberThumb member={member} label={people.portraitLabel.replace('{name}', member.name)} />
                 </div>
                 <p className="mt-3 text-sm font-bold leading-snug text-[#101d70]">{member.name}</p>
                 <p className="mt-1 text-xs leading-snug text-[#5a6a92]">

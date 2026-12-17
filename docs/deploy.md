@@ -75,7 +75,12 @@ em [banco.md](banco.md).
 
 ---
 
-## 2. Cloudflare R2 — as fotos
+## 2. Cloudflare R2 — as fotos (pode ficar para depois)
+
+Sem o balde, as fotos enviadas pelo portal ficam no próprio banco (até 10 MB
+cada, 300 MB no total) e sobrevivem às publicações. O total se ajusta em
+`INOVISAO_FOTOS_LIMITE_MB`; o plano gratuito do Neon tem 512 MB. O R2 compensa quando houver muitas: ao
+configurá-lo, as fotos novas vão para ele e as antigas continuam saindo do banco.
 
 1. No painel da Cloudflare: **R2 → Create bucket**, nome `inovisao-midia`.
 2. Abra o balde → **Settings → Public access → R2.dev subdomain → Allow**, e
@@ -341,10 +346,11 @@ continua passando pela auditoria.
 
 ## 8. Conteúdo e abertura
 
+O passo a passo para chamar as pessoas está em [lancamento.md](lancamento.md).
+
 1. Entre no portal como Host e cadastre os primeiros integrantes, projetos e
    publicações — ou peça que cada um se cadastre e aprove pela aba Auditoria.
-2. Envie uma foto e confirme, no painel do R2, que o arquivo apareceu no balde.
-   Se apareceu, as fotos sobrevivem às próximas publicações.
+2. Envie uma foto e confirme que ela continua no site depois da publicação seguinte.
 3. Abra o site numa janela anônima e percorra: as quatro páginas nos dois
    idiomas, o menu no celular, o portal pedindo entrada.
 
@@ -387,7 +393,7 @@ que é só de desenvolvimento: **não** defina em produção.
 | O build do site falha logo no começo | *Root directory* não é `frontend` | Corrija em Pages → Settings → Builds & deployments |
 | Endereço inexistente mostra a tela de erro da hospedagem | O mesmo *Root directory* | Idem; o build precisa gerar `dist/404.html` |
 | "Error sending confirmation email" | Remetente não autorizado pelo provedor | Confira se `SMTP_FROM` é do domínio verificado |
-| Fotos somem depois de uma publicação | As variáveis `R2_*` não estão configuradas | Faça o passo 2 e reenvie as fotos perdidas |
+| Uma foto antiga não aparece | Foi enviada quando as fotos ainda iam para o disco do Render, que é apagado a cada publicação | Reenvie a foto: agora ela fica no banco, ou no R2 |
 | Miniatura quebrada no painel do Strapi | `R2_PUBLIC_URL` ausente ou diferente do endereço real | Corrija a variável e reinicie |
 | `redirect_uri_mismatch` no Google | Endereços diferentes entre Google e Strapi | Compare caractere a caractere |
 | Primeira visita do dia demora muito | Plano gratuito do Render dormindo | Troque para o plano pago |
@@ -411,7 +417,7 @@ que é só de desenvolvimento: **não** defina em produção.
 - [ ] `NODE_ENV=production` no Render
 - [ ] Senha forte na conta de administrador do Strapi
 - [ ] Um cadastro de teste percorrido do início ao fim, com e-mail chegando
-- [ ] Uma foto enviada, visível no site e presente no balde do R2
+- [ ] Uma foto enviada, ainda visível no site depois de uma nova publicação
 - [ ] Backup do Neon ligado
 
 ## Levar o conteúdo que já existe

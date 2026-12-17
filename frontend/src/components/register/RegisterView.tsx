@@ -7,7 +7,19 @@ import { getTranslations } from '../../i18n/utils';
 import RevealPasswordInput from '../form/RevealPasswordInput';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
 import { fetchSessionInfo, getEntry } from '../../lib/adminApi';
-import { clearSession, CONFIRM_EMAIL_PARAM, confirmEmailCode, getSession, register, resendConfirmation } from '../../lib/auth';
+import {
+  clearSession,
+  CONFIRM_EMAIL_PARAM,
+  confirmEmailCode,
+  fetchLoginOptions,
+  getSession,
+  isUnconfirmedError,
+  login,
+  register,
+  resendConfirmation,
+  SESSION_EXPIRED_EVENT,
+  type LoginOptions,
+} from '../../lib/auth';
 import { DEMO_PARAM, DEMO_STEP_PARAM, demoDashboardUrl, isLocalDevAdminSession } from '../../lib/demoFlow';
 import DemoStageNav from '../dashboard/DemoStageNav';
 import LoginPanel from '../navigation/LoginPanel';
@@ -136,6 +148,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
   const [reviewStatus, setReviewStatus] = useState<'pending' | 'rejected'>('pending');
   // Modo de visualização do card Demo: a etapa mostrada (1 a 4).
   const [previewStep, setPreviewStep] = useState<number | null>(null);
+  const [options, setOptions] = useState<LoginOptions | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
   const flow = registerFlowTranslations[locale];
   const preview = previewStep !== null;
@@ -154,6 +167,11 @@ export default function RegisterView({ locale }: RegisterViewProps) {
             ? 1
             : 0;
 
+  // Sem confirmação por e-mail no servidor, a etapa do código não existe: anunciá-la confunde.
+  const steps = t.steps
+    .map((step, order) => ({ ...step, order }))
+    .filter((step) => step.order !== 1 || currentStep === 1 || preview || options?.confirmation !== false);
+
   const scheduleNotice = useCallback(() => {
     window.clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNoticeOpen(true), NOTICE_DELAY_MS);
@@ -163,15 +181,17 @@ export default function RegisterView({ locale }: RegisterViewProps) {
    * Etapas 3 e 4: a situação vem do servidor (/session/me), nunca do navegador.
    * O cadastro em si só é lido para preencher a edição.
    */
-  const loadAccount = useCallback(async () => {
+  const loadAccount = useCallback(async (silent = false) => {
     const session = getSession();
     if (!session) {
       setAccountPhase(null);
       return;
     }
-    setAccountPhase('checking');
+    // Conferência em segundo plano: a tela de espera continua no lugar.
+    if (!silent) setAccountPhase('checking');
     try {
       const info = await fetchSessionInfo(session.jwt);
+      // Coordenador convidado sem cadastro também entra: o painel pede o perfil dele.
       if (info.isHost || info.isCoordinator || info.accessGranted) {
         window.location.replace(ROUTES.dashboard[locale]);
         return;
@@ -187,12 +207,23 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       if (loadError instanceof StrapiError && (loadError.status === 401 || loadError.status === 403)) {
         clearSession();
         setAccountPhase(null);
-        scheduleNotice();
         return;
       }
-      setAccountPhase('loadError');
+      if (!silent) setAccountPhase('loadError');
     }
-  }, [locale, scheduleNotice]);
+  }, [locale]);
+
+  useEffect(() => {
+    // Pergunta o que o servidor oferece e, de quebra, o acorda enquanto a pessoa preenche.
+    void fetchLoginOptions().then(setOptions);
+    // A sessão venceu no meio do questionário: volta à entrada em vez de falhar calado.
+    const expired = () => {
+      setAccountPhase(null);
+      setLoginOpen(true);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, expired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expired);
+  }, []);
 
   // Modo de visualização: monta a etapa pedida sem falar com o servidor.
   const goToPreviewStep = useCallback(
@@ -315,7 +346,28 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       setSubmitting(false);
       await loadAccount();
     } catch (registerError) {
-      setError(servidorIndisponivel(registerError) ? t.connectionError : t.error);
+      const muitas = registerError instanceof StrapiError && registerError.status === 429;
+      /*
+       * E-mail que já tem conta costuma ser a própria pessoa repetindo o cadastro
+       * (o primeiro envio demorou e ela não viu o resultado). Com a mesma senha,
+       * segue de onde parou; com outra, a mensagem manda entrar.
+       */
+      if (isTakenError(registerError)) {
+        try {
+          await login(email, password);
+          setSubmitting(false);
+          await loadAccount();
+          return;
+        } catch (loginFailure) {
+          if (isUnconfirmedError(loginFailure)) {
+            setRegisteredEmail(email);
+            setAwaitingConfirmation(true);
+            setSubmitting(false);
+            return;
+          }
+        }
+      }
+      setError(muitas ? t.tooManyAttempts : servidorIndisponivel(registerError) ? t.connectionError : t.error);
       setSubmitting(false);
     }
   };
@@ -397,10 +449,10 @@ export default function RegisterView({ locale }: RegisterViewProps) {
           <p className="register-page__lead">{t.paragraph}</p>
 
           <ol className="register-page__steps">
-            {t.steps.map((step, index) => {
-              const isCurrent = index === currentStep;
-              const isDone = index < currentStep;
-              const isLast = index === t.steps.length - 1;
+            {steps.map((step, index) => {
+              const isCurrent = step.order === currentStep;
+              const isDone = step.order < currentStep;
+              const isLast = index === steps.length - 1;
               return (
                 <motion.li
                   key={step.title}
@@ -493,6 +545,8 @@ export default function RegisterView({ locale }: RegisterViewProps) {
               locale={locale}
               titleId={formTitleId}
               status={reviewStatus}
+              notifiesByEmail={options?.email !== false}
+              onCheck={preview ? undefined : () => loadAccount(true)}
               reviewNote={typeof ownEntity?.reviewNote === 'string' ? ownEntity.reviewNote : null}
               onEdit={() => (preview ? goToPreviewStep(3) : setAccountPhase('registration'))}
               onSignOut={

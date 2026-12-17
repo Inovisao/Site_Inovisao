@@ -1,0 +1,21 @@
+{
+  "kind": "collectionType",
+  "collectionName": "arquivos",
+  "info": {
+    "singularName": "arquivo",
+    "pluralName": "arquivos",
+    "displayName": "Arquivo",
+    "description": "Conteúdo das fotos enviadas, quando não há balde R2 (ver src/utils/fotosNoBanco.ts). Não editar à mão."
+  },
+  "options": { "draftAndPublish": false },
+  "pluginOptions": {
+    "content-manager": { "visible": false },
+    "content-type-builder": { "visible": false }
+  },
+  "attributes": {
+    "chave": { "type": "string", "required": true, "unique": true },
+    "tamanho": { "type": "integer" },
+    "mime": { "type": "string", "required": true },
+    "conteudo": { "type": "text", "required": true, "private": true }
+  }
+}

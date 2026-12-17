@@ -64,6 +64,8 @@ test('only candidates who never got in can be refused', () => {
   assert.deepEqual(canRefuseRegistration({ ...base, accessGranted: true }), { ok: false, reason: 'approved' });
   assert.deepEqual(canRefuseRegistration({ ...base, ownerId: null }), { ok: false, reason: 'no-account' });
   assert.deepEqual(canRefuseRegistration({ ...base, requesterId: 7 }), { ok: false, reason: 'self' });
+  // Integrante a quem pediram ajustes: perdeu o acesso, mas já foi aceito.
+  assert.deepEqual(canRefuseRegistration({ ...base, submissionStatus: 'rejected', ownerRoleType: 'authenticated' }), { ok: false, reason: 'protected-role' });
   assert.deepEqual(canRefuseRegistration({ ...base, ownerRoleType: 'host' }), { ok: false, reason: 'protected-role' });
   assert.deepEqual(canRefuseRegistration({ ...base, ownerRoleType: 'coordinator' }), { ok: false, reason: 'protected-role' });
 });

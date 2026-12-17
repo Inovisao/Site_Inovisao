@@ -5,10 +5,11 @@ import type { Locale } from '../../i18n/config';
 import type { Member, SubmissionStatus } from '../../types/content';
 import type { Collection } from '../../lib/adminApi';
 import { mensagemDeErro, refuseRegistration, updateEntry } from '../../lib/adminApi';
+import { StrapiError } from '../../lib/strapi';
 import { EntityGlyph } from './dashboardIcons';
 import { changedFieldLabels } from './MemberProfileTab';
 import MemberProfileView, { profileHighlights } from './MemberProfileView';
-import { Avatar, BreathingDot, CARD, CountPill, FOCUS_RING, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
+import { Avatar, BreathingDot, CARD, CountPill, FOCUS_RING, INPUT_CLASSES, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
 const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ['year', 31536000],
@@ -52,6 +53,8 @@ export interface ReviewItem {
   reviewedAt?: string;
   // Foto da pessoa (itens de integrante), para o auditor reconhecer quem é.
   image?: string;
+  // Cadastro de pessoa feito pelo Host pode não ter conta: aí não há o que excluir ao recusar.
+  hasAccount?: boolean;
   dossier: DossierSection[];
   /*
    * Edição de um registro já publicado. No cadastro de pessoa, o antes e o
@@ -165,7 +168,7 @@ function RevisionComparison({
           </span>
         ))}
       </p>
-      <div className="mt-3 grid grid-cols-1 gap-4 2xl:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
         {(['before', 'after'] as const).map((side) => (
           <div key={side} className={`rounded-2xl p-4 ${side === 'after' ? 'bg-[#fff7e8] ring-1 ring-[#FEB13F]/50' : 'bg-[#f4f6fb]'}`}>
             <p className={`mb-3 text-[0.68rem] font-bold uppercase tracking-wide ${side === 'after' ? 'text-[#8a5a12]' : 'text-[#8894b4]'}`}>
@@ -194,6 +197,12 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
   const [error, setError] = useState<string | null>(null);
   // Cadastro aguardando a confirmação de "Recusar" (exclui a conta: pede um segundo clique).
   const [confirmingRefusal, setConfirmingRefusal] = useState<string | null>(null);
+  // Pessoa aprovada para quem se pediu ajustes: sai do site e perde o acesso até corrigir.
+  const [confirmingChanges, setConfirmingChanges] = useState<string | null>(null);
+  // Item devolvido sem parecer: a pessoa não saberia o que corrigir.
+  const [noteMissing, setNoteMissing] = useState<string | null>(null);
+  const [kind, setKind] = useState<ReviewItem['kind'] | 'all'>('all');
+  const [search, setSearch] = useState('');
   const shouldReduceMotion = useReducedMotion();
 
   /*
@@ -214,10 +223,16 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
     [items],
   );
 
-  const visibleItems = useMemo(
-    () => (selectedStatus === 'all' ? items : items.filter((item) => item.status === selectedStatus)),
-    [items, selectedStatus],
-  );
+  const visibleItems = useMemo(() => {
+    const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    const term = plain(search.trim());
+    return items.filter(
+      (item) =>
+        (selectedStatus === 'all' || item.status === selectedStatus) &&
+        (kind === 'all' || item.kind === kind) &&
+        (!term || plain(`${item.title} ${item.submittedBy ?? ''}`).includes(term)),
+    );
+  }, [items, kind, search, selectedStatus]);
 
   const decide = async (item: ReviewItem, status: SubmissionStatus) => {
     const key = `${item.collection}-${item.documentId}`;
@@ -232,12 +247,28 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
       await updateEntry(item.collection, item.documentId, decision, jwt);
       // Espera a lista nova: liberar os botões antes deixava decidir duas vezes
       // sobre um item que já tinha saído da fila.
+      setConfirmingChanges(null);
       await onChanged();
     } catch (decisionError) {
       setError(mensagemDeErro(content.states.saveError, decisionError));
     } finally {
       setBusyId(null);
     }
+  };
+
+  // Devolver pede um parecer; e, se a pessoa já está no ar, uma confirmação.
+  const sendBack = (item: ReviewItem) => {
+    const key = `${item.collection}-${item.documentId}`;
+    if (!(notes[key] ?? item.reviewNote).trim()) {
+      setNoteMissing(key);
+      document.getElementById(`parecer-${key}`)?.focus();
+      return;
+    }
+    if (isRegistration(item) && item.status === 'approved') {
+      setConfirmingChanges((current) => (current === key ? null : key));
+      return;
+    }
+    void decide(item, 'rejected');
   };
 
   const refuse = async (item: ReviewItem) => {
@@ -249,7 +280,12 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
       setConfirmingRefusal(null);
       await onChanged();
     } catch (refusalError) {
-      setError(mensagemDeErro(content.states.saveError, refusalError));
+      // 400: a pessoa já foi aceita um dia, e o servidor não exclui a conta dela.
+      setError(
+        refusalError instanceof StrapiError && refusalError.status === 400
+          ? review.member.refuseBlocked
+          : mensagemDeErro(content.states.saveError, refusalError),
+      );
     } finally {
       setBusyId(null);
     }
@@ -297,6 +333,30 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
         })}
       </div>
 
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          aria-label={review.searchLabel}
+          placeholder={review.searchLabel}
+          className={`${INPUT_CLASSES} sm:max-w-sm`}
+        />
+        <select
+          value={kind}
+          onChange={(event) => setKind(event.currentTarget.value as ReviewItem['kind'] | 'all')}
+          aria-label={review.kindFilterLabel}
+          className={`${INPUT_CLASSES} sm:max-w-52`}
+        >
+          <option value="all">{review.allKindsLabel}</option>
+          {(['member', 'project', 'publication'] as const).map((option) => (
+            <option key={option} value={option}>
+              {review.kinds[option]}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {error && (
         <p className="mt-4 rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]" role="alert">
           {error}
@@ -322,7 +382,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                     transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
                     className={ROW}
                   >
-                    <div className="flex flex-wrap items-start gap-4">
+                    <div className="flex w-full min-w-0 flex-wrap items-start gap-4">
                       {item.kind === 'member' ? (
                         <Avatar name={item.title} image={item.image} size={40} />
                       ) : (
@@ -431,7 +491,10 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                         <label className="mt-3 block">
                           <span className="text-xs font-bold uppercase tracking-wide text-[#8894b4]">{review.noteLabel}</span>
                           <textarea
+                            id={`parecer-${key}`}
                             rows={2}
+                            aria-invalid={noteMissing === key}
+                            aria-describedby={noteMissing === key ? `parecer-${key}-erro` : undefined}
                             placeholder={review.notePlaceholder}
                             value={notes[key] ?? item.reviewNote}
                             onChange={(event) => {
@@ -439,13 +502,20 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                               // soltou o campo, e a leitura derrubava o painel inteiro.
                               const texto = event.currentTarget.value;
                               setNotes((current) => ({ ...current, [key]: texto }));
+                              if (texto.trim()) setNoteMissing((current) => (current === key ? null : current));
                             }}
                             className="mt-1 w-full rounded-lg border border-[#202863]/15 bg-white px-3 py-2 text-sm text-[#101d70] transition focus:border-[#2f6be6] focus:outline-none focus:ring-2 focus:ring-[#2f6be6]/25"
                           />
                         </label>
+                        {noteMissing === key && (
+                          <p id={`parecer-${key}-erro`} role="alert" className="mt-1.5 text-xs font-medium text-[#a63b32]">
+                            {review.noteRequired}
+                          </p>
+                        )}
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap gap-2">
+                      {/* Na linha de baixo: ao lado, os botões espremiam o perfil comparado. */}
+                      <div className="flex w-full flex-wrap gap-2 pl-14">
                         {item.status !== 'approved' && (
                           <button
                             type="button"
@@ -460,7 +530,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => void decide(item, 'rejected')}
+                            onClick={() => sendBack(item)}
                             className={`rounded-full bg-[#fdeeed] px-4 py-2 text-xs font-bold text-[#a63b32] transition hover:bg-[#fbdedb] disabled:opacity-60 ${FOCUS_RING}`}
                           >
                             {item.revision
@@ -470,7 +540,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                                 : review.rejectLabel}
                           </button>
                         )}
-                        {isRegistration(item) && item.status !== 'approved' && (
+                        {isRegistration(item) && item.status !== 'approved' && item.hasAccount && (
                           <button
                             type="button"
                             disabled={busy}
@@ -493,6 +563,34 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                         )}
                       </div>
                     </div>
+
+                    {confirmingChanges === key && (
+                      <div
+                        role="alertdialog"
+                        aria-label={review.member.requestChangesLabel}
+                        className="mt-3 flex w-full flex-wrap items-center gap-3 rounded-xl border border-[#FEB13F]/60 bg-[#fff7e8] px-4 py-3"
+                      >
+                        <p className="min-w-0 flex-1 basis-56 text-sm text-[#40527a]">{review.member.requestChangesConfirm}</p>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void decide(item, 'rejected')}
+                            className={`rounded-full bg-[#202863] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#2f6be6] disabled:opacity-60 ${FOCUS_RING}`}
+                          >
+                            {review.member.requestChangesLabel}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setConfirmingChanges(null)}
+                            className={`rounded-full bg-white px-4 py-2 text-xs font-bold text-[#202863] transition hover:bg-[#f4f6fb] disabled:opacity-60 ${FOCUS_RING}`}
+                          >
+                            {review.member.refuseCancelLabel}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Recusar exclui a conta: confirmação explícita antes. */}
                     <AnimatePresence initial={false}>
@@ -575,8 +673,8 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                     <EntityGlyph kind={item.kind} />
                   </svg>
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-[#101d70]">
+                <div className="min-w-0 flex-1 basis-40">
+                  <p className="text-sm font-bold leading-snug text-[#101d70]">
                     {item.title} <span className="font-medium text-[#8894b4]">· {review.kinds[item.kind]}</span>
                   </p>
                   <p className="mt-0.5 text-xs text-[#5a6a92]">

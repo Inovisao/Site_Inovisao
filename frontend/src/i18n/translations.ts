@@ -117,6 +117,7 @@ export interface DashboardTranslations {
     heading: string;
     allDone: string;
     completeProfile: string;
+    createProfile: string;
     continueTrail: string;
     startTrail: string;
     fixRejected: string;
@@ -130,6 +131,7 @@ export interface DashboardTranslations {
     headingCoordinator: string;
     headingHost: string;
     emptyState: string;
+    emptyHost: string;
     pendingLabel: string;
   };
   // Passos da tela de espera do candidato.
@@ -335,8 +337,11 @@ export interface DashboardTranslations {
     saveError: string;
     dismissLabel: string;
     steps: { heading: string; paragraph: string };
+    // Trilha sem nenhum módulo com conteúdo: para quem estuda e para quem cadastra.
+    vazia: string;
+    vaziaParaQuemMonta: string;
   };
-  agenda: { heading: string; emptyState: string };
+  agenda: { heading: string; emptyState: string; manageHint: string };
   // Auditoria das submissões: só aparece para quem entra com o papel Host.
   review: {
     heading: string;
@@ -349,6 +354,10 @@ export interface DashboardTranslations {
     revertLabel: string;
     noteLabel: string;
     notePlaceholder: string;
+    noteRequired: string;
+    searchLabel: string;
+    kindFilterLabel: string;
+    allKindsLabel: string;
     submittedByLabel: string;
     // Aviso exibido ao coordenador, que decide só sobre a própria equipe.
     teamScopeHint: string;
@@ -361,6 +370,8 @@ export interface DashboardTranslations {
     member: {
       changesRequestedStatus: string;
       requestChangesLabel: string;
+      requestChangesConfirm: string;
+      refuseBlocked: string;
       refuseLabel: string;
       refuseConfirm: string;
       refuseConfirmLabel: string;
@@ -414,6 +425,7 @@ export interface DashboardTranslations {
     editHeading: string;
     submitEditLabel: string;
     emptyState: string;
+    createNotice: string;
     revisionPending: { heading: string; paragraph: string };
     revisionRejected: { heading: string; paragraph: string };
     changedFieldsLabel: string;
@@ -430,6 +442,34 @@ export interface DashboardTranslations {
     blockedLabel: string;
     emptyState: string;
     selfLabel: string;
+    noResults: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    filterLabel: string;
+    filters: Record<'all' | 'noProfile' | 'candidate' | 'authenticated' | 'coordinator' | 'host' | 'blocked', string>;
+    unconfirmedLabel: string;
+    noProfileLabel: string;
+    profileOf: string;
+    linkProfileLabel: string;
+    changeProfileLabel: string;
+    chooseProfileLabel: string;
+    linkHint: string;
+    accessLinkLabel: string;
+    confirmLink: string;
+    confirmRole: string;
+    confirmBlock: string;
+    invite: {
+      openLabel: string;
+      heading: string;
+      paragraph: string;
+      profileLabel: string;
+      noProfileOption: string;
+      nameLabel: string;
+      emailLabel: string;
+      submitLabel: string;
+      emailTaken: string;
+    };
+    link: { heading: string; paragraph: string; fieldLabel: string; copyLabel: string; copiedLabel: string; closeLabel: string };
   };
   // Dock de demonstração (só no servidor de desenvolvimento): troca de persona.
   demo: {
@@ -441,6 +481,14 @@ export interface DashboardTranslations {
   manage: {
     heading: string;
     saveLabel: string;
+    publishLabel: string;
+    savePendingLabel: string;
+    hostHint: string;
+    searchLabel: string;
+    searchEmpty: string;
+    rangeError: string;
+    imageInvalid: string;
+    removeImageLabel: string;
     cancelLabel: string;
     idLabel: string;
     requiredLabel: string;
@@ -456,6 +504,10 @@ export interface DashboardTranslations {
     highlightsHint: string;
     // Explica ao integrante que ele só enxerga o que enviou.
     onlyMineHint: string;
+    // Envios de quem não é Host, na aba Projetos.
+    mineHeading: string;
+    editPendingLabel: string;
+    editRejectedLabel: string;
     // Parecer da auditoria, exibido na linha do cadastro quando houver.
     reviewNoteLabel: string;
     members: DashboardFormTranslations;
@@ -601,6 +653,9 @@ export interface Translations {
       passwordLabel: string;
       passwordPlaceholder: string;
       forgotPassword: string;
+      // Sem provedor de e-mail no servidor, quem devolve o acesso é o Host.
+      forgotNoEmail: string;
+      tooManyAttempts: string;
       submit: string;
       noAccount: string;
       registerNow: string;
@@ -650,6 +705,9 @@ export interface Translations {
     error: string;
     connectionError: string;
     missingCode: string;
+    // Primeiro acesso de quem foi convidado pelo Host (?convite=1).
+    inviteHeading: string;
+    inviteParagraph: string;
     backToSite: string;
   };
   // Criação de conta (quem ainda não é integrante pede o cadastro por aqui).
@@ -685,6 +743,7 @@ export interface Translations {
     // Abaixo do campo de confirmação.
     ruleMatch: string;
     weakPassword: string;
+    tooManyAttempts: string;
     submit: string;
     submitting: string;
     mismatch: string;
@@ -1017,6 +1076,8 @@ export const translations: Record<Locale, Translations> = {
         passwordLabel: 'Password',
         passwordPlaceholder: 'Enter your password',
         forgotPassword: 'Forgot password?',
+        forgotNoEmail: 'Ask the lab coordination for an access link: they create it in the portal and send it to you, and you choose a new password.',
+        tooManyAttempts: 'Too many attempts. Wait one minute and try again.',
         submit: 'Continue',
         noAccount: "Don't have an account?",
         registerNow: 'Register Now',
@@ -1058,7 +1119,9 @@ export const translations: Record<Locale, Translations> = {
       success: 'Password changed. Taking you to the portal…',
       error: 'This link has expired or was already used. Ask for a new one.',
       connectionError: 'We could not reach the server. Your link is still valid: wait a moment and try again.',
-      missingCode: 'Open this page from the link we e-mailed you.',
+      missingCode: 'Open this page from the link you received.',
+      inviteHeading: 'Welcome to the Inovisão portal',
+      inviteParagraph: 'Your account is ready. Choose a password to get in; after this, sign in with your e-mail.',
       backToSite: 'Back to the site',
     },
     register: {
@@ -1067,7 +1130,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Create your account on the Inovisão members portal.',
       },
       heading: 'Join the Inovisão portal',
-      paragraph: 'Create your account, confirm your e-mail, fill in your profile and wait for the laboratory review.',
+      paragraph: 'Create your account, fill in your profile and wait for the laboratory review.',
       steps: [
         { title: 'Create your account', description: 'First name, last name, e-mail and password.' },
         { title: 'Confirm your e-mail', description: 'Enter the 6-digit code sent to your e-mail.' },
@@ -1095,10 +1158,11 @@ export const translations: Record<Locale, Translations> = {
       ruleSymbol: 'At least one symbol (! # $ @…)',
       ruleMatch: 'Passwords match',
       weakPassword: 'The password does not meet all the rules listed yet.',
+      tooManyAttempts: 'Too many attempts. Wait one minute and try again.',
       submit: 'Create account',
       submitting: 'Creating…',
       mismatch: 'The passwords do not match.',
-      error: 'Could not create the account. This e-mail may already be registered.',
+      error: 'This e-mail already has an account. Sign in with it, or use “Forgot password?”.',
       connectionError: 'We could not reach the server. Wait a moment and try again.',
       confirmationHeading: 'Confirm your e-mail',
       confirmationParagraph: 'We sent a 6-digit code to the address below. Enter it to continue.',
@@ -1147,6 +1211,7 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Next steps',
         allDone: 'All caught up. Nothing waiting for you.',
         completeProfile: 'Complete your profile: {missing}',
+        createProfile: 'Fill in your profile to appear on the site and receive your team',
         continueTrail: 'Continue the trail: {step}',
         startTrail: 'Start the knowledge trail',
         fixRejected: 'Adjust the declined registration: {title}',
@@ -1159,6 +1224,7 @@ export const translations: Record<Locale, Translations> = {
         headingCoordinator: 'Your team',
         headingHost: 'Laboratory members',
         emptyState: 'No one has declared you as advisor yet.',
+        emptyHost: 'No approved member yet. Invite people in Accounts.',
         pendingLabel: 'pending',
       },
       onboarding: {
@@ -1233,9 +1299,9 @@ export const translations: Record<Locale, Translations> = {
         noEvents: 'Nothing scheduled in the lab for now.',
       },
       locked: {
-        label: 'Locked until the trail is complete',
-        title: 'Complete the trail to unlock this area',
-        paragraph: 'The knowledge trail is the required entry path. Once every step is completed, Overview and Projects open normally.',
+        label: 'See the steps',
+        title: '{remaining} of {total} steps left to open the portal',
+        paragraph: 'Mark each entry step as done, at the end of this page. With all of them done, Overview, Profile and Projects open.',
       },
       activity: {
         heading: 'Recent activity',
@@ -1400,6 +1466,8 @@ export const translations: Record<Locale, Translations> = {
         comingSoon: 'Coming soon',
         saveError: 'Your last change was not saved. Check your connection and try again.',
         dismissLabel: 'Dismiss message',
+        vazia: 'The coordination is still putting the trail together. Come back soon.',
+        vaziaParaQuemMonta: 'The trail has no content yet. Register modules, competencies and items at the end of this page.',
         steps: {
           heading: 'Coordination steps',
           paragraph: 'Steps defined by coordinators and the Host. Mark each one as you complete it.',
@@ -1408,6 +1476,7 @@ export const translations: Record<Locale, Translations> = {
       agenda: {
         heading: 'Upcoming',
         emptyState: 'Nothing scheduled yet.',
+        manageHint: 'What you schedule here appears in the Overview of everyone in the portal. It does not go to the public site.',
       },
       review: {
         heading: 'Submission review',
@@ -1424,13 +1493,19 @@ export const translations: Record<Locale, Translations> = {
         rejectLabel: 'Reject',
         revertLabel: 'Back to pending',
         noteLabel: 'Review note',
-        notePlaceholder: 'Optional: explain the decision to whoever submitted it.',
+        notePlaceholder: 'Say what to adjust. Required when sending it back; optional when approving.',
+        noteRequired: 'Write in the note what needs to change before sending it back.',
+        searchLabel: 'Search by name or sender',
+        kindFilterLabel: 'Submission type',
+        allKindsLabel: 'All types',
         submittedByLabel: 'Submitted by {name}',
-        teamScopeHint: 'You decide on the people you advise and the projects you are responsible for.',
+        teamScopeHint: 'You decide on the people you advise, what they submit and the projects you are responsible for.',
         statusLabels: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
         member: {
           changesRequestedStatus: 'Changes requested',
           requestChangesLabel: 'Request changes',
+          requestChangesConfirm: 'This person is already published. They leave the site and lose portal access until they fix it and you approve again.',
+          refuseBlocked: 'This person was already accepted once, so the account cannot be deleted here. To remove access, block it in Accounts.',
           refuseLabel: 'Refuse',
           refuseConfirm:
             'Refusing deletes this account, the registration and everything the person sent. They get an e-mail saying so. This cannot be undone.',
@@ -1487,6 +1562,7 @@ export const translations: Record<Locale, Translations> = {
         editHeading: 'Edit profile',
         submitEditLabel: 'Submit edit for review',
         emptyState: 'No approved registration linked to this account yet.',
+        createNotice: 'You do not have a profile yet. Fill it in here: after approval you appear on the site, and members can choose you as their advisor.',
         revisionPending: {
           heading: 'Edit sent for review',
           paragraph: 'Your published profile stays as it is until the coordinator approves the changes.',
@@ -1513,6 +1589,49 @@ export const translations: Record<Locale, Translations> = {
         blockedLabel: 'Blocked',
         emptyState: 'No account registered yet.',
         selfLabel: 'You',
+        noResults: 'No account matches this search.',
+        searchLabel: 'Search accounts',
+        searchPlaceholder: 'Name or e-mail',
+        filterLabel: 'Show',
+        filters: {
+          all: 'All accounts',
+          noProfile: 'Without a profile',
+          candidate: 'Candidates',
+          authenticated: 'Members',
+          coordinator: 'Coordinators',
+          host: 'Hosts',
+          blocked: 'Blocked',
+        },
+        unconfirmedLabel: 'E-mail not confirmed',
+        noProfileLabel: 'No profile',
+        profileOf: 'Profile: {name}',
+        linkProfileLabel: 'Link profile',
+        changeProfileLabel: 'Change profile',
+        chooseProfileLabel: 'This account belongs to',
+        linkHint: 'The linked person can edit the profile. A coordinator only receives a team after being linked.',
+        accessLinkLabel: 'Access link',
+        confirmLink: 'Create an access link for {name}? The current password stops working and they choose a new one through the link.',
+        confirmRole: 'Change the role of {name} to “{role}”?',
+        confirmBlock: 'Block {name}? The person can no longer sign in until you unblock the account.',
+        invite: {
+          openLabel: 'Invite person',
+          heading: 'Invite to the portal',
+          paragraph: 'The account is created right away. You get a link to send however you prefer; the person opens it and chooses a password.',
+          profileLabel: 'Existing profile',
+          noProfileOption: 'None: the person fills it in',
+          nameLabel: 'Name',
+          emailLabel: 'E-mail',
+          submitLabel: 'Create account and link',
+          emailTaken: 'This e-mail already has an account. Find it in the list and use “Access link”.',
+        },
+        link: {
+          heading: 'Access link for {name}',
+          paragraph: 'Send it only to this person. It works once, for 7 days; a new link cancels the previous one.',
+          fieldLabel: 'Access link',
+          copyLabel: 'Copy link',
+          copiedLabel: 'Copied',
+          closeLabel: 'Close',
+        },
       },
       demo: {
         label: 'Demo',
@@ -1526,6 +1645,14 @@ export const translations: Record<Locale, Translations> = {
       manage: {
         heading: 'Registrations',
         saveLabel: 'Save',
+        publishLabel: 'Save and publish',
+        savePendingLabel: 'Save as pending',
+        hostHint: 'Everything that appears on the site. To give someone portal access, use Accounts.',
+        searchLabel: 'Search',
+        searchEmpty: 'Nothing found with this search.',
+        rangeError: '{field}: enter a number between {min} and {max}.',
+        imageInvalid: 'Choose an image of up to 10 MB.',
+        removeImageLabel: 'Remove image',
         cancelLabel: 'Cancel',
         idLabel: 'ID',
         requiredLabel: 'required',
@@ -1539,6 +1666,9 @@ export const translations: Record<Locale, Translations> = {
         linksHint: 'One link per line, in the format label|url — e.g. YouTube|https://youtube.com/@channel',
         highlightsHint: 'One highlight per line',
         onlyMineHint: 'You see and edit only the records you submitted.',
+        mineHeading: 'My submissions',
+        editPendingLabel: 'Edit under review',
+        editRejectedLabel: 'Edit declined',
         reviewNoteLabel: 'Reviewer note',
         members: {
           heading: 'People',
@@ -1546,7 +1676,7 @@ export const translations: Record<Locale, Translations> = {
           newLabel: 'New person',
           editLabel: 'Edit',
           deleteLabel: 'Delete',
-          confirmDelete: 'Delete this person permanently?',
+          confirmDelete: 'Delete this registration permanently? It leaves the site; if the person has an account, it stays and they can register again.',
           fields: {
             name: 'Full name',
             status: 'Status',
@@ -2009,6 +2139,8 @@ export const translations: Record<Locale, Translations> = {
         passwordLabel: 'Senha',
         passwordPlaceholder: 'Digite sua senha',
         forgotPassword: 'Esqueceu a senha?',
+        forgotNoEmail: 'Peça um link de acesso à coordenação do laboratório: ela gera o link no portal, manda para você, e você escolhe uma senha nova.',
+        tooManyAttempts: 'Muitas tentativas. Espere um minuto e tente de novo.',
         submit: 'Avançar',
         noAccount: 'Não possui uma conta?',
         registerNow: 'Cadastre-se',
@@ -2050,7 +2182,9 @@ export const translations: Record<Locale, Translations> = {
       success: 'Senha trocada. Levando você ao portal…',
       error: 'Este link expirou ou já foi usado. Peça um novo.',
       connectionError: 'Não conseguimos falar com o servidor. Seu link continua valendo: espere um instante e tente de novo.',
-      missingCode: 'Abra esta página pelo link que enviamos por e-mail.',
+      missingCode: 'Abra esta página pelo link que você recebeu.',
+      inviteHeading: 'Boas-vindas ao portal do Inovisão',
+      inviteParagraph: 'Sua conta está pronta. Escolha uma senha para entrar; depois, é só usar o seu e-mail.',
       backToSite: 'Voltar ao site',
     },
     register: {
@@ -2059,7 +2193,7 @@ export const translations: Record<Locale, Translations> = {
         description: 'Crie sua conta no portal de integrantes do Inovisão.',
       },
       heading: 'Entre para o portal do Inovisão',
-      paragraph: 'Crie sua conta, confirme seu e-mail, preencha seu cadastro e aguarde a análise do laboratório.',
+      paragraph: 'Crie sua conta, preencha seu cadastro e aguarde a análise do laboratório.',
       steps: [
         { title: 'Crie sua conta', description: 'Nome, sobrenome, e-mail e senha.' },
         { title: 'Confirme seu e-mail', description: 'Digite o código de 6 dígitos enviado ao seu e-mail.' },
@@ -2087,10 +2221,11 @@ export const translations: Record<Locale, Translations> = {
       ruleSymbol: 'Pelo menos um símbolo (! # $ @…)',
       ruleMatch: 'As senhas coincidem',
       weakPassword: 'A senha ainda não cumpre todas as regras indicadas.',
+      tooManyAttempts: 'Muitas tentativas. Espere um minuto e tente de novo.',
       submit: 'Criar conta',
       submitting: 'Criando…',
       mismatch: 'As senhas não conferem.',
-      error: 'Não foi possível criar a conta. Este e-mail pode já estar cadastrado.',
+      error: 'Este e-mail já tem uma conta. Entre com ele ou use “Esqueceu a senha?”.',
       connectionError: 'Não conseguimos falar com o servidor. Espere um instante e tente de novo.',
       confirmationHeading: 'Confirme seu e-mail',
       confirmationParagraph: 'Enviamos um código de 6 dígitos para o endereço abaixo. Digite-o para continuar.',
@@ -2139,6 +2274,7 @@ export const translations: Record<Locale, Translations> = {
         heading: 'Próximos passos',
         allDone: 'Tudo em dia. Nada esperando por você.',
         completeProfile: 'Complete seu cadastro: {missing}',
+        createProfile: 'Preencha seu cadastro para aparecer no site e receber sua equipe',
         continueTrail: 'Continue a trilha: {step}',
         startTrail: 'Comece a trilha de conhecimento',
         fixRejected: 'Ajuste o cadastro recusado: {title}',
@@ -2151,6 +2287,7 @@ export const translations: Record<Locale, Translations> = {
         headingCoordinator: 'Sua equipe',
         headingHost: 'Integrantes do laboratório',
         emptyState: 'Ninguém declarou você como orientador ainda.',
+        emptyHost: 'Nenhum integrante aprovado ainda. Convide as pessoas em Contas.',
         pendingLabel: 'pendente',
       },
       onboarding: {
@@ -2225,9 +2362,9 @@ export const translations: Record<Locale, Translations> = {
         noEvents: 'Nada marcado no laboratório por enquanto.',
       },
       locked: {
-        label: 'Bloqueado até concluir a trilha',
-        title: 'Conclua a trilha para liberar esta área',
-        paragraph: 'A Trilha de Conhecimento é a entrada obrigatória. Quando todas as etapas forem concluídas, Visão Geral e Projetos abrem normalmente.',
+        label: 'Ver as etapas',
+        title: 'Faltam {remaining} de {total} etapas para abrir o portal',
+        paragraph: 'Marque cada etapa de entrada como concluída, no fim desta página. Com todas prontas, Visão Geral, Perfil e Projetos se abrem.',
       },
       activity: {
         heading: 'Atividades recentes',
@@ -2392,6 +2529,8 @@ export const translations: Record<Locale, Translations> = {
         comingSoon: 'Em breve',
         saveError: 'O que você acabou de marcar não foi gravado. Veja sua conexão e tente de novo.',
         dismissLabel: 'Fechar aviso',
+        vazia: 'A coordenação ainda está montando a trilha. Volte em breve.',
+        vaziaParaQuemMonta: 'A trilha ainda não tem conteúdo. Cadastre módulos, competências e itens no fim desta página.',
         steps: {
           heading: 'Etapas da coordenação',
           paragraph: 'Etapas definidas pelos coordenadores e pelo Host. Marque cada uma conforme concluir.',
@@ -2400,6 +2539,7 @@ export const translations: Record<Locale, Translations> = {
       agenda: {
         heading: 'Próximos compromissos',
         emptyState: 'Nada agendado ainda.',
+        manageHint: 'O que você marcar aqui aparece na Visão Geral de todos do portal. Não vai para o site público.',
       },
       review: {
         heading: 'Auditoria de submissões',
@@ -2416,13 +2556,19 @@ export const translations: Record<Locale, Translations> = {
         rejectLabel: 'Recusar',
         revertLabel: 'Voltar para pendente',
         noteLabel: 'Parecer',
-        notePlaceholder: 'Opcional: explique a decisão para quem enviou.',
+        notePlaceholder: 'Diga o que ajustar. Obrigatório ao devolver; opcional ao aprovar.',
+        noteRequired: 'Escreva no parecer o que precisa mudar antes de devolver.',
+        searchLabel: 'Buscar por nome ou por quem enviou',
+        kindFilterLabel: 'Tipo de envio',
+        allKindsLabel: 'Todos os tipos',
         submittedByLabel: 'Enviado por {name}',
-        teamScopeHint: 'Você decide sobre as pessoas que orienta e os projetos de que é responsável.',
+        teamScopeHint: 'Você decide sobre as pessoas que orienta, o que elas enviam e os projetos de que é responsável.',
         statusLabels: { pending: 'Pendente', approved: 'Aprovado', rejected: 'Recusado' },
         member: {
           changesRequestedStatus: 'Ajustes solicitados',
           requestChangesLabel: 'Solicitar ajustes',
+          requestChangesConfirm: 'Esta pessoa já está publicada. Ela sai do site e perde o acesso ao portal até corrigir e você aprovar de novo.',
+          refuseBlocked: 'Esta pessoa já foi aceita uma vez, e a conta dela não pode ser excluída por aqui. Para tirar o acesso, bloqueie em Contas.',
           refuseLabel: 'Recusar',
           refuseConfirm:
             'Recusar exclui esta conta, o cadastro e tudo o que a pessoa enviou. Ela recebe um e-mail avisando. Não dá para desfazer.',
@@ -2479,6 +2625,7 @@ export const translations: Record<Locale, Translations> = {
         editHeading: 'Editar perfil',
         submitEditLabel: 'Enviar edição para análise',
         emptyState: 'Nenhum cadastro aprovado está ligado a esta conta ainda.',
+        createNotice: 'Você ainda não tem cadastro. Preencha aqui: depois de aprovado, você aparece no site e os integrantes podem escolher você como orientador.',
         revisionPending: {
           heading: 'Edição enviada para análise',
           paragraph: 'Seu perfil publicado continua como está até o coordenador aprovar as alterações.',
@@ -2505,6 +2652,49 @@ export const translations: Record<Locale, Translations> = {
         blockedLabel: 'Bloqueado',
         emptyState: 'Nenhuma conta cadastrada ainda.',
         selfLabel: 'Você',
+        noResults: 'Nenhuma conta corresponde a esta busca.',
+        searchLabel: 'Buscar contas',
+        searchPlaceholder: 'Nome ou e-mail',
+        filterLabel: 'Mostrar',
+        filters: {
+          all: 'Todas as contas',
+          noProfile: 'Sem cadastro',
+          candidate: 'Candidatos',
+          authenticated: 'Integrantes',
+          coordinator: 'Coordenadores',
+          host: 'Hosts',
+          blocked: 'Bloqueadas',
+        },
+        unconfirmedLabel: 'E-mail não confirmado',
+        noProfileLabel: 'Sem cadastro',
+        profileOf: 'Cadastro: {name}',
+        linkProfileLabel: 'Ligar cadastro',
+        changeProfileLabel: 'Trocar cadastro',
+        chooseProfileLabel: 'Esta conta é de',
+        linkHint: 'A pessoa ligada passa a editar o cadastro. O coordenador só recebe uma equipe depois de ligado.',
+        accessLinkLabel: 'Link de acesso',
+        confirmLink: 'Gerar um link de acesso para {name}? A senha atual deixa de valer, e a pessoa escolhe outra pelo link.',
+        confirmRole: 'Mudar o papel de {name} para “{role}”?',
+        confirmBlock: 'Bloquear {name}? A pessoa deixa de entrar até você desbloquear a conta.',
+        invite: {
+          openLabel: 'Convidar pessoa',
+          heading: 'Convidar para o portal',
+          paragraph: 'A conta é criada na hora. Você recebe um link para mandar por onde preferir; a pessoa abre e escolhe a senha.',
+          profileLabel: 'Cadastro já existente',
+          noProfileOption: 'Nenhum: a pessoa preenche',
+          nameLabel: 'Nome',
+          emailLabel: 'E-mail',
+          submitLabel: 'Criar conta e link',
+          emailTaken: 'Este e-mail já tem uma conta. Procure na lista e use “Link de acesso”.',
+        },
+        link: {
+          heading: 'Link de acesso de {name}',
+          paragraph: 'Mande só para esta pessoa. Vale uma vez, por 7 dias; gerar outro cancela o anterior.',
+          fieldLabel: 'Link de acesso',
+          copyLabel: 'Copiar link',
+          copiedLabel: 'Copiado',
+          closeLabel: 'Fechar',
+        },
       },
       demo: {
         label: 'Demonstração',
@@ -2518,6 +2708,14 @@ export const translations: Record<Locale, Translations> = {
       manage: {
         heading: 'Cadastros',
         saveLabel: 'Salvar',
+        publishLabel: 'Salvar e publicar',
+        savePendingLabel: 'Salvar como pendente',
+        hostHint: 'Tudo o que aparece no site. Para dar acesso ao portal a alguém, use Contas.',
+        searchLabel: 'Buscar',
+        searchEmpty: 'Nada encontrado com essa busca.',
+        rangeError: '{field}: informe um número entre {min} e {max}.',
+        imageInvalid: 'Escolha uma imagem de até 10 MB.',
+        removeImageLabel: 'Remover imagem',
         cancelLabel: 'Cancelar',
         idLabel: 'ID',
         requiredLabel: 'obrigatório',
@@ -2531,6 +2729,9 @@ export const translations: Record<Locale, Translations> = {
         linksHint: 'Um link por linha, no formato rótulo|url — ex.: YouTube|https://youtube.com/@canal',
         highlightsHint: 'Um destaque por linha',
         onlyMineHint: 'Você vê e edita apenas os cadastros que enviou.',
+        mineHeading: 'Meus envios',
+        editPendingLabel: 'Edição em análise',
+        editRejectedLabel: 'Edição recusada',
         reviewNoteLabel: 'Parecer da auditoria',
         members: {
           heading: 'Integrantes',
@@ -2538,7 +2739,7 @@ export const translations: Record<Locale, Translations> = {
           newLabel: 'Nova pessoa',
           editLabel: 'Editar',
           deleteLabel: 'Excluir',
-          confirmDelete: 'Excluir esta pessoa definitivamente?',
+          confirmDelete: 'Excluir este cadastro definitivamente? Ele sai do site; se a pessoa tiver conta, ela continua e pode se cadastrar de novo.',
           fields: {
             name: 'Nome completo',
             status: 'Situação',

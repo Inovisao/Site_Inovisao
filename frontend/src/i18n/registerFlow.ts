@@ -19,6 +19,11 @@ export interface RegisterFlowTranslations {
     // "rejected" no cadastro de pessoa: ajustes solicitados (corrigir e reenviar).
     rejected: { heading: string; paragraph: string; badge: string };
     emailNote: string;
+    // Servidor sem provedor de e-mail: ninguém será avisado.
+    noEmailNote: string;
+    checkNow: string;
+    checking: string;
+    stillPending: string;
     reviewNoteLabel: string;
     edit: string;
     signOut: string;
@@ -59,6 +64,10 @@ export const registerFlowTranslations: Record<Locale, RegisterFlowTranslations> 
         badge: 'Changes requested',
       },
       emailNote: 'You will get an e-mail as soon as your registration is approved. Then the portal opens up.',
+      noEmailNote: 'Come back to this page to follow your registration. As soon as it is approved, the portal opens by itself.',
+      checkNow: 'Check now',
+      checking: 'Checking…',
+      stillPending: 'Still under review. Checked just now.',
       reviewNoteLabel: 'Reviewer note',
       edit: 'Edit registration',
       signOut: 'Sign out',
@@ -96,6 +105,10 @@ export const registerFlowTranslations: Record<Locale, RegisterFlowTranslations> 
         badge: 'Ajustes solicitados',
       },
       emailNote: 'Você receberá um e-mail assim que o cadastro for aprovado. Aí o portal inteiro se abre.',
+      noEmailNote: 'Volte a esta página para acompanhar. Assim que o cadastro for aprovado, o portal se abre sozinho.',
+      checkNow: 'Verificar agora',
+      checking: 'Verificando…',
+      stillPending: 'Ainda em análise. Verificado agora mesmo.',
       reviewNoteLabel: 'Parecer da auditoria',
       edit: 'Editar cadastro',
       signOut: 'Sair',

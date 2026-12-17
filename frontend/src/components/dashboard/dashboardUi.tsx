@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
+import { useImagem } from '../../lib/useImagem';
 
 /**
  * Peças visuais compartilhadas pelo painel. O conteúdo se apoia direto no
@@ -214,12 +215,13 @@ interface AvatarProps {
 
 /** Foto da pessoa; sem foto, as iniciais sobre o azul-claro do laboratório. */
 export function Avatar({ name, image, size = 40, className = '' }: AvatarProps) {
+  const foto = useImagem(image);
   const style = { width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.36)) };
 
-  if (image) {
+  if (foto.src) {
     return (
       <img
-        src={image}
+        {...foto}
         alt=""
         aria-hidden="true"
         width={size}

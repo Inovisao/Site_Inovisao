@@ -31,6 +31,11 @@ const config = (): Core.MiddlewareHandler => async (ctx, next) => {
     ctx.set('Cache-Control', 'private, no-store');
     return;
   }
+  // Foto guardada no banco: o nome muda a cada envio, o conteúdo nunca.
+  if (ctx.path.toLowerCase().startsWith('/api/arquivos/')) {
+    ctx.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return;
+  }
   if (SEGUNDOS <= 0) return;
 
   // stale-while-revalidate: enquanto a borda busca a versão nova, quem chega
