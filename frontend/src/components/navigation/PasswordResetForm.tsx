@@ -5,6 +5,7 @@ import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
 import type { Translations } from '../../i18n/translations';
 import { resetPassword } from '../../lib/auth';
+import { servidorIndisponivel } from '../../lib/strapi';
 import { isStrongPassword, MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy';
 
 /**
@@ -66,8 +67,9 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
       await resetPassword(code, password);
       setDone(true);
       window.location.assign(ROUTES.dashboard[locale]);
-    } catch {
-      setError(content.error);
+    } catch (erro) {
+      // Sem servidor o link continua valendo: mandar pedir outro seria errado.
+      setError(servidorIndisponivel(erro) ? content.connectionError : content.error);
       setSubmitting(false);
     }
   };

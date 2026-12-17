@@ -1,7 +1,10 @@
 # Pendências — o que falta, e por quê
 
 Lista viva do que está em aberto no projeto, para quem (ou qual agente) pegar o
-trabalho em outra sessão. Última revisão: 12 de dezembro de 2026.
+trabalho em outra sessão. Última revisão: 16 de dezembro de 2026.
+
+Ver também o [plano de melhorias por área](plano-melhorias-por-area.md) e como
+preparar o [ambiente de desenvolvimento](desenvolvimento.md).
 
 O site está no ar: Neon (banco) → Render (API, `inovisao-api.onrender.com`) →
 Vercel (site, `inovisao.vercel.app`). O portal funciona, com conta de Host
@@ -28,6 +31,7 @@ criada e auditoria operando.
 | Pendência | O que falta |
 | --- | --- |
 | **Diretório CNPQ e Datasets** | Bloqueados a pedido: os itens do menu aparecem como "em breve" até alguém informar os endereços. Preencher em `frontend/src/config/moreMenu.ts`. |
+| **Canal para interessados** | A tela de interessados prometia avisar por e-mail e não guardava nada. Hoje ela leva à página de Integrantes; com um endereço em `frontend/src/config/contact.ts`, passa a levar direto a ele. |
 | **Seção "Sobre" da Home e contato** | Texto provisório; o endereço e o telefone do laboratório ainda não foram informados (`frontend/src/config/contact.ts`). |
 | **Exercícios em C++** | A API pública do Piston virou lista de permissão em 15/02/2026 e devolve 401. Ver [trilha.md](trilha.md) para as alternativas; hoje o portal avisa honestamente que o compilador não está configurado. |
 | **`logotipo_inovisao.png`** | 2,1 MB publicados e nenhum código usa. Some sem efeito se alguém confirmar que é sobra. |

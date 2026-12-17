@@ -73,7 +73,8 @@ export default function HomeStats({ content, locale }: HomeStatsProps) {
               }}
             >
               <dd className="text-5xl font-bold tabular-nums leading-none text-white sm:text-6xl">
-                <AnimatedCount value={stat.value} />
+                {/* Sem os dados ainda (ou sem servidor), zero seria mentira. */}
+                {data ? <AnimatedCount value={stat.value} /> : <span aria-hidden="true">–</span>}
               </dd>
               <dt className="mt-3 text-sm font-medium text-blue-100/80">{stat.label}</dt>
             </motion.div>

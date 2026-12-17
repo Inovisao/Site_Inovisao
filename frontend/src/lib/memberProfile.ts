@@ -5,7 +5,13 @@ import type { MemberLink, PeopleCategory } from '../types/content';
 export const categories = ['volunteers', 'researchers', 'collaborators', 'coordinator'] as const;
 export const stages = ['undergraduate', 'masters', 'doctorate', 'postdoc'] as const;
 export const BIO_MAX_LENGTH = 700;
-export type MemberDraft = ReturnType<typeof createMemberDraft>;
+export const PHOTO_TYPES = ['image/jpeg', 'image/png'];
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+/** Mesma regra no cadastro e no "Meu perfil". */
+export const fotoAceita = (arquivo: File): boolean =>
+  PHOTO_TYPES.includes(arquivo.type) && arquivo.size <= MAX_PHOTO_BYTES;
+
+export type MemberDraft =ReturnType<typeof createMemberDraft>;
 
 export function createMemberDraft(entity: Record<string, unknown> = {}) {
   const read = (key: string) => (typeof entity[key] === 'string' ? (entity[key] as string) : '');

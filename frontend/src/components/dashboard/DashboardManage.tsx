@@ -6,7 +6,7 @@ import type { Locale } from '../../i18n/config';
 import MemberProfileForm from './MemberProfileForm';
 import { DateField, INVALID_DATE } from '../ui/date-picker';
 import type { Collection } from '../../lib/adminApi';
-import { createEntry, deleteEntry, updateEntry, uploadImage } from '../../lib/adminApi';
+import { createEntry, deleteEntry, mensagemDeErro, updateEntry, uploadImage } from '../../lib/adminApi';
 import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from '../../lib/strapi';
 import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD_CLASSES, FOCUS_RING, INPUT_CLASSES, ROW } from './dashboardUi';
 
@@ -280,6 +280,42 @@ function Field({
     );
   }
 
+  /*
+   * Várias pessoas: uma caixa para cada uma. A lista nativa de seleção múltipla
+   * desmarcava todo mundo a cada clique sem Ctrl — a equipe do projeto virava
+   * uma pessoa só, e ninguém percebia antes de salvar.
+   */
+  if (field.kind === 'relationMany') {
+    const escolhidos = Array.isArray(value) ? value : [];
+    return (
+      <fieldset className="flex min-w-0 flex-col gap-1.5">
+        <legend className="mb-1.5 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-[#5a6a92]">{label}</legend>
+        <div className="max-h-48 overflow-y-auto rounded-xl border border-[#202863]/15 bg-white p-1.5">
+          {field.options?.map((option) => (
+            <label
+              key={option.value}
+              className="flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm text-[#101d70] hover:bg-[#f4f6fb]"
+            >
+              <input
+                type="checkbox"
+                checked={escolhidos.includes(option.value)}
+                onChange={(event) =>
+                  onChange(
+                    event.currentTarget.checked
+                      ? [...escolhidos, option.value]
+                      : escolhidos.filter((escolhido) => escolhido !== option.value),
+                  )
+                }
+                className="h-4 w-4 shrink-0 rounded border-[#202863]/30 text-[#2f6be6] focus:ring-[#2f6be6]"
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-[#5a6a92]">
@@ -333,25 +369,6 @@ function Field({
           className={INPUT_CLASSES}
         >
           <option value="">{labels.noneLabel}</option>
-          {field.options?.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      )}
-
-      {field.kind === 'relationMany' && (
-        <select
-          id={id}
-          multiple
-          size={Math.min(6, Math.max(3, field.options?.length ?? 3))}
-          value={Array.isArray(value) ? value : []}
-          onChange={(event) =>
-            onChange(Array.from(event.currentTarget.selectedOptions).map((option) => option.value))
-          }
-          className={INPUT_CLASSES}
-        >
           {field.options?.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -441,6 +458,15 @@ export default function ManagePanel({
     event.preventDefault();
     if (editing === null) return;
 
+    // O servidor recusaria de qualquer jeito, só que em inglês e sem o rótulo.
+    const faltando = visibleFields
+      .filter((field) => field.required && !String(values[field.name] ?? '').trim())
+      .map((field) => formLabels.fields[field.name] ?? field.name);
+    if (faltando.length > 0) {
+      setError(labels.requiredError.replace('{fields}', faltando.join(', ')));
+      return;
+    }
+
     setBusy(true);
     setError(null);
 
@@ -454,7 +480,7 @@ export default function ManagePanel({
       closeForm();
       onChanged();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : String(submitError));
+      setError(mensagemDeErro(stateLabels.saveError, submitError));
     } finally {
       setBusy(false);
     }
@@ -471,7 +497,7 @@ export default function ManagePanel({
       if (editing === documentId) closeForm();
       onChanged();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : String(deleteError));
+      setError(mensagemDeErro(stateLabels.deleteError, deleteError));
     } finally {
       setBusy(false);
     }
@@ -492,6 +518,13 @@ export default function ManagePanel({
       </div>
 
       {scopeHint && <p className="mt-2 text-xs text-[#5a6a92]">{scopeHint}</p>}
+
+      {/* Com o formulário fechado, o erro de uma exclusão não tinha onde aparecer. */}
+      {error && (editing === null || collection === 'members') && (
+        <p className="mt-4 rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]" role="alert">
+          {error}
+        </p>
+      )}
 
       {rows.length === 0 ? (
         <p className="py-6 text-sm text-slate-500">{formLabels.emptyState}</p>
@@ -522,7 +555,7 @@ export default function ManagePanel({
               >
                 {formLabels.editLabel}
               </button>
-              <button type="button" onClick={() => handleDelete(row.documentId)} className={BUTTON_DANGER}>
+              <button type="button" disabled={busy} onClick={() => handleDelete(row.documentId)} className={BUTTON_DANGER}>
                 {formLabels.deleteLabel}
               </button>
             </li>
@@ -548,7 +581,8 @@ export default function ManagePanel({
           >
             <div className="mt-5 grid gap-4 rounded-2xl border border-[#202863]/10 bg-white/70 p-5 sm:grid-cols-2">
               {visibleFields.map((field) => (
-                <div key={field.name} className={field.kind === 'textarea' || field.wide ? 'sm:col-span-2' : undefined}>
+                // Com o registro na chave, horário e arquivo escolhidos não passam de um para o outro.
+                <div key={`${editing}-${field.name}`} className={field.kind === 'textarea' || field.wide ? 'sm:col-span-2' : undefined}>
                   <Field
                     field={field}
                     label={formLabels.fields[field.name] ?? field.name}

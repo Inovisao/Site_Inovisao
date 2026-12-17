@@ -5,7 +5,7 @@ import SmoothInput from '../form/SmoothInput';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
 import { CONFIRM_EMAIL_PARAM, googleLoginUrl, isUnconfirmedError, login, requestPasswordReset } from '../../lib/auth';
-import { StrapiError } from '../../lib/strapi';
+import { servidorIndisponivel } from '../../lib/strapi';
 import { getTranslations } from '../../i18n/utils';
 
 /**
@@ -80,7 +80,7 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
         window.location.assign(`${ROUTES.register[locale]}?${CONFIRM_EMAIL_PARAM}=${encodeURIComponent(identifier)}`);
         return;
       }
-      setLoginError(t.error);
+      setLoginError(servidorIndisponivel(erro) ? t.connectionError : t.error);
       setSubmitting(false);
     }
   };
@@ -99,7 +99,7 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
       // E-mail desconhecido recebe a mesma resposta de sempre — é o ponto. Já um
       // servidor fora do ar precisa aparecer: engolir isso faria a pessoa esperar
       // para sempre um e-mail que nunca foi enviado.
-      if (erro instanceof StrapiError && erro.status >= 500) {
+      if (servidorIndisponivel(erro)) {
         setForgotError(t.forgotError);
         setSubmitting(false);
         return;

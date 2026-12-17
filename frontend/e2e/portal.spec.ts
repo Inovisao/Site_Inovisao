@@ -656,12 +656,12 @@ test('rebaixar alguém tira o acesso junto, e a subida não desfaz isso', async 
     expect(perfil?.accessGranted, 'rebaixar precisa retirar o acesso').toBe(false);
   } finally {
     await request.put(`${API}/api/session/users/${alvo.id}`, { data: { roleType: 'authenticated' }, ...host });
-    const perfis = await (await request.get(`${API}/api/members?pagination[pageSize]=200`, host)).json();
-    const perfil = perfis.data.find((m: { submittedByUsername: string }) => m.submittedByUsername === 'demo.integrante');
-    if (perfil) {
-      await request.put(`${API}/api/members/${perfil.documentId}`, { data: { data: { accessGranted: true } }, ...host });
-    }
   }
+
+  // Promover de volta devolve o acesso, sem mexer no cadastro à mão.
+  const perfis = await (await request.get(`${API}/api/members?pagination[pageSize]=200`, host)).json();
+  const perfil = perfis.data.find((m: { submittedByUsername: string }) => m.submittedByUsername === 'demo.integrante');
+  expect(perfil?.accessGranted, 'promover precisa devolver o acesso').toBe(true);
 });
 
 test('quem ainda é candidato não alcança a trilha pela API', async ({ request }) => {

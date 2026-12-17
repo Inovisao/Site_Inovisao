@@ -19,6 +19,7 @@ import {
   HOST_ROLE_TYPE,
   isCoordinator,
   isHost,
+  temAcessoAoPortal,
 } from '../../../utils/submission';
 
 const MANAGED_ROLE_TYPES = [CANDIDATE_ROLE_TYPE, 'authenticated', COORDINATOR_ROLE_TYPE, HOST_ROLE_TYPE];
@@ -56,6 +57,8 @@ export default {
       .query('plugin::users-permissions.user')
       .findOne({ where: { id: user.id }, populate: ['role'] });
 
+    const roleType = stored?.role?.type ?? user.role?.type ?? CANDIDATE_ROLE_TYPE;
+
     ctx.body = {
       id: user.id,
       username: user.username,
@@ -63,7 +66,7 @@ export default {
        * Papel da conta no portal. O painel decide por ele o que mostrar — sem
        * este campo, toda sessão caía em "candidato" e via a tela de espera.
        */
-      roleType: stored?.role?.type ?? user.role?.type ?? CANDIDATE_ROLE_TYPE,
+      roleType,
       isHost: host,
       // Audita só a própria equipe (orientandos e projetos sob sua responsabilidade).
       isCoordinator: coordinator,
@@ -71,10 +74,9 @@ export default {
       profileStatus: profile?.submissionStatus ?? 'none',
       /*
        * Acesso ao painel: concedido na primeira aprovação e mantido enquanto o
-       * cadastro não for recusado. O fallback cobre os registros aprovados antes
-       * deste campo existir.
+       * cadastro não for recusado nem o Host rebaixar a conta.
        */
-      accessGranted: Boolean(profile?.accessGranted || profile?.submissionStatus === 'approved'),
+      accessGranted: temAcessoAoPortal(profile, roleType),
       profileId: profile?.documentId ?? null,
       /*
        * Progresso na trilha de quem entrou.
@@ -130,9 +132,10 @@ export default {
      * Rebaixar para Candidato é tirar alguém do portal; o cadastro precisa
      * acompanhar. Sem isso ficariam duas verdades — conta de candidato, perfil
      * com acesso — e a reconciliação da subida devolveria o papel no próximo
-     * reinício, desfazendo a decisão de quem audita.
+     * reinício, desfazendo a decisão de quem audita. Promover é o caminho de
+     * volta, e devolve o acesso do mesmo jeito.
      */
-    if (roleType === CANDIDATE_ROLE_TYPE) {
+    if (roleType) {
       const perfil = (await strapi.documents('api::member.member').findMany({
         filters: { submittedBy: { id: userId } },
         limit: 1,
@@ -140,7 +143,7 @@ export default {
       if (perfil[0]) {
         await strapi
           .documents('api::member.member')
-          .update({ documentId: perfil[0].documentId, data: { accessGranted: false } as never });
+          .update({ documentId: perfil[0].documentId, data: { accessGranted: roleType !== CANDIDATE_ROLE_TYPE } as never });
       }
     }
 

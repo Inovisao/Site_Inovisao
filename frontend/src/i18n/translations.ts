@@ -9,6 +9,8 @@ export type PeopleFilterId = 'all' | PeopleCategory | 'formerMembers';
 // Mensagens de carregamento/erro usadas por todo bloco que busca dados no Strapi.
 export interface DataStateTranslations {
   loading: string;
+  // Aparece quando a espera passa de alguns segundos (o servidor dorme sem uso).
+  slow: string;
   error: string;
   retry: string;
 }
@@ -132,7 +134,14 @@ export interface DashboardTranslations {
   };
   // Passos da tela de espera do candidato.
   onboarding: { steps: Array<{ title: string; description: string }> };
-  states: DataStateTranslations & { saving: string; saved: string };
+  states: DataStateTranslations & {
+    saving: string;
+    saved: string;
+    saveError: string;
+    deleteError: string;
+    // A tela continua com o que já tinha; só a atualização falhou.
+    reloadError: string;
+  };
   sectionsLabel: string;
   sections: Array<{ id: string; label: string }>;
   // Cabeçalho e lateral da área interna do integrante (Pós-Cadastro e Completo).
@@ -149,11 +158,7 @@ export interface DashboardTranslations {
   candidate: {
     heading: string;
     paragraph: string;
-    emailLabel: string;
-    emailPlaceholder: string;
-    submitLabel: string;
-    success: string;
-    invalid: string;
+    contactLabel: string;
   };
   // Números reais, contados a partir do que está cadastrado.
   metrics: {
@@ -179,7 +184,6 @@ export interface DashboardTranslations {
     trailLabel: string;
     noProjects: string;
     noEvents: string;
-    futureCalendar: string;
   };
   locked: {
     label: string;
@@ -440,6 +444,7 @@ export interface DashboardTranslations {
     cancelLabel: string;
     idLabel: string;
     requiredLabel: string;
+    requiredError: string;
     englishSuffix: string;
     // Título do grupo recolhido com a versão em inglês dos campos.
     englishGroup: string;
@@ -602,6 +607,8 @@ export interface Translations {
       terms: string;
       submitting: string;
       error: string;
+      // O servidor não respondeu: a senha pode estar certa.
+      connectionError: string;
       // Linha de apoio no topo do painel, abaixo do título.
       subtitle: string;
       closeLabel: string;
@@ -641,6 +648,7 @@ export interface Translations {
     weak: string;
     success: string;
     error: string;
+    connectionError: string;
     missingCode: string;
     backToSite: string;
   };
@@ -681,6 +689,7 @@ export interface Translations {
     submitting: string;
     mismatch: string;
     error: string;
+    connectionError: string;
     haveAccount: string;
     backToLogin: string;
     // Servidor com confirmação de e-mail ligada: a conta espera o código de 6 dígitos.
@@ -914,6 +923,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading members…',
         error: 'We could not load the team right now. Please try again in a moment.',
+        slow: 'The server was asleep and is waking up. This can take about half a minute.',
         retry: 'Try again',
       },
     },
@@ -955,6 +965,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading projects…',
         error: 'We could not load the projects right now. Please try again in a moment.',
+        slow: 'The server was asleep and is waking up. This can take about half a minute.',
         retry: 'Try again',
       },
     },
@@ -990,6 +1001,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading publications…',
         error: 'We could not load the publications right now. Please try again in a moment.',
+        slow: 'The server was asleep and is waking up. This can take about half a minute.',
         retry: 'Try again',
       },
     },
@@ -1011,6 +1023,7 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Terms & Services',
         submitting: 'Signing in…',
         error: 'Invalid username or password.',
+        connectionError: 'We could not reach the server. Wait a moment and try again.',
         subtitle: 'Sign in to manage your profile, projects and publications.',
         closeLabel: 'Close the portal entrance',
         google: 'Continue with Google',
@@ -1044,6 +1057,7 @@ export const translations: Record<Locale, Translations> = {
       weak: 'The password needs at least 8 characters, one uppercase letter, one number and one symbol (e.g. ! # $ @).',
       success: 'Password changed. Taking you to the portal…',
       error: 'This link has expired or was already used. Ask for a new one.',
+      connectionError: 'We could not reach the server. Your link is still valid: wait a moment and try again.',
       missingCode: 'Open this page from the link we e-mailed you.',
       backToSite: 'Back to the site',
     },
@@ -1085,6 +1099,7 @@ export const translations: Record<Locale, Translations> = {
       submitting: 'Creating…',
       mismatch: 'The passwords do not match.',
       error: 'Could not create the account. This e-mail may already be registered.',
+      connectionError: 'We could not reach the server. Wait a moment and try again.',
       confirmationHeading: 'Confirm your e-mail',
       confirmationParagraph: 'We sent a 6-digit code to the address below. Enter it to continue.',
       confirmationFailedParagraph: 'Your account was created, but we could not send the code. Ask for a new one in a moment — no need to register twice.',
@@ -1106,7 +1121,7 @@ export const translations: Record<Locale, Translations> = {
           'Accounts on the portal are intended exclusively for people who are or have been part of the laboratory, such as students, researchers and faculty of Inovisão. Every request is reviewed before it is approved.',
         continue: 'I am a member',
         or: 'or',
-        interest: 'Not part of Inovisão yet? Click below to show your interest. You can leave your e-mail and we will let you know when new positions open.',
+        interest: 'Not part of Inovisão yet? Click below to see whether there are open positions and how to contact the coordination.',
         join: 'I want to join Inovisão',
         back: 'Back',
       },
@@ -1157,9 +1172,13 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading data…',
         error: 'We could not reach the server. Try again — if it keeps failing, let the coordination know.',
+        slow: 'The server was asleep and is waking up. This can take about half a minute.',
         retry: 'Try again',
         saving: 'Saving…',
         saved: 'Saved.',
+        saveError: 'We could not save this. Check the fields and your connection, then try again.',
+        deleteError: 'We could not delete this. Check your connection and try again.',
+        reloadError: 'We could not refresh the data, so this screen may be out of date.',
       },
       sectionsLabel: 'Dashboard sections',
       memberChrome: {
@@ -1186,12 +1205,8 @@ export const translations: Record<Locale, Translations> = {
       candidate: {
         heading: 'Candidate area',
         paragraph:
-          'There are no open applications for new candidates at the moment. Leave your e-mail and we will let you know when new opportunities open.',
-        emailLabel: 'E-mail',
-        emailPlaceholder: 'you@example.com',
-        submitLabel: 'Notify me',
-        success: 'E-mail registered. We will let you know when new applications open.',
-        invalid: 'Enter a valid e-mail address.',
+          'There are no open applications for new candidates at the moment. To hear about upcoming positions, talk to the coordination: their contacts are on the People page.',
+        contactLabel: 'Contact the coordination',
       },
       metrics: {
         heading: 'Overview',
@@ -1212,11 +1227,10 @@ export const translations: Record<Locale, Translations> = {
       memberOverview: {
         heading: 'Your overview',
         projectsLabel: 'Your projects',
-        eventsLabel: 'Your upcoming events',
+        eventsLabel: 'Lab agenda',
         trailLabel: 'Trail progress',
         noProjects: 'No project linked to you yet.',
-        noEvents: 'No personal upcoming event yet.',
-        futureCalendar: 'This space is prepared for the future personal and group calendar.',
+        noEvents: 'Nothing scheduled in the lab for now.',
       },
       locked: {
         label: 'Locked until the trail is complete',
@@ -1515,6 +1529,7 @@ export const translations: Record<Locale, Translations> = {
         cancelLabel: 'Cancel',
         idLabel: 'ID',
         requiredLabel: 'required',
+        requiredError: 'Still to fill in: {fields}.',
         englishSuffix: '(English)',
         englishGroup: 'English version (optional)',
         noneLabel: 'None',
@@ -1900,6 +1915,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando integrantes…',
         error: 'Não conseguimos carregar os integrantes agora. Tente de novo em instantes.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
         retry: 'Tentar novamente',
       },
     },
@@ -1941,6 +1957,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando projetos…',
         error: 'Não conseguimos carregar os projetos agora. Tente de novo em instantes.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
         retry: 'Tentar novamente',
       },
     },
@@ -1976,6 +1993,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando publicações…',
         error: 'Não conseguimos carregar as publicações agora. Tente de novo em instantes.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
         retry: 'Tentar novamente',
       },
     },
@@ -1997,6 +2015,7 @@ export const translations: Record<Locale, Translations> = {
         terms: 'Termos e Serviços',
         submitting: 'Entrando…',
         error: 'Usuário ou senha inválidos.',
+        connectionError: 'Não conseguimos falar com o servidor. Espere um instante e tente de novo.',
         subtitle: 'Entre para cuidar do seu perfil, projetos e publicações.',
         closeLabel: 'Fechar a entrada do portal',
         google: 'Entrar com o Google',
@@ -2030,6 +2049,7 @@ export const translations: Record<Locale, Translations> = {
       weak: 'A senha precisa ter pelo menos 8 caracteres, uma letra maiúscula, um número e um símbolo (por exemplo, ! # $ @).',
       success: 'Senha trocada. Levando você ao portal…',
       error: 'Este link expirou ou já foi usado. Peça um novo.',
+      connectionError: 'Não conseguimos falar com o servidor. Seu link continua valendo: espere um instante e tente de novo.',
       missingCode: 'Abra esta página pelo link que enviamos por e-mail.',
       backToSite: 'Voltar ao site',
     },
@@ -2071,6 +2091,7 @@ export const translations: Record<Locale, Translations> = {
       submitting: 'Criando…',
       mismatch: 'As senhas não conferem.',
       error: 'Não foi possível criar a conta. Este e-mail pode já estar cadastrado.',
+      connectionError: 'Não conseguimos falar com o servidor. Espere um instante e tente de novo.',
       confirmationHeading: 'Confirme seu e-mail',
       confirmationParagraph: 'Enviamos um código de 6 dígitos para o endereço abaixo. Digite-o para continuar.',
       confirmationFailedParagraph: 'Sua conta foi criada, mas não conseguimos enviar o código. Peça um novo daqui a pouco — não é preciso se cadastrar outra vez.',
@@ -2092,7 +2113,7 @@ export const translations: Record<Locale, Translations> = {
           'O cadastro no portal é destinado exclusivamente a quem já fez ou faz parte do laboratório, como alunos, pesquisadores e professores do Inovisão. Cada solicitação passa por uma análise antes de ser aprovada.',
         continue: 'Sou integrante',
         or: 'ou',
-        interest: 'Ainda não faz parte do Inovisão? Clique abaixo para demonstrar interesse. Você poderá deixar seu e-mail e avisaremos quando novas vagas forem abertas.',
+        interest: 'Ainda não faz parte do Inovisão? Clique abaixo para ver se há vagas abertas e como falar com a coordenação.',
         join: 'Quero fazer parte do Inovisão',
         back: 'Voltar',
       },
@@ -2143,9 +2164,13 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando dados…',
         error: 'Não conseguimos falar com o servidor. Tente de novo; se continuar, avise a coordenação.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
         retry: 'Tentar novamente',
         saving: 'Salvando…',
         saved: 'Salvo.',
+        saveError: 'Não foi possível salvar. Confira os campos e a conexão e tente de novo.',
+        deleteError: 'Não foi possível excluir. Veja sua conexão e tente de novo.',
+        reloadError: 'Não conseguimos atualizar os dados: o que está na tela pode estar desatualizado.',
       },
       sectionsLabel: 'Seções do painel',
       memberChrome: {
@@ -2172,12 +2197,8 @@ export const translations: Record<Locale, Translations> = {
       candidate: {
         heading: 'Área de candidato',
         paragraph:
-          'No momento não há inscrições abertas para novos candidatos. Deixe seu e-mail e avisaremos quando novas oportunidades abrirem.',
-        emailLabel: 'E-mail',
-        emailPlaceholder: 'voce@exemplo.com',
-        submitLabel: 'Quero ser avisado',
-        success: 'E-mail registrado! Avisaremos quando novas inscrições abrirem.',
-        invalid: 'Informe um e-mail válido.',
+          'No momento não há inscrições abertas para novos candidatos. Para saber das próximas vagas, fale com a coordenação: os contatos estão na página de Integrantes.',
+        contactLabel: 'Falar com a coordenação',
       },
       metrics: {
         heading: 'Visão Geral',
@@ -2198,11 +2219,10 @@ export const translations: Record<Locale, Translations> = {
       memberOverview: {
         heading: 'Sua visão geral',
         projectsLabel: 'Seus projetos',
-        eventsLabel: 'Seus próximos compromissos',
+        eventsLabel: 'Agenda do laboratório',
         trailLabel: 'Progresso na trilha',
         noProjects: 'Nenhum projeto vinculado a você ainda.',
-        noEvents: 'Nenhum compromisso pessoal próximo ainda.',
-        futureCalendar: 'Este espaço está preparado para o futuro calendário pessoal e do grupo.',
+        noEvents: 'Nada marcado no laboratório por enquanto.',
       },
       locked: {
         label: 'Bloqueado até concluir a trilha',
@@ -2501,6 +2521,7 @@ export const translations: Record<Locale, Translations> = {
         cancelLabel: 'Cancelar',
         idLabel: 'ID',
         requiredLabel: 'obrigatório',
+        requiredError: 'Falta preencher: {fields}.',
         englishSuffix: '(inglês)',
         englishGroup: 'Versão em inglês (opcional)',
         noneLabel: 'Nenhum',

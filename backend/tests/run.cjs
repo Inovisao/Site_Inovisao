@@ -11,7 +11,8 @@ fs.mkdirSync(outdir, { recursive: true });
 
 const entryPoints = fs
   .readdirSync(__dirname)
-  .filter((file) => file.endsWith('.test.ts'))
+  // O espaço fica de fora: "x.test 2.ts" é cópia criada pelo iCloud, não teste.
+  .filter((file) => file.endsWith('.test.ts') && !file.includes(' '))
   .map((file) => path.join(__dirname, file));
 
 const outfiles = entryPoints.map((entry) => {

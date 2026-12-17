@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PeopleFilterId, PeopleTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import type { FormerPeopleMember, PeopleMember } from '../../types/content';
@@ -27,6 +27,21 @@ export default function PeopleDirectory({ content, locale }: PeopleDirectoryProp
 
   // Integrantes cadastrados no painel — nenhuma lista fica escrita no código.
   const { data, status, reload } = useStrapiResource(() => fetchMembers(locale), [locale]);
+
+  /*
+   * "/integrantes#nome" (links da equipe de um projeto e dos autores de uma
+   * publicação). O navegador procura a âncora ao abrir a página, quando os
+   * cartões ainda não chegaram do servidor, e desiste: quem rola é esta ilha,
+   * uma vez, assim que eles existem.
+   */
+  const ancoraAtendida = useRef(false);
+  useEffect(() => {
+    if (!data || ancoraAtendida.current) return;
+    ancoraAtendida.current = true;
+    const cartao = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    cartao?.scrollIntoView({ block: 'center' });
+    cartao?.focus({ preventScroll: true });
+  }, [data]);
 
   const currentMembers = useMemo(
     () => (data ?? []).filter((member): member is PeopleMember => member.status === 'current'),

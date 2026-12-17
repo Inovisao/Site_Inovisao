@@ -29,6 +29,16 @@ import type { Locale } from '../i18n/config';
  */
 export const STRAPI_URL = (import.meta.env.PUBLIC_STRAPI_URL ?? 'http://localhost:1337').replace(/\/$/, '');
 
+/*
+ * Teto para cada chamada ao servidor.
+ *
+ * Sem ele, uma requisição que nunca responde — servidor acordando, rede caída
+ * no meio — deixa a tela em "carregando" para sempre: sem erro, sem "tentar de
+ * novo", sem nada que a pessoa possa fazer. Folgado o bastante para o servidor
+ * de produção acordar, que leva uns 20 segundos.
+ */
+export const TEMPO_LIMITE_MS = 30_000;
+
 export class StrapiError extends Error {
   constructor(
     message: string,
@@ -38,6 +48,15 @@ export class StrapiError extends Error {
     this.name = 'StrapiError';
   }
 }
+
+/**
+ * O servidor não chegou a julgar o pedido: rede caída, tempo esgotado, erro
+ * interno ou tentativas demais. Quem mostra a mensagem precisa saber a
+ * diferença — "senha inválida" para quem está sem internet manda a pessoa
+ * procurar o problema no lugar errado.
+ */
+export const servidorIndisponivel = (erro: unknown): boolean =>
+  !(erro instanceof StrapiError) || erro.status >= 500 || erro.status === 429;
 
 interface StrapiListResponse<T> {
   data: T[];
@@ -68,6 +87,8 @@ interface StrapiSingleResponse<T> {
 
 interface StrapiMediaEntity {
   url?: string;
+  // Versões menores que o Strapi gera no envio (só quando o original é maior).
+  formats?: { medium?: { url?: string } } | null;
 }
 
 /**
@@ -220,8 +241,13 @@ interface StrapiEventEntity {
 const pick = (locale: Locale, base?: string | null, english?: string | null): string =>
   ((locale === 'en' ? english || base : base) ?? '').trim();
 
+/*
+ * A versão de 750 px, quando existe: o maior cartão do site tem 335 px, o que
+ * já cobre telas de alta densidade. O original pode ter 5 MB, e uma página de
+ * integrantes baixava um desses por pessoa.
+ */
 const mediaUrl = (media?: StrapiMediaEntity | null): string => {
-  const url = media?.url;
+  const url = media?.formats?.medium?.url ?? media?.url;
   if (!url) return '';
   return url.startsWith('http') ? url : `${STRAPI_URL}${url}`;
 };
@@ -260,6 +286,7 @@ export async function strapiFetch<T>(path: string, init?: RequestInit): Promise<
 
   const request = (async () => {
     const response = await fetch(`${STRAPI_URL}${path}`, {
+      signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
       ...init,
       headers: { Accept: 'application/json', ...(init?.headers ?? {}) },
     });
@@ -318,7 +345,7 @@ export const mapMember = (entity: StrapiMemberEntity, locale: Locale): Member =>
     id: entity.documentId,
     submissionStatus: entity.submissionStatus ?? 'pending',
     name: entity.researcherStage === 'postdoc' && entity.category === 'researchers'
-      ? `${entity.sex === 'female' ? 'Dra.' : 'Dr.'} ${entity.name.replace(/^(?:Dr\.?|Dra\.?)\s+/i, '')}`
+      ? `${entity.sex === 'female' && locale !== 'en' ? 'Dra.' : 'Dr.'} ${entity.name.replace(/^(?:Dr\.?|Dra\.?)\s+/i, '')}`
       : entity.name,
     image: mediaUrl(entity.photo),
     imagePosition: entity.photoPosition ?? undefined,
@@ -355,6 +382,13 @@ const mapTeamMember = (entity: StrapiMemberEntity): ProjectTeamMember => ({
   name: entity.name,
 });
 
+// O formulário grava uma lista vazia quando não há tradução: vale a portuguesa,
+// como em qualquer outro campo.
+const destaques = (entity: StrapiProjectEntity, locale: Locale): string[] => {
+  const traduzidos = locale === 'en' ? asStringArray(entity.highlightsEn) : [];
+  return traduzidos.length > 0 ? traduzidos : asStringArray(entity.highlights);
+};
+
 export const mapProject = (entity: StrapiProjectEntity, locale: Locale): ProjectItem => ({
   id: entity.documentId,
   submissionStatus: entity.submissionStatus ?? 'pending',
@@ -362,7 +396,7 @@ export const mapProject = (entity: StrapiProjectEntity, locale: Locale): Project
   category: entity.category ?? 'computerVision',
   summary: pick(locale, entity.summary, entity.summaryEn),
   description: pick(locale, entity.description, entity.descriptionEn),
-  highlights: asStringArray(locale === 'en' && entity.highlightsEn ? entity.highlightsEn : entity.highlights),
+  highlights: destaques(entity, locale),
   image: mediaUrl(entity.cover),
   imagePosition: entity.coverPosition ?? undefined,
   featured: entity.featured ?? false,
@@ -409,8 +443,29 @@ export const mapEvent = (entity: StrapiEventEntity, locale: Locale): LabEvent =>
 const APPROVED_ONLY = 'filters[submissionStatus][$eq]=approved';
 
 // "populate" explícito: as relações e mídias não vêm por padrão na REST API do Strapi 5.
-const MEMBER_POPULATE = 'populate[photo]=true&populate[projects]=true&populate[ownedProjects]=true&populate[publications]=true';
-const PROJECT_POPULATE = 'populate[cover]=true&populate[owner]=true&populate[team]=true';
+/*
+ * Só os campos que a página usa. Com a relação inteira, cada integrante vinha
+ * com a descrição completa de todos os projetos dele, e cada projeto com a
+ * biografia da equipe toda.
+ *
+ * submissionStatus entra sempre: sem ele o servidor trata o registro como não
+ * aprovado e o retira da resposta (backend/src/middlewares/revisaoPrivada.ts).
+ */
+const campos = (relacao: string, ...nomes: string[]) =>
+  nomes.map((nome, i) => `populate[${relacao}][fields][${i}]=${nome}`).join('&');
+
+const MEMBER_POPULATE = [
+  campos('photo', 'url', 'formats'),
+  campos('projects', 'title', 'titleEn', 'submissionStatus'),
+  campos('ownedProjects', 'title', 'titleEn', 'submissionStatus'),
+  campos('publications', 'title', 'titleEn', 'year', 'submissionStatus'),
+].join('&');
+const PROJECT_POPULATE = [
+  campos('cover', 'url', 'formats'),
+  campos('owner', 'name', 'submissionStatus'),
+  campos('team', 'name', 'submissionStatus'),
+].join('&');
+const PUBLICATION_POPULATE = campos('members', 'name', 'submissionStatus');
 
 export async function fetchMembers(locale: Locale): Promise<Member[]> {
   const entidades = await lerTodasAsPaginas((paginacao) =>
@@ -433,19 +488,10 @@ export async function fetchProjects(locale: Locale): Promise<ProjectItem[]> {
 export async function fetchPublications(locale: Locale): Promise<Publication[]> {
   const entidades = await lerTodasAsPaginas((paginacao) =>
     strapiFetch<StrapiListResponse<StrapiPublicationEntity>>(
-      `/api/publications?${APPROVED_ONLY}&populate[members]=true&sort[0]=year:desc&sort[1]=displayOrder:asc&sort[2]=id:asc&${paginacao}`,
+      `/api/publications?${APPROVED_ONLY}&${PUBLICATION_POPULATE}&sort[0]=year:desc&sort[1]=displayOrder:asc&sort[2]=id:asc&${paginacao}`,
     ),
   );
   return entidades.map((entity) => mapPublication(entity, locale));
-}
-
-export async function fetchEvents(locale: Locale): Promise<LabEvent[]> {
-  const entidades = await lerTodasAsPaginas((paginacao) =>
-    strapiFetch<StrapiListResponse<StrapiEventEntity>>(
-      `/api/events?sort[0]=startsAt:asc&sort[1]=id:asc&${paginacao}`,
-    ),
-  );
-  return entidades.map((entity) => mapEvent(entity, locale));
 }
 
 export type {

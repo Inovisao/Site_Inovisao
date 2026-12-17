@@ -1,5 +1,5 @@
 import { apagarRascunhos } from './rascunhos';
-import { STRAPI_URL, StrapiError } from './strapi';
+import { STRAPI_URL, StrapiError, TEMPO_LIMITE_MS } from './strapi';
 
 /**
  * Sessão da área de integrantes. Usa o users-permissions do Strapi: o login
@@ -58,6 +58,7 @@ export function clearSession() {
 export async function login(identifier: string, password: string): Promise<Session> {
   const response = await fetch(`${STRAPI_URL}/api/auth/local`, {
     method: 'POST',
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ identifier, password }),
   });
@@ -100,7 +101,7 @@ export async function completeGoogleLogin(search: string = window.location.searc
 
   const response = await fetch(
     `${STRAPI_URL}/api/auth/google/callback?${GOOGLE_TOKEN_PARAM}=${encodeURIComponent(token)}`,
-    { headers: { Accept: 'application/json' } },
+    { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TEMPO_LIMITE_MS) },
   );
 
   const body = (await response.json().catch(() => null)) as (Session & { error?: { message?: string } }) | null;
@@ -147,6 +148,7 @@ export const isUnconfirmedError = (error: unknown) =>
 export async function confirmEmailCode(email: string, code: string): Promise<Session> {
   const response = await fetch(`${STRAPI_URL}/api/auth/email-confirmation-code`, {
     method: 'POST',
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email, code }),
   });
@@ -166,6 +168,7 @@ export async function confirmEmailCode(email: string, code: string): Promise<Ses
 export async function resendConfirmation(email: string): Promise<void> {
   const response = await fetch(`${STRAPI_URL}/api/auth/send-email-confirmation`, {
     method: 'POST',
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email }),
   });
@@ -179,6 +182,7 @@ export async function resendConfirmation(email: string): Promise<void> {
 export async function register(username: string, email: string, password: string): Promise<RegisterResult> {
   const response = await fetch(`${STRAPI_URL}/api/auth/local/register`, {
     method: 'POST',
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ username, email, password }),
   });
@@ -214,6 +218,7 @@ export async function register(username: string, email: string, password: string
 export async function requestPasswordReset(email: string): Promise<void> {
   const response = await fetch(`${STRAPI_URL}/api/auth/forgot-password`, {
     method: 'POST',
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email }),
   });
@@ -228,6 +233,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 export async function resetPassword(code: string, password: string): Promise<Session> {
   const response = await fetch(`${STRAPI_URL}/api/auth/reset-password`, {
     method: 'POST',
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ code, password, passwordConfirmation: password }),
   });

@@ -1,5 +1,5 @@
 import { authHeaders, announceExpiredSession } from './auth';
-import { invalidateStrapiCache, lerTodasAsPaginas, STRAPI_URL, StrapiError } from './strapi';
+import { invalidateStrapiCache, lerTodasAsPaginas, STRAPI_URL, StrapiError, TEMPO_LIMITE_MS } from './strapi';
 import type {
   StrapiEventEntity,
   StrapiListResponse,
@@ -35,15 +35,16 @@ interface SingleResponse<T> {
   data: T;
 }
 
-/*
- * Teto para cada chamada do portal.
- *
- * Sem ele, uma requisição que nunca responde — servidor acordando, rede caída
- * no meio — deixa o painel em "Carregando dados" para sempre: sem erro, sem
- * "tentar de novo", sem nada que a pessoa possa fazer. Com o teto, a falha
- * chega à tela de erro, que já sabe oferecer nova tentativa.
+// Uma foto de 5 MB em rede de celular passa fácil do teto das outras chamadas.
+const TEMPO_LIMITE_ENVIO_MS = 120_000;
+
+/**
+ * Mensagem para quem está na tela. O servidor responde em inglês e em termos de
+ * campo do banco; isso só ajuda como detalhe de um pedido recusado, nunca como
+ * a mensagem inteira.
  */
-const TEMPO_LIMITE_MS = 30_000;
+export const mensagemDeErro = (base: string, erro: unknown): string =>
+  erro instanceof StrapiError && erro.status === 400 ? `${base} (${erro.message})` : base;
 
 async function request<T>(path: string, jwt: string, init?: RequestInit): Promise<T> {
   const controle = new AbortController();
@@ -86,6 +87,17 @@ export async function listEntries<T>(collection: Collection, jwt: string): Promi
   });
 }
 
+/** Um registro só, quando já se sabe qual é. Devolve null se ele não existe mais. */
+export async function getEntry<T>(collection: Collection, documentId: string, jwt: string): Promise<T | null> {
+  try {
+    const caminho = `/api/${collection}/${encodeURIComponent(documentId)}?${COLLECTION_POPULATE[collection]}`;
+    return (await request<SingleResponse<T>>(caminho, jwt)).data;
+  } catch (erro) {
+    if (erro instanceof StrapiError && erro.status === 404) return null;
+    throw erro;
+  }
+}
+
 export async function createEntry<T>(collection: Collection, data: Record<string, unknown>, jwt: string): Promise<T> {
   const response = await request<SingleResponse<T>>(`/api/${collection}`, jwt, {
     method: 'POST',
@@ -120,9 +132,11 @@ export async function uploadImage(file: File, jwt: string): Promise<number> {
     method: 'POST',
     headers: { Accept: 'application/json', ...authHeaders(jwt) },
     body,
+    signal: AbortSignal.timeout(TEMPO_LIMITE_ENVIO_MS),
   });
 
   if (!response.ok) {
+    if (response.status === 401) announceExpiredSession();
     const error = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
     throw new StrapiError(error?.error?.message ?? `Strapi respondeu ${response.status}`, response.status);
   }

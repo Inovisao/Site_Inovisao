@@ -45,7 +45,6 @@ export default function FormerMembersSection({
                   portraitLabel={portraitLabel}
                   layoutId={shouldReduceMotion ? undefined : peopleMemberCardLayoutId(member)}
                   interactive
-                  includeAnchorId={false}
                   openLabel={openLabel.replace('{name}', member.name)}
                   onOpen={() => onOpen(member)}
                 />

@@ -6,7 +6,7 @@ import { ROUTES } from '../../i18n/routes';
 import { getTranslations } from '../../i18n/utils';
 import RevealPasswordInput from '../form/RevealPasswordInput';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
-import { fetchSessionInfo, listEntries } from '../../lib/adminApi';
+import { fetchSessionInfo, getEntry } from '../../lib/adminApi';
 import { clearSession, CONFIRM_EMAIL_PARAM, confirmEmailCode, getSession, register, resendConfirmation } from '../../lib/auth';
 import { DEMO_PARAM, DEMO_STEP_PARAM, demoDashboardUrl, isLocalDevAdminSession } from '../../lib/demoFlow';
 import DemoStageNav from '../dashboard/DemoStageNav';
@@ -15,7 +15,7 @@ import DottedWave from './DottedWave';
 import MembersOnlyNotice from './MembersOnlyNotice';
 import { RegistrationFormStep, RegistrationReviewStep } from './RegistrationSteps';
 import { isStrongPassword, MIN_PASSWORD_LENGTH, passwordChecks } from '../../lib/passwordPolicy';
-import { StrapiError } from '../../lib/strapi';
+import { servidorIndisponivel, StrapiError } from '../../lib/strapi';
 
 interface RegisterViewProps {
   locale: Locale;
@@ -177,9 +177,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
         return;
       }
       const entity = info.profileId
-        ? ((await listEntries<Record<string, unknown>>('members', session.jwt)).find(
-            (member) => member.documentId === info.profileId,
-          ) ?? null)
+        ? await getEntry<Record<string, unknown>>('members', info.profileId, session.jwt)
         : null;
       setOwnEntity(entity);
       setReviewStatus(info.profileStatus === 'rejected' ? 'rejected' : 'pending');
@@ -316,8 +314,8 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       // Conta pronta (sem confirmação por e-mail): direto para a etapa 3.
       setSubmitting(false);
       await loadAccount();
-    } catch {
-      setError(t.error);
+    } catch (registerError) {
+      setError(servidorIndisponivel(registerError) ? t.connectionError : t.error);
       setSubmitting(false);
     }
   };
@@ -341,8 +339,13 @@ export default function RegisterView({ locale }: RegisterViewProps) {
       const message = verifyError instanceof StrapiError ? verifyError.message : '';
       const expired = /expired/i.test(message);
       const locked = /too many/i.test(message);
-      setCodeError(expired ? t.codeExpired : locked ? t.codeLocked : t.codeInvalid);
-      setCode('');
+      if (!locked && servidorIndisponivel(verifyError)) {
+        // O código nem foi conferido: ele fica no campo para tentar de novo.
+        setCodeError(t.connectionError);
+      } else {
+        setCodeError(expired ? t.codeExpired : locked ? t.codeLocked : t.codeInvalid);
+        setCode('');
+      }
       setVerifying(false);
       // O campo fica desabilitado durante a conferência; o foco volta depois de reabilitado.
       window.setTimeout(() => codeInputRef.current?.focus(), 0);

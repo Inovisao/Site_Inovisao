@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react';
 import type { DataStateTranslations } from '../../i18n/translations';
+
+// Depois disso não é lentidão de rede: é o servidor saindo do repouso.
+const DEMORA_MS = 5000;
 
 interface DataStateProps {
   status: 'loading' | 'error';
@@ -11,15 +15,27 @@ interface DataStateProps {
  * desenho em todas as páginas.
  */
 export default function DataState({ status, labels, onRetry }: DataStateProps) {
+  const [demorou, setDemorou] = useState(false);
+
+  useEffect(() => {
+    setDemorou(false);
+    if (status !== 'loading') return;
+    const relogio = window.setTimeout(() => setDemorou(true), DEMORA_MS);
+    return () => window.clearTimeout(relogio);
+  }, [status]);
+
   if (status === 'loading') {
     return (
-      <p className="flex items-center justify-center gap-3 py-14 text-sm font-medium text-[#5a6a92]" role="status">
-        <span
-          className="h-4 w-4 animate-spin rounded-full border-2 border-[#dfe9ff] border-t-[#2f6be6] motion-reduce:animate-none"
-          aria-hidden="true"
-        />
-        {labels.loading}
-      </p>
+      <div className="py-14 text-center text-sm font-medium text-[#5a6a92]" role="status">
+        <p className="flex items-center justify-center gap-3">
+          <span
+            className="h-4 w-4 animate-spin rounded-full border-2 border-[#dfe9ff] border-t-[#2f6be6] motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          {labels.loading}
+        </p>
+        {demorou && <p className="mt-3 px-5 font-normal">{labels.slow}</p>}
+      </div>
     );
   }
 
