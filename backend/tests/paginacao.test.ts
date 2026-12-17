@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import apiConfig from '../config/api';
 import { listEntries } from '../../frontend/src/lib/adminApi';
-import { fetchEvents } from '../../frontend/src/lib/strapi';
+import { fetchPublications } from '../../frontend/src/lib/strapi';
 
 /*
  * A API devolve no máximo maxLimit registros por página, peça-se quanto pedir.
@@ -38,7 +38,7 @@ test('o painel lê todos os registros, e não só a primeira página', () =>
 
 test('o site público também lê todas as páginas', () =>
   comServidorDe(TETO + 1, async () => {
-    assert.equal((await fetchEvents('pt-BR')).length, TETO + 1);
+    assert.equal((await fetchPublications('pt-BR')).length, TETO + 1);
   }));
 
 test('lista vazia continua vazia', () =>

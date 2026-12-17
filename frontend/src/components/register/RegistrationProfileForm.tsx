@@ -3,15 +3,17 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProper
 import type { Locale } from '../../i18n/config';
 import { memberFormTranslations } from '../../i18n/memberForm';
 import { registrationFormTranslations } from '../../i18n/registrationForm';
-import { createEntry, updateEntry, uploadImage } from '../../lib/adminApi';
+import { createEntry, mensagemDeErro, updateEntry, uploadImage } from '../../lib/adminApi';
 import {
   BIO_MAX_LENGTH,
   birthDateISO,
   categories,
   createMemberDraft,
+  fotoAceita,
   localToday,
   memberPayload,
   normalizeResearchArea,
+  PHOTO_TYPES,
   stages,
   validateMemberDraft,
   type MemberDraft,
@@ -36,8 +38,6 @@ import './registrationProfileForm.css';
 const MAX_LINKS = 6;
 // Um campo de link aberto; a pessoa adiciona os outros, até 6.
 const INITIAL_LINKS = 1;
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const PHOTO_TYPES = ['image/jpeg', 'image/png'];
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2';
 
 type Props = {
@@ -379,7 +379,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
       else await createEntry('members', payload, jwt);
       onSaved();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(mensagemDeErro(rules.saveError, cause));
     } finally {
       setBusy(false);
     }
@@ -402,7 +402,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
             aria-hidden="true"
             onChange={(event) => {
               const file = event.target.files?.[0] ?? null;
-              if (file && (!PHOTO_TYPES.includes(file.type) || file.size > MAX_PHOTO_BYTES)) {
+              if (file && !fotoAceita(file)) {
                 setPhotoError(true);
                 event.target.value = '';
                 return;

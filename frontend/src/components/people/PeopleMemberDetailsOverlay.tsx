@@ -312,8 +312,15 @@ export default function PeopleMemberDetailsOverlay({
         exit: { opacity: 0, x: 24, scale: 0.975 },
       };
 
+  // A página recria onClose a cada render; em ref, o efeito abaixo roda só ao
+  // abrir e fechar, e o foco não volta ao botão no meio da leitura.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const memberId = member?.id;
+
   useEffect(() => {
-    if (!member) return;
+    if (!memberId) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -321,7 +328,25 @@ export default function PeopleMemberDetailsOverlay({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      // O foco circula dentro do painel, como no de projetos.
+      const focaveis = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focaveis?.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      const fora = !dialogRef.current?.contains(document.activeElement);
+      if (event.shiftKey && (fora || document.activeElement === primeiro)) {
+        event.preventDefault();
+        ultimo.focus();
+      } else if (!event.shiftKey && (fora || document.activeElement === ultimo)) {
+        event.preventDefault();
+        primeiro.focus();
       }
     };
 
@@ -331,7 +356,7 @@ export default function PeopleMemberDetailsOverlay({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [member, onClose]);
+  }, [memberId]);
 
   const hasBio =
     Boolean(details?.bio?.trim()) &&
@@ -370,6 +395,7 @@ export default function PeopleMemberDetailsOverlay({
           />
 
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={hasExtraDetails ? 'people-member-details-title' : undefined}

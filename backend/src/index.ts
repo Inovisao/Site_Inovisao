@@ -28,8 +28,10 @@ const CONTENT_TYPES = [
   'api::trail-exercise.trail-exercise',
 ] as const;
 
-// O que o site público lê (a trilha de conhecimento é interna ao portal).
-const PUBLIC_CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::event.event', 'api::publication.publication'];
+// O que o site público lê (a trilha de conhecimento e a agenda são internas ao portal).
+const PUBLIC_CONTENT_TYPES = ['api::member.member', 'api::project.project', 'api::publication.publication'];
+// Já foi pública: os bancos existentes guardam a permissão, e ela precisa sair.
+const FORMER_PUBLIC_CONTENT_TYPES = ['api::event.event'];
 
 /*
  * A trilha é de quem já é integrante.
@@ -222,6 +224,11 @@ export default {
     ];
 
     await ensurePermissions(strapi, 'public', publicActions);
+    await revokePermissions(
+      strapi,
+      'public',
+      FORMER_PUBLIC_CONTENT_TYPES.flatMap((uid) => PUBLIC_ACTIONS.map((action) => `${uid}.${action}`)),
+    );
     await ensurePermissions(strapi, 'authenticated', authenticatedActions);
 
     await ensureCandidateRole(strapi);

@@ -422,7 +422,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                       <dt className="text-xs font-bold uppercase tracking-wide text-[#8390ab]">{content.details.aboutLabel}</dt>
                       <dd className="mt-1.5 leading-relaxed text-[#40527a]">{openedProject.description}</dd>
                     </div>
-                    <div>
+                    <div hidden={openedProject.highlights.length === 0}>
                       <dt className="text-xs font-bold uppercase tracking-wide text-[#8390ab]">{content.details.highlightsLabel}</dt>
                       <dd className="mt-2">
                         <ul className="space-y-1.5 text-[#40527a]">
@@ -441,7 +441,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                       então cargo e área nunca ficam desatualizados aqui — e cada
                       um leva para lá.
                     */}
-                    <div>
+                    <div hidden={openedProject.team.length === 0}>
                       <dt className="text-xs font-bold uppercase tracking-wide text-[#8390ab]">{content.details.teamLabel}</dt>
                       <dd className="mt-2">
                         <ul className="flex flex-wrap gap-2">

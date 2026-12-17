@@ -172,6 +172,25 @@ export async function canReview(
   return false;
 }
 
+/**
+ * Quem já tem o portal aberto.
+ *
+ * O acesso é concedido na primeira aprovação (accessGranted). Um cadastro
+ * aprovado sem a marca também entra — há registros de antes de o campo existir
+ * e aprovações feitas pelo admin do Strapi —, menos quando a conta é de
+ * Candidato e a marca é um "não" explícito: aí foi o Host que tirou o acesso, e
+ * a aprovação antiga não pode desfazer a decisão dele.
+ */
+export function temAcessoAoPortal(
+  perfil: { accessGranted?: boolean | null; submissionStatus?: string | null } | null | undefined,
+  roleType: string,
+): boolean {
+  if (!perfil) return false;
+  if (perfil.accessGranted) return true;
+  if (perfil.submissionStatus !== 'approved') return false;
+  return roleType !== CANDIDATE_ROLE_TYPE || perfil.accessGranted !== false;
+}
+
 /** Cadastro de integrante ligado a um usuário (o "meu perfil" do candidato). */
 export async function findOwnMember(strapi: Core.Strapi, userId: number) {
   const [member] = await strapi.documents('api::member.member').findMany({

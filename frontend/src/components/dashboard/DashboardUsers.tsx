@@ -2,7 +2,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { DashboardTranslations } from '../../i18n/translations';
 import type { PortalRoleType, PortalUser } from '../../lib/adminApi';
-import { listPortalUsers, updatePortalUser } from '../../lib/adminApi';
+import { listPortalUsers, mensagemDeErro, updatePortalUser } from '../../lib/adminApi';
+import DataState from '../common/DataState';
 import { CARD, CountPill, FOCUS_RING, ROW, SectionHeader } from './dashboardUi';
 
 /**
@@ -30,23 +31,29 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
   const [users, setUsers] = useState<PortalUser[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Enquanto a lista não chega, "nenhuma conta" seria uma afirmação falsa.
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
     let active = true;
+    setStatus('loading');
 
     listPortalUsers(jwt)
       .then((list) => {
-        if (active) setUsers(list);
+        if (!active) return;
+        setUsers(list);
+        setStatus('ready');
       })
-      .catch((loadError: unknown) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : String(loadError));
+      .catch(() => {
+        if (active) setStatus('error');
       });
 
     return () => {
       active = false;
     };
-  }, [jwt]);
+  }, [jwt, attempt]);
 
   const change = async (user: PortalUser, data: { roleType?: PortalRoleType; blocked?: boolean }) => {
     setBusyId(user.id);
@@ -56,7 +63,7 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
       const updated = await updatePortalUser(user.id, data, jwt);
       setUsers((current) => current.map((item) => (item.id === updated.id ? updated : item)));
     } catch (changeError) {
-      setError(changeError instanceof Error ? changeError.message : String(changeError));
+      setError(mensagemDeErro(content.states.saveError, changeError));
     } finally {
       setBusyId(null);
     }
@@ -90,7 +97,9 @@ export default function DashboardUsers({ content, jwt, currentUserId }: Dashboar
       )}
 
       <div className="mt-5">
-        {users.length === 0 ? (
+        {status !== 'ready' ? (
+          <DataState status={status} labels={content.states} onRetry={() => setAttempt((current) => current + 1)} />
+        ) : users.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">{labels.emptyState}</p>
         ) : (
           <ul>

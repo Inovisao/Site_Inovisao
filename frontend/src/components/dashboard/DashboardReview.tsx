@@ -4,7 +4,7 @@ import type { DashboardTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import type { Member, SubmissionStatus } from '../../types/content';
 import type { Collection } from '../../lib/adminApi';
-import { refuseRegistration, updateEntry } from '../../lib/adminApi';
+import { mensagemDeErro, refuseRegistration, updateEntry } from '../../lib/adminApi';
 import { EntityGlyph } from './dashboardIcons';
 import { changedFieldLabels } from './MemberProfileTab';
 import MemberProfileView, { profileHighlights } from './MemberProfileView';
@@ -76,7 +76,7 @@ interface DashboardReviewProps {
   portraitLabel?: string;
   // Aviso de alçada, exibido a quem audita só a própria equipe.
   scopeHint?: string;
-  onChanged: () => void;
+  onChanged: () => void | Promise<void>;
 }
 
 
@@ -230,9 +230,11 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
         ? { revisionDecision: status, reviewNote: notes[key] ?? item.reviewNote }
         : { submissionStatus: status, reviewNote: notes[key] ?? item.reviewNote };
       await updateEntry(item.collection, item.documentId, decision, jwt);
-      onChanged();
+      // Espera a lista nova: liberar os botões antes deixava decidir duas vezes
+      // sobre um item que já tinha saído da fila.
+      await onChanged();
     } catch (decisionError) {
-      setError(decisionError instanceof Error ? decisionError.message : String(decisionError));
+      setError(mensagemDeErro(content.states.saveError, decisionError));
     } finally {
       setBusyId(null);
     }
@@ -245,9 +247,9 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
     try {
       await refuseRegistration(item.documentId, notes[key] ?? item.reviewNote, jwt);
       setConfirmingRefusal(null);
-      onChanged();
+      await onChanged();
     } catch (refusalError) {
-      setError(refusalError instanceof Error ? refusalError.message : String(refusalError));
+      setError(mensagemDeErro(content.states.saveError, refusalError));
     } finally {
       setBusyId(null);
     }
@@ -432,7 +434,12 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                             rows={2}
                             placeholder={review.notePlaceholder}
                             value={notes[key] ?? item.reviewNote}
-                            onChange={(event) => setNotes((current) => ({ ...current, [key]: event.currentTarget.value }))}
+                            onChange={(event) => {
+                              // Lido agora: quando o React executa a função abaixo, o evento já
+                              // soltou o campo, e a leitura derrubava o painel inteiro.
+                              const texto = event.currentTarget.value;
+                              setNotes((current) => ({ ...current, [key]: texto }));
+                            }}
                             className="mt-1 w-full rounded-lg border border-[#202863]/15 bg-white px-3 py-2 text-sm text-[#101d70] transition focus:border-[#2f6be6] focus:outline-none focus:ring-2 focus:ring-[#2f6be6]/25"
                           />
                         </label>

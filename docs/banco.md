@@ -29,7 +29,7 @@ ordenação de uma só leitura.
 | `projects` | `projects_submitted_by_username_idx` | `submitted_by_username` | portal: os projetos de quem está logado |
 | `publications` | `publications_submission_status_year_display_order_idx` | `submission_status, year DESC, display_order` | lista pública de publicações (`fetchPublications`) |
 | `publications` | `publications_submitted_by_username_idx` | `submitted_by_username` | portal: as publicações próprias e as dos orientandos |
-| `events` | `events_starts_at_idx` | `starts_at` | agenda ordenada por data (`fetchEvents`) |
+| `events` | `events_starts_at_idx` | `starts_at` | agenda do portal ordenada por data |
 | `events` | `events_submitted_by_username_idx` | `submitted_by_username` | dono do compromisso, para a regra de edição |
 | `trail_steps` | `trail_steps_display_order_idx` | `display_order` | etapas da trilha na ordem definida |
 | `trail_steps` | `trail_steps_submitted_by_username_idx` | `submitted_by_username` | dono da etapa, para a regra de edição |

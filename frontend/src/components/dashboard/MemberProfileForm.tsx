@@ -3,16 +3,18 @@ import { createPortal } from 'react-dom';
 import type { Locale } from '../../i18n/config';
 import type { DashboardTranslations } from '../../i18n/translations';
 import { memberFormTranslations } from '../../i18n/memberForm';
-import { createEntry, updateEntry, uploadImage } from '../../lib/adminApi';
+import { createEntry, mensagemDeErro, updateEntry, uploadImage } from '../../lib/adminApi';
 import {
   BIO_MAX_LENGTH,
   birthDateISO,
   categories,
   createMemberDraft,
+  fotoAceita,
   localToday,
   maskDate,
   memberPayload,
   normalizeResearchArea,
+  PHOTO_TYPES,
   stages,
   validateMemberDraft,
   type MemberDraft,
@@ -166,7 +168,7 @@ export default function MemberProfileForm({
       {children}
       {errors[key] && (
         <p id={`${fieldId(key)}-error`} className="member-field-error">
-          {t[errors[key] as 'invalid' | 'invalidDate' | 'invalidPeriod' | 'invalidLink']}
+          {t[errors[key] as 'invalid' | 'invalidDate' | 'invalidPeriod' | 'invalidLink' | 'photoInvalid']}
         </p>
       )}
     </fieldset>
@@ -277,7 +279,7 @@ export default function MemberProfileForm({
       else await createEntry('members', payload, jwt);
       onSaved();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(mensagemDeErro(t.saveError, cause));
     } finally {
       setBusy(false);
     }
@@ -528,10 +530,19 @@ export default function MemberProfileForm({
             <input
               ref={photoInputRef}
               type="file"
-              accept="image/*"
+              accept={PHOTO_TYPES.join(',')}
               className="sr-only"
               tabIndex={-1}
-              onChange={(e) => changePhoto(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                if (file && !fotoAceita(file)) {
+                  e.target.value = '';
+                  setErrors((current) => ({ ...current, photo: 'photoInvalid' }));
+                  return;
+                }
+                setErrors(({ photo: _resolvido, ...outros }) => outros);
+                changePhoto(file);
+              }}
             />
             <div className="member-upload-card" aria-invalid={!!errors.photo}>
               <button

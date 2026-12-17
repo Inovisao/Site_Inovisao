@@ -157,9 +157,11 @@ function MemberPhoto({ member, portraitLabel, highlighted = false }: { member: P
  * O idioma vem do <html lang> em vez de descer por propriedade: este cartão é
  * usado em seis lugares, e todos herdam o mesmo idioma do layout.
  */
-function periodoLegivel(inicio?: string | null, fim?: string | null): string {
+export function periodoLegivel(inicio?: string | null, fim?: string | null): string {
   const idioma = typeof document === 'undefined' ? 'pt-BR' : document.documentElement.lang || 'pt-BR';
-  const formato = new Intl.DateTimeFormat(idioma, { month: 'short', year: 'numeric' });
+  // Data sem hora é lida como meia-noite em UTC: no horário do Brasil, o dia 1º
+  // ainda era o mês anterior.
+  const formato = new Intl.DateTimeFormat(idioma, { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
   const mostrar = (valor?: string | null) => {
     if (!valor) return '';
