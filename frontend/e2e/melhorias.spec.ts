@@ -32,6 +32,8 @@ test('registro em análise não sai de carona dentro de um aprovado', async ({ r
       '/api/members?populate=*&pagination[pageSize]=100',
       '/api/members?populate[projects][fields][0]=title&populate[ownedProjects][fields][0]=title',
       `/api/projects/${documentId}`,
+      // O roteador aceita maiúsculas; a proteção precisa aceitar também.
+      '/API/members?populate=*&pagination[pageSize]=100',
     ]) {
       const resposta = await request.get(`${API}${caminho}`);
       expect(await resposta.text(), `vazou em ${caminho}`).not.toContain(marca);
@@ -42,10 +44,20 @@ test('registro em análise não sai de carona dentro de um aprovado', async ({ r
 });
 
 test('o visitante não deduz o parecer filtrando por ele', async ({ request }) => {
-  const consulta = `${API}/api/members?filters[reviewNote][$contains]=a`;
-  expect((await request.get(consulta)).status()).toBe(400);
-  // Inventar um token para passar pelo filtro não adianta.
-  expect((await request.get(consulta, { headers: { Authorization: 'Bearer inventado' } })).status()).toBe(401);
+  for (const consulta of [
+    'filters[reviewNote][$contains]=a',
+    'filters[projects][submissionStatus][$eq]=pending',
+    'sort=owner.name',
+    '_q=a',
+  ]) {
+    for (const raiz of ['/api', '/API']) {
+      const resposta = await request.get(`${API}${raiz}/members?${consulta}`);
+      expect(resposta.status(), `${raiz} ${consulta}`).toBe(400);
+    }
+    // Ter conta não muda nada: só o Host consulta esses campos.
+    const comConta = await request.get(`${API}/api/members?${consulta}`, comToken('integrante'));
+    expect(comConta.status(), `com conta: ${consulta}`).toBe(400);
+  }
 });
 
 test('a agenda interna não é pública', async ({ request }) => {

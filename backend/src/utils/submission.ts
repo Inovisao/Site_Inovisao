@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { errors } from '@strapi/utils';
 
 /**
  * Submissão, auditoria e propriedade dos registros.
@@ -325,6 +326,35 @@ async function adviseeUsernames(strapi: Core.Strapi, coordinatorProfileId: strin
   return advisees.map((member) => member.submittedByUsername).filter((name): name is string => Boolean(name));
 }
 
+// Revisão à espera de aprovação e campos da auditoria: internos ao portal.
+export const REVISAO = 'pendingChanges';
+export const CONTROLE = ['reviewNote', 'reviewedAt', 'reviewedByUsername', 'submittedByUsername', 'accessGranted'];
+// Relações que apontam para conteúdo auditado (integrante, projeto, publicação).
+export const AUDITADAS = new Set(['owner', 'team', 'advisor', 'advisees', 'members', 'projects', 'ownedProjects', 'publications']);
+
+/**
+ * Filtrar ou ordenar conta tanto quanto ler: com `filters[reviewNote][$contains]=a`,
+ * letra por letra, o parecer sai inteiro sem nunca aparecer na resposta. O mesmo
+ * vale para filtrar por dentro de uma relação (`filters[projects][title]`), que
+ * alcança o registro ainda não aprovado, e para a busca livre (`_q`), que procura
+ * em todo campo de texto, o parecer incluído.
+ *
+ * Procura em qualquer nível, porque `populate` aceita filtros próprios.
+ */
+export function consultaInterna(consulta: unknown, filtrando = false): boolean {
+  if (Array.isArray(consulta)) return consulta.some((item) => consultaInterna(item, filtrando));
+  if (!consulta || typeof consulta !== 'object') return false;
+
+  return Object.entries(consulta).some(([chave, valor]) => {
+    if (chave === '_q') return true;
+    if (filtrando && proibido(chave)) return true;
+    if (chave === 'sort') return JSON.stringify(valor ?? '').split(/[^A-Za-z]+/).some(proibido);
+    return consultaInterna(valor, filtrando || chave === 'filters');
+  });
+}
+
+const proibido = (campo: string) => campo === REVISAO || CONTROLE.includes(campo) || AUDITADAS.has(campo);
+
 /**
  * Escopo de leitura. Submissão pendente é dado pessoal de quem enviou, então:
  *
@@ -339,6 +369,7 @@ export async function restrictReads(strapi: Core.Strapi, ctx: RequestContext, ui
   const incoming = query.filters;
 
   if (user && (await isHost(strapi, user))) return;
+  if (consultaInterna(ctx.query)) throw new errors.ValidationError('Invalid query');
 
   const allowed: Array<Record<string, unknown>> = [{ submissionStatus: { $eq: 'approved' } }];
 
