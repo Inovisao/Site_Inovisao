@@ -404,9 +404,6 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                             : review.kinds[item.kind]}
                           {item.submittedBy ? ` · ${review.submittedByLabel.replace('{name}', item.submittedBy)}` : ''}
                         </p>
-                        <p className="mt-0.5 font-mono text-[0.68rem] text-[#8894b4]">
-                          {content.manage.idLabel}: {item.documentId}
-                        </p>
 
                         {item.revision?.fieldChanges ? (
                           <FieldComparison changes={item.revision.fieldChanges} labels={review.revision} />

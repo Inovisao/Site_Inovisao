@@ -490,7 +490,6 @@ export interface DashboardTranslations {
     imageInvalid: string;
     removeImageLabel: string;
     cancelLabel: string;
-    idLabel: string;
     requiredLabel: string;
     requiredError: string;
     englishSuffix: string;
@@ -1654,7 +1653,6 @@ export const translations: Record<Locale, Translations> = {
         imageInvalid: 'Choose an image of up to 10 MB.',
         removeImageLabel: 'Remove image',
         cancelLabel: 'Cancel',
-        idLabel: 'ID',
         requiredLabel: 'required',
         requiredError: 'Still to fill in: {fields}.',
         englishSuffix: '(English)',
@@ -2717,7 +2715,6 @@ export const translations: Record<Locale, Translations> = {
         imageInvalid: 'Escolha uma imagem de até 10 MB.',
         removeImageLabel: 'Remover imagem',
         cancelLabel: 'Cancelar',
-        idLabel: 'ID',
         requiredLabel: 'obrigatório',
         requiredError: 'Falta preencher: {fields}.',
         englishSuffix: '(inglês)',

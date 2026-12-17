@@ -8,6 +8,7 @@ import { useImagem } from '../../lib/useImagem';
 import { useStrapiResource } from '../../lib/useStrapiResource';
 import DataState from '../common/DataState';
 import { memberAnchorId } from '../people/memberAnchor';
+import ProjectCard from './ProjectCard';
 
 interface ProjectsDirectoryProps {
   content: ProjectsTranslations;
@@ -57,16 +58,22 @@ export function CategoryGlyph({ category }: { category: ProjectCategory }) {
   );
 }
 
-function ProjectBadge({ category }: { category: ProjectCategory }) {
-  return (
-    <span
-      className="absolute right-4 top-4 grid h-7 w-7 place-items-center rounded-full bg-[#2f6be6] text-white shadow-[0_6px_14px_rgba(47,107,230,0.24)] sm:h-8 sm:w-8"
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <CategoryGlyph category={category} />
-      </svg>
-    </span>
+/** Endereços escritos no texto do projeto viram links. */
+function TextoComLinks({ children }: { children: string }) {
+  return children.split(/(https?:\/\/[^\s<>()]*[^\s<>().,;:!?])/g).map((parte, index) =>
+    index % 2 ? (
+      <a
+        key={index}
+        href={parte}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-sm font-semibold text-[#1256d8] underline underline-offset-2 [overflow-wrap:anywhere] hover:text-[#202863] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863]"
+      >
+        {parte.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+      </a>
+    ) : (
+      parte
+    ),
   );
 }
 
@@ -76,6 +83,7 @@ interface ProjectCoverProps {
   // Tamanho da capa: muda entre o cartão e o painel, e é justamente essa
   // diferença que a animação percorre.
   className: string;
+  imageClassName?: string;
   // Liga a capa do cartão à do painel: com o mesmo id, o motion transporta uma
   // até a outra. Fica indefinido quando o sistema pede menos movimento.
   layoutId?: string;
@@ -86,7 +94,7 @@ interface ProjectCoverProps {
  * precisam renderizar exatamente o mesmo conteúdo para o transporte parecer
  * contínuo — por isso este componente, e não duas marcações separadas.
  */
-export function ProjectCover({ project, coverLabel, className, layoutId }: ProjectCoverProps) {
+export function ProjectCover({ project, coverLabel, className, imageClassName = '', layoutId }: ProjectCoverProps) {
   const capa = useImagem(project.image);
   return (
     <motion.div
@@ -97,7 +105,7 @@ export function ProjectCover({ project, coverLabel, className, layoutId }: Proje
         <img
           {...capa}
           alt={coverLabel.replace('{title}', project.title)}
-          className="h-full w-full object-cover"
+          className={`h-full w-full object-cover ${imageClassName}`}
           style={{ objectPosition: project.imagePosition ?? 'center' }}
           loading="lazy"
           decoding="async"
@@ -185,6 +193,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpenedProjectId(null);
+        lastTriggerRef.current?.focus();
         return;
       }
 
@@ -211,7 +220,8 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', handleKeyDown);
-    closeButtonRef.current?.focus();
+    // Sem rolar: no celular o painel começa pelo cartão do projeto.
+    closeButtonRef.current?.focus({ preventScroll: true });
 
     return () => {
       document.body.style.overflow = previousOverflow;
@@ -224,9 +234,20 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
     lastTriggerRef.current?.focus();
   };
 
-  // Com "reduzir movimento" ativo o painel apenas aparece: sem transporte da capa.
-  const coverLayoutId = (project: ProjectItem) =>
-    shouldReduceMotion ? undefined : `project-cover-${project.title}`;
+  // Com "reduzir movimento" ativo o painel apenas aparece: sem transporte do cartão.
+  const cardLayoutId = (project: ProjectItem) =>
+    shouldReduceMotion ? undefined : `project-card-${project.id}`;
+
+  // As duas partes do painel entram de lados opostos, como no de integrantes.
+  const entrada = (x: number) =>
+    shouldReduceMotion
+      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.12 } }
+      : {
+          initial: { opacity: 0, x, scale: 0.975 },
+          animate: { opacity: 1, x: 0, scale: 1 },
+          exit: { opacity: 0, x, scale: 0.975 },
+          transition: { type: 'spring' as const, stiffness: 260, damping: 28, mass: 0.9 },
+        };
 
   return (
     <section className="bg-white px-5 pb-9 pt-7 sm:px-8 sm:pt-8 lg:pb-12" aria-labelledby="projects-directory-heading">
@@ -284,56 +305,29 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
 
         {status !== 'ready' && <DataState status={status} labels={content.states} onRetry={reload} />}
 
-        <div className="mx-auto mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 xl:gap-x-8 xl:gap-y-6">
+        <div className="mx-auto mt-10 grid max-w-[1480px] grid-cols-[minmax(0,335px)] justify-center gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <AnimatePresence mode="popLayout" initial={false}>
             {projects.map((project) => (
-              <motion.article
+              <motion.div
                 layout={!shouldReduceMotion}
                 key={project.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
                 transition={{ duration: shouldReduceMotion ? 0.12 : 0.24, ease: 'easeOut' }}
-                // O leve subir do hover é do motion, não do CSS: as duas coisas
-                // escrevem em transform, e a classe do Tailwind era descartada
-                // sempre que a animação de layout estava rodando.
-                whileHover={shouldReduceMotion ? undefined : { y: -3 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
-                className="group relative min-h-[164px] overflow-hidden rounded-xl border border-[#202863]/[0.09] bg-white shadow-[0_6px_20px_rgba(32,40,99,0.09)] transition-shadow duration-200 ease-out hover:shadow-[0_13px_30px_rgba(32,40,99,0.13)] sm:min-h-[182px]"
               >
-                {/* O cartão inteiro é o gatilho do painel: um botão só, para o teclado ter uma parada por projeto. */}
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    lastTriggerRef.current = event.currentTarget;
+                <ProjectCard
+                  project={project}
+                  categoryLabel={categoryLabels.get(project.category)}
+                  coverLabel={content.coverLabel}
+                  layoutId={cardLayoutId(project)}
+                  openLabel={content.details.openLabel.replace('{title}', project.title)}
+                  onOpen={(trigger) => {
+                    lastTriggerRef.current = trigger;
                     setOpenedProjectId(project.id);
                   }}
-                  /* Sem aria-label: ele apagava o título visível do nome
-                     acessível, e quem usa comando de voz falava o nome do
-                     projeto sem efeito. A ação vai como texto só para leitores. */
-                  className="flex h-full w-full items-stretch p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#202863]"
-                >
-                  <span className="sr-only">{content.details.openLabel.replace('{title}', project.title)}</span>
-                  <ProjectCover
-                    project={project}
-                    coverLabel={content.coverLabel}
-                    layoutId={coverLayoutId(project)}
-                    className="h-[138px] w-[130px] sm:h-[158px] sm:w-[158px]"
-                  />
-
-                  <div className="flex min-w-0 flex-1 flex-col justify-center px-4 py-2 pr-7 sm:px-6">
-                    <h3 className="text-[1.06rem] font-bold leading-snug text-[#101d70] sm:text-[1.18rem]">
-                      {project.title}
-                    </h3>
-                    <p className="mt-1 text-[0.95rem] font-semibold leading-snug text-[#1256d8]">
-                      {categoryLabels.get(project.category)}
-                    </p>
-                    <p className="mt-2 max-w-[240px] text-[0.92rem] leading-relaxed text-[#53617c]">{project.summary}</p>
-                  </div>
-                </button>
-
-                <ProjectBadge category={project.category} />
-              </motion.article>
+                />
+              </motion.div>
             ))}
           </AnimatePresence>
         </div>
@@ -342,7 +336,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
           <p className="mt-10 text-center text-slate-500">{content.emptyState}</p>
         )}
 
-        <div className="mx-auto mt-8 flex max-w-[850px] items-center gap-4 rounded-xl border border-[#202863]/10 bg-[#f8faff] px-5 py-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)]">
+        <div className="mx-auto mt-12 flex max-w-[850px] items-center gap-4 rounded-xl border border-[#202863]/10 bg-[#f8faff] px-5 py-3 shadow-[0_6px_18px_rgba(32,40,99,0.05)]">
           <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#dfe9ff] text-[#2f6be6]" aria-hidden="true">
             <span className="absolute -left-2 h-10 w-10 rounded-full bg-[#2f6be6]/10"></span>
             <svg viewBox="0 0 24 24" className="relative h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -365,73 +359,74 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
         </div>
       </div>
 
-      {/* Painel de detalhes: a capa do cartão é transportada para cá pela animação. */}
+      {/* Painel de detalhes: o cartão é transportado para cá pela animação. */}
       <AnimatePresence>
         {openedProject && (
           <motion.div
             key="project-details"
-            className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-5 pb-7 pt-[4.5rem] sm:px-8 md:items-center md:py-10"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
             {/* Fundo escurecido: clicar fora fecha o painel. */}
-            <div className="absolute inset-0 bg-[#0b1233]/55 backdrop-blur-sm" onClick={closeDetails} aria-hidden="true" />
+            <div className="fixed inset-0 bg-[#0b1233]/50 backdrop-blur-sm" onClick={closeDetails} aria-hidden="true" />
 
-            <motion.div
+            <div
               ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="project-details-title"
-              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.985 }}
-              transition={{ duration: shouldReduceMotion ? 0.12 : 0.26, ease: 'easeOut' }}
-              // Rolagem própria: a lista de destaques deixa o conteúdo mais alto que o do cartão.
-              className="relative z-10 max-h-[90vh] w-full max-w-[680px] overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_24px_60px_rgba(11,18,51,0.32)] sm:p-8"
+              className="relative z-10 grid w-full max-w-[335px] grid-cols-1 items-start gap-5 md:max-w-[785px] md:grid-cols-[minmax(260px,335px)_minmax(0,430px)]"
             >
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={closeDetails}
                 aria-label={content.details.close}
-                className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-[#53617c] transition hover:bg-[#f4f6fb] hover:text-[#202863] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2"
+                className="fixed right-3 top-3 z-20 grid h-10 w-10 place-items-center rounded-full bg-white text-[#53617c] shadow-[0_12px_28px_rgba(11,18,51,0.20)] transition md:absolute md:right-4 md:top-4 md:h-9 md:w-9 md:bg-transparent md:shadow-none hover:bg-[#f4f6fb] hover:text-[#202863] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202863] focus-visible:ring-offset-2"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
                   <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
                 </svg>
               </button>
 
-              <div className="flex flex-col gap-6 sm:flex-row">
-                <ProjectCover
+              <motion.div {...entrada(-30)}>
+                <ProjectCard
                   project={openedProject}
+                  categoryLabel={categoryLabels.get(openedProject.category)}
                   coverLabel={content.coverLabel}
-                  layoutId={coverLayoutId(openedProject)}
-                  className="h-[190px] w-full sm:h-[190px] sm:w-[186px]"
+                  layoutId={cardLayoutId(openedProject)}
                 />
+              </motion.div>
 
-                <div className="min-w-0 flex-1">
-                  <h3 id="project-details-title" className="pr-8 text-2xl font-bold leading-snug text-[#101d70]">
+              <motion.article
+                {...entrada(30)}
+                className="flex w-full flex-col rounded-xl border border-[#202863]/[0.08] bg-white p-5 shadow-[0_24px_60px_rgba(11,18,51,0.24)] sm:p-6 md:max-h-[min(530px,82vh)] md:overflow-hidden"
+              >
+                <div className="shrink-0 md:pr-10">
+                  <p className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{categoryLabels.get(openedProject.category)}</p>
+                  <h3 id="project-details-title" className="mt-1 text-2xl font-bold leading-snug text-[#101d70] [overflow-wrap:anywhere]">
                     {openedProject.title}
                   </h3>
-                  <p className="mt-1 font-semibold leading-snug text-[#1256d8]">
-                    {categoryLabels.get(openedProject.category)}
-                  </p>
+                </div>
 
-                  <dl className="mt-5 space-y-4 text-[0.94rem]">
-                    <div>
-                      <dt className="text-xs font-bold uppercase tracking-wide text-[#8390ab]">{content.details.aboutLabel}</dt>
-                      <dd className="mt-1.5 leading-relaxed text-[#40527a]">{openedProject.description}</dd>
+                  <dl className="member-details-scroll mt-6 min-h-0 space-y-5 text-[0.94rem] md:overflow-y-auto">
+                    <div hidden={!openedProject.description}>
+                      <dt className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{content.details.aboutLabel}</dt>
+                      <dd className="mt-1.5 whitespace-pre-line leading-relaxed text-[#40527a]">
+                        <TextoComLinks>{openedProject.description}</TextoComLinks>
+                      </dd>
                     </div>
                     <div hidden={openedProject.highlights.length === 0}>
-                      <dt className="text-xs font-bold uppercase tracking-wide text-[#8390ab]">{content.details.highlightsLabel}</dt>
+                      <dt className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{content.details.highlightsLabel}</dt>
                       <dd className="mt-2">
                         <ul className="space-y-1.5 text-[#40527a]">
                           {openedProject.highlights.map((highlight) => (
                             <li key={highlight} className="flex gap-2.5">
                               <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2f6be6]" />
-                              {highlight}
+                              <span className="min-w-0"><TextoComLinks>{highlight}</TextoComLinks></span>
                             </li>
                           ))}
                         </ul>
@@ -444,7 +439,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                       um leva para lá.
                     */}
                     <div hidden={openedProject.team.length === 0}>
-                      <dt className="text-xs font-bold uppercase tracking-wide text-[#8390ab]">{content.details.teamLabel}</dt>
+                      <dt className="text-[0.84rem] font-semibold leading-snug text-[#6f7d98]">{content.details.teamLabel}</dt>
                       <dd className="mt-2">
                         <ul className="flex flex-wrap gap-2">
                           {openedProject.team.map((teamMember) => {
@@ -490,9 +485,8 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                       </dd>
                     </div>
                   </dl>
-                </div>
-              </div>
-            </motion.div>
+              </motion.article>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

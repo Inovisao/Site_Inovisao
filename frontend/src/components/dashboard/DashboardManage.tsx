@@ -786,10 +786,6 @@ export default function ManagePanel({
                   {row.badge}
                 </div>
                 {row.detail && <p className="mt-0.5 text-xs font-medium text-[#5a6a92]">{row.detail}</p>}
-                <p className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-md bg-[#f4f6fb] px-2 py-0.5 font-mono text-[0.66rem] text-[#5a6a92]">
-                  <span className="font-sans font-bold uppercase tracking-wide text-[#8894b4]">{labels.idLabel}</span>
-                  <span className="truncate">{row.documentId}</span>
-                </p>
                 {row.note && (
                   <p className="mt-1.5 rounded-lg bg-[#f4f6fb] px-3 py-2 text-xs leading-snug text-[#40527a]">
                     <span className="font-bold uppercase tracking-wide text-[#8894b4]">{labels.reviewNoteLabel}: </span>
