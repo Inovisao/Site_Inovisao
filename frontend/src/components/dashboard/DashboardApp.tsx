@@ -7,6 +7,7 @@ import { ROUTES } from '../../i18n/routes';
 import { clearSession, completeGoogleLogin, getSession, GOOGLE_TOKEN_PARAM, SESSION_EXPIRED_EVENT, type Session } from '../../lib/auth';
 import { fetchSessionInfo, listEntries, updateEntry, type Collection, type SessionInfo } from '../../lib/adminApi';
 import { DEMO_PARAM, demoRegisterUrl, LOCAL_DEV_ADMIN_USERNAME } from '../../lib/demoFlow';
+import { comRevisao } from '../../lib/revisao';
 import { mapEvent, mapMember, mapProject, mapTrailStep, StrapiError } from '../../lib/strapi';
 import type {
   StrapiEventEntity,
@@ -20,6 +21,7 @@ import AnimatedCount from '../common/AnimatedCount';
 import DataState from '../common/DataState';
 import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
+import { AgendaPanel, GreetingBar, NextStepsPanel, type NextStep } from './DashboardPanels';
 import DashboardTrail from './DashboardTrail';
 import {
   buildTrailProgress,
@@ -30,9 +32,11 @@ import {
   moduleFromEntity,
   sortByOrder,
   sortCompetenciesByTrail,
+  etapasDeEntrada,
   sortExercisesByTrail,
   TRAIL_COMPETENCIES,
   TRAIL_MODULES,
+  TRILHA_DE_EXEMPLO,
   trilhaDeEntradaConcluida,
   type StrapiTrailCompetency,
   type StrapiTrailCourse,
@@ -45,9 +49,10 @@ import { ProjectCover } from '../projects/ProjectsDirectory';
 import type { DemoPersona, DevMemberStage } from './DemoDock';
 import DashboardUsers from './DashboardUsers';
 import MemberProfileTab from './MemberProfileTab';
+import MemberSubmissions from './MemberSubmissions';
 import { MemberPortalHeader, MemberPortalRail, useMemberPortalFlag } from './MemberPortalChrome';
 import { DashboardGlyph, EntityGlyph, type DashboardEntityKind, type DashboardIcon } from './dashboardIcons';
-import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, CountPill, FOCUS_RING, Panel, ProgressRing, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
+import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, CountPill, FOCUS_RING, Panel, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
 
 interface DashboardAppProps {
   content: DashboardTranslations;
@@ -136,107 +141,6 @@ const DEFAULT_VIEW_BY_PERSONA: Record<DemoPersona, string> = {
 
 type DashboardSection = DashboardTranslations['sections'][number] & { locked?: boolean };
 
-/**
- * Seletor de telas do painel: vertical à esquerda no desktop, faixa horizontal
- * rolável no celular. O realce desliza entre os itens com layoutId.
- */
-function SectionRail({
-  sections,
-  label,
-  active,
-  badges,
-  unlocking,
-  onSelect,
-}: {
-  sections: DashboardSection[];
-  label: string;
-  active: string;
-  badges: Record<string, number>;
-  unlocking: boolean;
-  onSelect: (id: string) => void;
-}) {
-  const shouldReduceMotion = useReducedMotion();
-
-  return (
-    <nav aria-label={label} className="min-w-0 lg:sticky lg:top-28 lg:self-start">
-      <ul className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
-        {sections.map((section) => {
-          const isActive = section.id === active;
-          const isLocked = Boolean(section.locked);
-          const isUnlocking = unlocking && !isLocked && ['dashboard-profile', 'dashboard-overview', 'dashboard-projects'].includes(section.id);
-          return (
-            <li key={section.id} className="shrink-0">
-              <button
-                type="button"
-                aria-current={isActive ? 'page' : undefined}
-                disabled={isLocked}
-                title={isLocked ? section.label : undefined}
-                onClick={() => {
-                  if (!isLocked) onSelect(section.id);
-                }}
-                className={`relative block w-full whitespace-nowrap rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition-colors duration-200 ease-out ${FOCUS_RING} ${
-                  isLocked ? 'cursor-not-allowed text-[#9aa3b8] opacity-70' : isActive ? 'text-[#101d70]' : 'text-[#5a6a92] hover:text-[#202863]'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    aria-hidden="true"
-                    layoutId={shouldReduceMotion ? undefined : 'dashboard-rail-indicator'}
-                    className="absolute inset-0 rounded-xl bg-white shadow-[0_6px_18px_rgba(32,40,99,0.08)] ring-1 ring-[#202863]/8"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  />
-                )}
-                <span className="relative flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${isActive ? 'bg-[#2f6be6]' : 'bg-[#202863]/20'}`}
-                  />
-                  {section.label}
-                  {badges[section.id] ? (
-                    <span className="ml-auto rounded-full bg-[#2f6be6] px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums leading-none text-white">
-                      {badges[section.id]}
-                    </span>
-                  ) : null}
-                  <AnimatePresence initial={false}>
-                    {(isLocked || isUnlocking) && (
-                      <motion.svg
-                        key={`lock-${section.id}`}
-                        viewBox="0 0 24 24"
-                        className="ml-auto h-3.5 w-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                        initial={false}
-                        animate={
-                          isUnlocking && !shouldReduceMotion
-                            ? { y: [0, -2, 16], rotate: [0, -10, 22], opacity: [1, 1, 0] }
-                            : { y: 0, rotate: 0, opacity: 1 }
-                        }
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: shouldReduceMotion ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
-                      >
-                        <rect x="5.5" y="10" width="13" height="9" rx="2" />
-                        <motion.path
-                          strokeLinecap="round"
-                          d="M8 10V7a4 4 0 0 1 8 0v3"
-                          animate={isUnlocking && !shouldReduceMotion ? { y: [0, -2, -2], rotate: [0, -18, -18] } : { y: 0, rotate: 0 }}
-                          style={{ transformOrigin: '16px 10px' }}
-                          transition={{ duration: shouldReduceMotion ? 0 : 0.42, ease: 'easeOut' }}
-                        />
-                      </motion.svg>
-                    )}
-                  </AnimatePresence>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
 /*
  * Quem quer fazer parte do laboratório. Havia aqui um campo de e-mail que
  * respondia "registrado, avisaremos" sem guardar nada em lugar nenhum: a pessoa
@@ -256,19 +160,19 @@ function CandidateArea({ content, locale }: { content: DashboardTranslations['ca
   );
 }
 
-function MetricCard({ icon, label, value, index, suffix }: { icon: DashboardIcon; label: string; value: number; index: number; suffix?: string }) {
+function MetricCard({ icon, label, value, index, suffix, className = 'col-span-6 xl:col-span-3' }: { icon: DashboardIcon; label: string; value: number; index: number; suffix?: string; className?: string }) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <motion.article
-      className={`${CARD} col-span-6 p-5 xl:col-span-3`}
+      className={`${CARD} p-4 sm:p-5 ${className}`}
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: shouldReduceMotion ? 0.12 : 0.45, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : index * 0.06 }}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[#5a6a92]">{label}</p>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eaf0fb] text-[#2f6be6]" aria-hidden="true">
+        <p className="min-w-0 text-[0.7rem] font-bold uppercase tracking-[0.04em] text-[#5a6a92] [overflow-wrap:anywhere] sm:tracking-[0.14em]">{label}</p>
+        <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eaf0fb] text-[#2f6be6] sm:grid" aria-hidden="true">
           <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8">
             <DashboardGlyph icon={icon} />
           </svg>
@@ -553,15 +457,24 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   );
 
   const visibleProjects = useMemo(() => projects.filter(isMine), [isMine, projects]);
+  /*
+   * "Seus projetos" inclui aqueles em que a pessoa está na equipe, mesmo que
+   * outra pessoa tenha cadastrado: era comum um integrante ver "nenhum projeto"
+   * com o nome dele no card público.
+   */
+  const myProjects = useMemo(() => {
+    const perfil = sessionInfo?.profileId;
+    return projects
+      .filter(
+        (project) =>
+          isMine(project) ||
+          (!!perfil &&
+            (project.owner?.documentId === perfil || (project.team ?? []).some((pessoa) => pessoa.documentId === perfil))),
+      )
+      .map((entity) => mapProject(entity, locale));
+  }, [isMine, locale, projects, sessionInfo?.profileId]);
   const visibleEvents = useMemo(() => events.filter(isMine), [events, isMine]);
   const visiblePublications = useMemo(() => publications.filter(isMine), [isMine, publications]);
-  const mappedVisibleProjects = useMemo(() => visibleProjects.map((entity) => mapProject(entity, locale)), [locale, visibleProjects]);
-  // Integrantes na gestão: o Host vê todos; a pessoa, só o próprio cadastro.
-  const visibleMembers = useMemo(
-    () => (isHost ? members : members.filter((member) => member.documentId === sessionInfo?.profileId)),
-    [isHost, members, sessionInfo?.profileId],
-  );
-
   // Cadastro da própria pessoa, usado na tela de espera.
   const ownMember = useMemo(
     () => members.find((member) => member.documentId === sessionInfo?.profileId) ?? null,
@@ -594,7 +507,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
    */
   const trilhaCadastrada = trailModules.length > 0;
   const mappedTrailModules = useMemo(
-    () => (trilhaCadastrada ? [...trailModules].sort(sortByOrder).map(moduleFromEntity) : TRAIL_MODULES),
+    () => (trilhaCadastrada ? [...trailModules].sort(sortByOrder).map(moduleFromEntity) : TRILHA_DE_EXEMPLO ? TRAIL_MODULES : []),
     [trailModules, trilhaCadastrada],
   );
   const mappedTrailCompetencies = useMemo(
@@ -604,7 +517,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
             [...trailCompetencies].sort(sortByOrder).map(competencyFromEntity),
             mappedTrailModules,
           )
-        : TRAIL_COMPETENCIES,
+        : TRILHA_DE_EXEMPLO ? TRAIL_COMPETENCIES : [],
     [trailCompetencies, trilhaCadastrada, mappedTrailModules],
   );
 
@@ -643,13 +556,21 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     [locale, ownMember],
   );
   // Só etapas que ainda existem: contar as removidas levava o número além de 100%.
+  // Das etapas, só as que já existiam quando a pessoa chegou trancam o portal.
+  const entrada = useMemo(() => {
+    const etapas = etapasDeEntrada(trailSteps, ownMember?.createdAt);
+    return {
+      etapas: etapas.map((etapa) => ({ id: etapa.documentId })),
+      faltam: etapas.filter((etapa) => !ownTrailProgress.includes(etapa.documentId)).length,
+    };
+  }, [ownMember?.createdAt, ownTrailProgress, trailSteps]);
   const etapasFeitas = mappedTrailSteps.filter((step) => ownTrailProgress.includes(step.id)).length;
   const trailPercent = mappedTrailSteps.length === 0 ? 0 : Math.round((etapasFeitas / mappedTrailSteps.length) * 100);
   const trailComplete = effectivePersona === 'member'
     ? devMemberStage === 'complete'
     : trilhaDeEntradaConcluida({
         carregado: status === 'ready',
-        etapas: mappedTrailSteps.map((step) => ({ id: step.id })),
+        etapas: entrada.etapas,
         concluidas: ownTrailProgress,
       });
   /*
@@ -679,52 +600,34 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   );
   const sections = useMemo<DashboardSection[]>(() => {
     if (needsRegistration) return [];
-    if (isHost)
-      return [
-        sectionById('dashboard-overview'),
-        sectionById('dashboard-projects'),
-        sectionById('dashboard-trail'),
-        sectionById('dashboard-manage'),
-        sectionById('dashboard-review'),
-        sectionById('dashboard-users'),
-      ];
-    if (isCoordinator)
-      return [
-        sectionById('dashboard-overview'),
-        // O coordenador também é integrante: sem esta aba ele não tinha onde
-        // corrigir o próprio cadastro.
-        ...(ownMember ? [sectionById('dashboard-profile')] : []),
-        sectionById('dashboard-projects'),
-        sectionById('dashboard-trail'),
-        sectionById('dashboard-manage'),
-        sectionById('dashboard-review'),
-      ];
     /*
-     * Integrante: Perfil, Visão Geral e Projetos só abrem depois da trilha
-     * (Integrante Pós-Cadastro vê tudo trancado, menos a trilha).
+     * As quatro primeiras são as mesmas, na mesma ordem, para todo mundo; o que
+     * é próprio de cada papel vem depois. Visão Geral, Perfil e Projetos só
+     * abrem para o integrante depois da trilha de entrada.
      */
-    return [
-      sectionById('dashboard-profile', { locked: memberNeedsTrail }),
-      sectionById('dashboard-overview', { locked: memberNeedsTrail }),
-      sectionById('dashboard-projects', { locked: memberNeedsTrail }),
+    const locked = memberNeedsTrail;
+    const comuns = [
+      sectionById('dashboard-overview', { locked }),
+      // O Host que não é integrante não tem perfil para mostrar; os demais preenchem ali.
+      ...(!isHost || ownMember ? [sectionById('dashboard-profile', { locked })] : []),
+      sectionById('dashboard-projects', { locked }),
       sectionById('dashboard-trail'),
     ];
+    if (isHost)
+      return [...comuns, sectionById('dashboard-manage'), sectionById('dashboard-review'), sectionById('dashboard-users')];
+    if (isCoordinator) return [...comuns, sectionById('dashboard-agenda'), sectionById('dashboard-review')];
+    return comuns;
   }, [isCoordinator, isHost, memberNeedsTrail, needsRegistration, ownMember, sectionById]);
 
-  /*
-   * Onde cada pessoa mexe no que é dela. Só o Host tem a tela de Cadastros com
-   * os próprios registros; para o coordenador ela é a fila da equipe.
-   */
-  const telaDoPerfil = isHost ? 'dashboard-manage' : 'dashboard-profile';
+  // Onde cada pessoa mexe no que é dela.
+  const telaDoPerfil = 'dashboard-profile';
   const telaDosEnvios = isHost ? 'dashboard-manage' : 'dashboard-projects';
 
   /*
-   * Área interna do integrante (Pós-Cadastro e Completo) e do coordenador:
-   * cabeçalho e lateral próprios, no lugar da navegação pública. Cada um
-   * mantém as próprias seções. Host, cadastro e tela de entrada continuam com
-   * o visual de antes.
+   * Cabeçalho e lateral do portal, no lugar da navegação pública: os mesmos
+   * para integrante, coordenador e Host. Só mudam as seções de cada um.
    */
-  const memberPortal = Boolean(session) && status === 'ready' && !needsRegistration && !isHost && (isCoordinator || hasApprovedProfile);
+  const memberPortal = Boolean(session) && status === 'ready' && !needsRegistration;
   useMemberPortalFlag(memberPortal);
 
   useEffect(() => {
@@ -812,7 +715,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       );
       const memberPublications = publications.filter(
         (publication) =>
-          publication.submittedByUsername === member.submittedByUsername ||
+          (!!member.submittedByUsername && publication.submittedByUsername === member.submittedByUsername) ||
           (publication.members ?? []).some((author) => author.documentId === member.documentId),
       );
 
@@ -873,7 +776,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
    * nome de campo do Strapi.
    */
   const buildFieldChanges = useCallback(
-    (entity: Record<string, unknown>, revision: { fields: Record<string, unknown> }, labels: Record<string, string>) => {
+    (entity: Record<string, unknown>, proposto: Record<string, unknown>, campos: string[], labels: Record<string, string>) => {
       const asText = (value: unknown): string => {
         if (value === null || value === undefined || value === '') return '';
         if (Array.isArray(value)) {
@@ -893,10 +796,10 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
         return String(value);
       };
 
-      return Object.entries(revision.fields).map(([field, after]) => ({
+      return campos.map((field) => ({
         label: labels[field] ?? field,
         before: asText(entity[field]),
-        after: asText(after),
+        after: asText(proposto[field]),
       }));
     },
     [content.manage.noLabel, content.manage.yesLabel],
@@ -911,14 +814,27 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   const reviewItems = useMemo<ReviewItem[]>(() => {
     const d = content.review.dossier;
     const profileId = sessionInfo?.profileId;
-    const reviewableMembers = isHost ? members : members.filter((member) => member.advisor?.documentId === profileId);
+    const meuUsuario = sessionInfo?.username;
+    // Ninguém decide sobre o que enviou: o servidor recusa, e a fila não oferece.
+    const deOutraPessoa = (entity: { submittedByUsername?: string | null }) =>
+      !meuUsuario || entity.submittedByUsername !== meuUsuario;
+    const reviewableMembers = isHost
+      ? members
+      : members.filter((member) => !!profileId && member.advisor?.documentId === profileId && deOutraPessoa(member));
     const adviseeUsernames = new Set(
       reviewableMembers.map((member) => member.submittedByUsername).filter((name): name is string => Boolean(name)),
     );
-    const reviewableProjects = isHost ? projects : projects.filter((project) => project.owner?.documentId === profileId);
+    const dosOrientandos = (entity: { submittedByUsername?: string | null }) =>
+      !!entity.submittedByUsername && adviseeUsernames.has(entity.submittedByUsername);
+    const reviewableProjects = isHost
+      ? projects
+      : projects.filter(
+          (project) =>
+            deOutraPessoa(project) && ((!!profileId && project.owner?.documentId === profileId) || dosOrientandos(project)),
+        );
     const reviewablePublications = isHost
       ? publications
-      : publications.filter((publication) => publication.submittedByUsername && adviseeUsernames.has(publication.submittedByUsername));
+      : publications.filter((publication) => deOutraPessoa(publication) && dosOrientandos(publication));
 
     return [
       ...reviewableMembers.map((member) => {
@@ -928,10 +844,11 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
          * antes (o que está no ar) e o depois (o que foi pedido) para comparar.
          */
         if (revision?.status === 'pending') {
-          const after = { ...member, ...revision.fields } as StrapiMemberEntity;
+          const after = comRevisao(member, members);
           return {
             documentId: member.documentId,
             collection: 'members' as const,
+            hasAccount: Boolean(member.submittedByUsername),
             kind: 'member' as const,
             title: member.name,
             submittedBy: member.submittedByUsername ?? undefined,
@@ -950,6 +867,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
         return {
           documentId: member.documentId,
           collection: 'members' as const,
+          hasAccount: Boolean(member.submittedByUsername),
           kind: 'member' as const,
           title: member.name,
           submittedBy: member.submittedByUsername ?? undefined,
@@ -976,7 +894,8 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
             revision: {
               fieldChanges: buildFieldChanges(
                 project as unknown as Record<string, unknown>,
-                revision as { fields: Record<string, unknown> },
+                comRevisao(project, members) as unknown as Record<string, unknown>,
+                Object.keys(revision.fields),
                 content.manage.projects.fields,
               ),
               changedFields: Object.keys(revision.fields),
@@ -1021,7 +940,8 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
             revision: {
               fieldChanges: buildFieldChanges(
                 publication as unknown as Record<string, unknown>,
-                revision as { fields: Record<string, unknown> },
+                comRevisao(publication, members) as unknown as Record<string, unknown>,
+                Object.keys(revision.fields),
                 content.manage.publications.fields,
               ),
               changedFields: Object.keys(revision.fields),
@@ -1065,6 +985,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     projectsContent.filters,
     publications,
     sessionInfo?.profileId,
+    sessionInfo?.username,
   ]);
 
   /*
@@ -1073,7 +994,10 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
    */
   const nextSteps = useMemo(() => {
     const n = content.nextSteps;
-    const items: Array<{ id: string; label: string; view: string }> = [];
+    const items: NextStep[] = [];
+
+    // Coordenador convidado: sem cadastro ele não recebe equipe nem aparece no site.
+    if (!ownMember && isCoordinator) items.push({ id: 'profile', label: n.createProfile, view: telaDoPerfil });
 
     if (ownMember) {
       const missing = [
@@ -1089,7 +1013,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     const nextStep = [...mappedTrailSteps]
       .sort((a, b) => a.displayOrder - b.displayOrder)
       .find((step) => !ownTrailProgress.includes(step.id));
-    if (nextStep) {
+    if (nextStep && ownMember) {
       items.push({
         id: 'trail',
         label: ownTrailProgress.length === 0 ? n.startTrail : n.continueTrail.replace('{step}', nextStep.title),
@@ -1097,7 +1021,9 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       });
     }
 
-    const rejected = [...visibleProjects, ...visiblePublications, ...(ownMember ? [ownMember] : [])].find(
+    // O Host enxerga tudo como "visível"; o que é dos outros está na fila, não aqui.
+    const enviados = isHost ? [] : [...visibleProjects, ...visiblePublications];
+    const rejected = [...enviados, ...(ownMember ? [ownMember] : [])].find(
       (entity) => entity.submissionStatus === 'rejected',
     );
     if (rejected) {
@@ -1108,7 +1034,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       });
     }
 
-    const awaiting = [...visibleProjects, ...visiblePublications].filter((entity) => entity.submissionStatus === 'pending').length;
+    const awaiting = enviados.filter((entity) => entity.submissionStatus === 'pending').length;
     if (awaiting > 0) items.push({ id: 'awaiting', label: n.awaitingReview.replace('{count}', String(awaiting)), view: telaDosEnvios });
 
     if (canReview) {
@@ -1133,18 +1059,19 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       });
     }
 
-    return items;
-  }, [canReview, content.manage.members.fields, content.nextSteps, isHost, locale, mappedTrailSteps, ownMember, ownTrailProgress, reviewItems, upcomingEvents, visibleProjects, visiblePublications]);
+    // Com o portal trancado, só o que leva à trilha funciona.
+    return memberNeedsTrail ? items.filter((item) => item.view === 'dashboard-trail') : items;
+  }, [canReview, content.manage.members.fields, content.nextSteps, isCoordinator, isHost, locale, mappedTrailSteps, memberNeedsTrail, ownMember, ownTrailProgress, reviewItems, telaDoPerfil, telaDosEnvios, upcomingEvents, visibleProjects, visiblePublications]);
 
   // Equipe do coordenador (orientandos) ou, para o Host, os integrantes ativos — com progresso na trilha.
   const teamMembers = useMemo(() => {
     const profileId = sessionInfo?.profileId;
     const base = isHost
       ? members.filter((member) => member.status !== 'former' && member.documentId !== profileId)
-      : members.filter((member) => member.advisor?.documentId === profileId);
+      : members.filter((member) => !!profileId && member.advisor?.documentId === profileId);
     return base.map((member) => {
       const done = member.trailSummary?.steps ?? 0;
-      const pending = [member, ...projects.filter((project) => project.submittedByUsername === member.submittedByUsername)].filter(
+      const pending = [member, ...projects.filter((project) => !!member.submittedByUsername && project.submittedByUsername === member.submittedByUsername)].filter(
         (entity) => entity.submissionStatus === 'pending',
       ).length;
       return { entity: member, mapped: mapMember(member, locale), done, pending };
@@ -1156,13 +1083,13 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     const badges: Record<string, number> = {};
     const pendingQueue = reviewItems.filter((item) => item.status === 'pending').length;
     if (canReview && pendingQueue > 0) badges['dashboard-review'] = pendingQueue;
-    for (const entity of [...visibleProjects, ...visiblePublications, ...(ownMember ? [ownMember] : [])]) {
+    for (const entity of [...(isHost ? [] : [...visibleProjects, ...visiblePublications]), ...(ownMember ? [ownMember] : [])]) {
       if (entity.submissionStatus !== 'rejected') continue;
       const tela = 'title' in entity ? telaDosEnvios : telaDoPerfil;
       badges[tela] = (badges[tela] ?? 0) + 1;
     }
     return badges;
-  }, [canReview, ownMember, reviewItems, telaDoPerfil, telaDosEnvios, visibleProjects, visiblePublications]);
+  }, [canReview, isHost, ownMember, reviewItems, telaDoPerfil, telaDosEnvios, visibleProjects, visiblePublications]);
 
   // Opções dos formulários: categorias iguais às dos filtros públicos e a lista
   // de integrantes cadastrados para vincular responsável e equipe.
@@ -1178,6 +1105,15 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     () => members.map((member) => ({ value: member.documentId, label: member.name })),
     [members],
   );
+
+  // Orientador é quem recebe a equipe na auditoria: só a categoria de coordenação,
+  // mais quem já está escolhido (cadastros antigos).
+  const advisorOptions = useMemo(() => {
+    const escolhidos = new Set(members.map((member) => member.advisor?.documentId).filter(Boolean));
+    return members
+      .filter((member) => (member.category === 'coordinator' && member.status !== 'former') || escolhidos.has(member.documentId))
+      .map((member) => ({ value: member.documentId, label: member.name }));
+  }, [members]);
 
   /*
    * Cadastro de pessoa = o que o card e o painel de detalhes mostram: foto,
@@ -1206,11 +1142,11 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       { name: 'endDate', kind: 'date', visibleWhen: isFormer },
       { name: 'bio', kind: 'textarea', translatable: true },
       { name: 'birthDate', kind: 'date' },
-      { name: 'advisor', kind: 'relationOne', options: memberOptions },
+      { name: 'advisor', kind: 'relationOne', options: advisorOptions },
       { name: 'links', kind: 'lines', hint: content.manage.linksHint, wide: true },
       ...(isHost ? [{ name: 'displayOrder', kind: 'number' } as FieldDef] : []),
     ];
-  }, [content.manage.linksHint, content.manage.statusLabels, isHost, memberCategories, memberOptions]);
+  }, [advisorOptions, content.manage.linksHint, content.manage.statusLabels, isHost, memberCategories]);
 
   // Cadastro de projeto = o card e o painel de detalhes de Projetos, mais o
   // andamento usado no painel. Destaque na home e ordem são decisão do Host.
@@ -1224,7 +1160,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       { name: 'highlights', kind: 'lines', translatable: true, hint: content.manage.highlightsHint, wide: true },
       { name: 'owner', kind: 'relationOne', options: memberOptions },
       { name: 'team', kind: 'relationMany', options: memberOptions },
-      { name: 'progress', kind: 'number' },
+      { name: 'progress', kind: 'number', min: 0, max: 100 },
       { name: 'nextMilestone', kind: 'text', translatable: true },
       ...(isHost ? [{ name: 'featured', kind: 'checkbox' } as FieldDef, { name: 'displayOrder', kind: 'number' } as FieldDef] : []),
     ],
@@ -1253,7 +1189,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
       },
       { name: 'authors', kind: 'text' },
       { name: 'venue', kind: 'text' },
-      { name: 'year', kind: 'number' },
+      { name: 'year', kind: 'number', min: 1950, max: new Date().getFullYear() + 1 },
       { name: 'url', kind: 'text' },
       { name: 'doi', kind: 'text' },
       { name: 'abstract', kind: 'textarea', translatable: true },
@@ -1263,7 +1199,24 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     [content.manage.publicationKinds, memberOptions],
   );
 
-  const displayProjects = canReview ? mappedProjects : mappedVisibleProjects;
+  // Os que ainda vão acontecer primeiro, com a data à vista: títulos se repetem ("Reunião semanal").
+  const eventRows = useMemo(() => {
+    const agora = Date.now();
+    return [...visibleEvents]
+      .map((event) => ({ event, quando: new Date(event.startsAt).getTime() }))
+      .sort((a, b) => {
+        const futuroA = a.quando >= agora;
+        if (futuroA !== b.quando >= agora) return futuroA ? -1 : 1;
+        return futuroA ? a.quando - b.quando : b.quando - a.quando;
+      })
+      .map(({ event }) => ({
+        documentId: event.documentId,
+        label: event.title,
+        detail: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(event.startsAt)),
+      }));
+  }, [locale, visibleEvents]);
+
+  const displayProjects = canReview ? mappedProjects : myProjects;
 
   if (!sessionChecked) return null;
 
@@ -1303,8 +1256,8 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   return (
     <section
       className="dashboard-canvas px-5 pb-32 pt-8 sm:px-8 xl:px-10"
-      // Área do integrante: sem o título da página, o conteúdo começa logo abaixo do cabeçalho fixo (5rem) + respiro.
-      style={memberPortal ? { paddingTop: '8rem' } : undefined}
+      // Sem o título da página, o conteúdo começa logo abaixo do cabeçalho fixo (5rem) + respiro.
+      style={memberPortal ? { paddingTop: '7rem' } : undefined}
     >
       {memberPortal && (
         <>
@@ -1316,6 +1269,9 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
             userName={ownProfile?.name ?? session.user.username}
             userImage={ownProfile?.image}
             onSignOut={signOut}
+            // O compromisso já está na agenda; o sino avisa o que depende da pessoa.
+            notifications={nextSteps.filter((step) => step.id !== 'event')}
+            onOpenNotification={setActiveView}
           />
           <MemberPortalRail
             sections={sections.map((section) => ({ ...section, badge: railBadges[section.id] }))}
@@ -1327,72 +1283,8 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
           />
         </>
       )}
-      <div
-        className={`mx-auto grid max-w-[1800px] grid-cols-1 gap-6 lg:gap-8 ${sections.length && !memberPortal ? 'lg:grid-cols-[220px_minmax(0,1fr)]' : ''}`}
-      >
-        {sections.length > 0 && !memberPortal && (
-          <SectionRail
-            sections={sections}
-            label={content.sectionsLabel}
-            active={activeView}
-            badges={railBadges}
-            unlocking={unlockingSections}
-            onSelect={setActiveView}
-          />
-        )}
-
+      <div className="mx-auto max-w-[1800px]">
         <div className="min-w-0">
-          {/*
-            Saudação e "Sair": fora da área interna do integrante, que tem cabeçalho
-            próprio (o "Sair" ganha lugar novo depois).
-          */}
-          {!memberPortal && (
-          <motion.div
-            className="flex flex-wrap items-center justify-between gap-4 border-b border-[#202863]/10 pb-6"
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: shouldReduceMotion ? 0.12 : 0.5, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="flex min-w-0 max-w-full items-center gap-4">
-              {/* Foto da pessoa com o anel da trilha em volta: o progresso se desenha na chegada. */}
-              <ProgressRing
-                percent={trailPercent}
-                size={76}
-                label={content.identity.trailLabel.replace('{percent}', String(trailPercent))}
-              >
-                <Avatar name={ownProfile?.name ?? session.user.username} image={ownProfile?.image} size={60} className="ring-2 ring-white" />
-              </ProgressRing>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="min-w-0 max-w-full break-words text-lg font-bold leading-snug text-[#101d70]">
-                    {content.greeting.replace('{name}', ownProfile?.name ?? session.user.username)}
-                  </p>
-                  <span className="rounded-full bg-[#eaf0fb] px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wide text-[#202863]">
-                    {content.users.roles[roleType]}
-                  </span>
-                </div>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-[#5a6a92]">
-                  {ownProfile?.status === 'current' && ownProfile.role && <span>{ownProfile.role}</span>}
-                  {ownMember?.createdAt && (
-                    <span>
-                      {content.identity.memberSince.replace(
-                        '{date}',
-                        new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(new Date(ownMember.createdAt)),
-                      )}
-                    </span>
-                  )}
-                  {mappedTrailSteps.length > 0 && (
-                    <span className="font-semibold text-[#2f6be6]">{content.identity.trailLabel.replace('{percent}', String(trailPercent))}</span>
-                  )}
-                </p>
-              </div>
-            </div>
-            <button type="button" onClick={signOut} className={BUTTON_SECONDARY}>
-              {content.signOut}
-            </button>
-          </motion.div>
-          )}
-
           {recargaFalhou && (
             <div
               role="alert"
@@ -1406,7 +1298,17 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
           )}
 
           {status !== 'ready' ? (
-            <DataState status={status} labels={content.states} onRetry={() => void load()} />
+            <>
+              <DataState status={status} labels={content.states} onRetry={() => void load()} />
+              {/* Sem os dados não há cabeçalho do portal: a saída fica aqui. */}
+              {status === 'error' && (
+                <div className="mt-4 text-center">
+                  <button type="button" onClick={signOut} className={BUTTON_SECONDARY}>
+                    {content.signOut}
+                  </button>
+                </div>
+              )}
+            </>
           ) : needsRegistration || !activeView ? (
             // A caminho da página de cadastro (etapa 3 ou 4), ou ainda sem
             // saber qual tela cabe a quem entrou.
@@ -1424,53 +1326,55 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                 animate={{ opacity: 1, y: 0 }}
                 exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={{ duration: shouldReduceMotion ? 0.1 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className={memberPortal ? undefined : 'mt-8'}
               >
+                {activeView === 'dashboard-overview' && (
+                  <GreetingBar
+                    greeting={content.greeting.replace('{name}', ownProfile?.name ?? session.user.username)}
+                    name={ownProfile?.name ?? session.user.username}
+                    image={ownProfile?.image}
+                    roleLabel={content.users.roles[roleType]}
+                    details={[
+                      ...(ownProfile?.status === 'current' && ownProfile.role ? [ownProfile.role] : []),
+                      ...(ownMember?.createdAt
+                        ? [
+                            content.identity.memberSince.replace(
+                              '{date}',
+                              new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(new Date(ownMember.createdAt)),
+                            ),
+                          ]
+                        : []),
+                    ]}
+                    trailPercent={ownMember && mappedTrailSteps.length > 0 ? trailPercent : null}
+                    trailLabel={content.identity.trailLabel.replace('{percent}', String(trailPercent))}
+                  />
+                )}
+
                 {activeView === 'dashboard-overview' && (
                   !canReview ? (
                     <section id="dashboard-overview" className="scroll-mt-28" aria-labelledby="dashboard-member-overview-heading">
                       <div className="grid grid-cols-12 gap-5">
-                        <MetricCard icon="projects" label={content.memberOverview.projectsLabel} value={mappedVisibleProjects.length} index={0} />
-                        <MetricCard icon="events" label={content.memberOverview.eventsLabel} value={upcomingEvents.length} index={1} />
-                        <MetricCard icon="members" label={content.memberOverview.trailLabel} value={trailPercent} suffix="%" index={2} />
-                        <Panel className="col-span-12 xl:col-span-7" delay={0.12} icon={<DashboardGlyph icon="projects" />} id="dashboard-member-overview-heading" title={content.memberOverview.heading}>
-                          {mappedVisibleProjects.length === 0 ? (
+                        <MetricCard icon="projects" label={content.memberOverview.projectsLabel} value={myProjects.length} index={0} className="col-span-6 xl:col-span-4" />
+                        <MetricCard icon="events" label={content.memberOverview.eventsLabel} value={upcomingEvents.length} index={1} className="col-span-6 xl:col-span-4" />
+                        <MetricCard icon="members" label={content.memberOverview.trailLabel} value={trailPercent} suffix="%" index={2} className="col-span-12 xl:col-span-4" />
+                        <NextStepsPanel content={content.nextSteps} steps={nextSteps} onOpen={setActiveView} className="col-span-12 xl:col-span-7" />
+                        <AgendaPanel content={content.agenda} events={upcomingEvents} locale={locale} className="col-span-12 xl:col-span-5" />
+                        <Panel className="col-span-12" delay={0.2} icon={<DashboardGlyph icon="projects" />} id="dashboard-member-overview-heading" title={content.memberOverview.projectsLabel}>
+                          {myProjects.length === 0 ? (
                             <p className="mt-5 text-sm text-[#5a6a92]">{content.memberOverview.noProjects}</p>
                           ) : (
                             <ul className="mt-4">
-                              {mappedVisibleProjects.map((project, index) => (
+                              {myProjects.map((project, index) => (
                                 <Reveal as="li" key={project.id} delay={index * 0.04} className={ROW}>
                                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#eaf0fb] text-[#2f6be6]" aria-hidden="true">
                                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
                                       <DashboardGlyph icon="projects" />
                                     </svg>
                                   </span>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-bold text-[#101d70]">{project.title}</p>
-                                    {project.summary && <p className="mt-1 line-clamp-1 text-xs text-[#5a6a92]">{project.summary}</p>}
+                                  <div className="min-w-0 flex-1 basis-40">
+                                    <p className="text-sm font-bold leading-snug text-[#101d70]">{project.title}</p>
+                                    {project.summary && <p className="mt-1 line-clamp-2 text-xs text-[#5a6a92]">{project.summary}</p>}
                                   </div>
                                   <StatusBadge status={project.submissionStatus} label={content.review.statusLabels[project.submissionStatus]} />
-                                </Reveal>
-                              ))}
-                            </ul>
-                          )}
-                        </Panel>
-                        <Panel className="col-span-12 xl:col-span-5" delay={0.16} icon={<DashboardGlyph icon="events" />} id="dashboard-member-events-heading" title={content.memberOverview.eventsLabel}>
-                          {upcomingEvents.length === 0 ? (
-                            <div className="mt-5 rounded-xl bg-[#f4f6fb] p-5 text-sm leading-relaxed text-[#5a6a92]">
-                              <p>{content.memberOverview.noEvents}</p>
-                            </div>
-                          ) : (
-                            <ul className="mt-4">
-                              {upcomingEvents.map((event, index) => (
-                                <Reveal as="li" key={event.id} delay={index * 0.04} className={ROW}>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-bold text-[#101d70]">{event.title}</p>
-                                    <p className="mt-1 text-xs text-[#8894b4]">
-                                      {new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(event.startsAt))}
-                                      {event.place ? ` · ${event.place}` : ''}
-                                    </p>
-                                  </div>
                                 </Reveal>
                               ))}
                             </ul>
@@ -1486,79 +1390,8 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                 <MetricCard icon="formerMembers" label={content.metrics.formerMembers} value={formerMembers.length} index={2} />
                 <MetricCard icon="events" label={content.metrics.upcomingEvents} value={upcomingEvents.length} index={3} />
 
-              <Panel className="col-span-12 xl:col-span-7" delay={0.12} icon={<DashboardGlyph icon="projects" />} id="dashboard-next-heading" title={content.nextSteps.heading} badge={<CountPill>{nextSteps.length}</CountPill>}>
-                {nextSteps.length === 0 ? (
-                  <p className="mt-5 text-sm text-[#5a6a92]">{content.nextSteps.allDone}</p>
-                ) : (
-                  <ol className="mt-4">
-                    {nextSteps.map((step, index) => (
-                      <li key={step.id}>
-                        <button
-                          type="button"
-                          onClick={() => setActiveView(step.view)}
-                          className={`${ROW} w-[calc(100%+1.5rem)] text-left ${FOCUS_RING}`}
-                        >
-                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#eaf0fb] text-[0.7rem] font-bold text-[#2f6be6]">
-                            {index + 1}
-                          </span>
-                          <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#101d70]">{step.label}</span>
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="h-4 w-4 shrink-0 text-[#8894b4] transition-transform duration-300 motion-safe:group-hover/row:translate-x-1"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            aria-hidden="true"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
-                          </svg>
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </Panel>
-
-                <Panel
-                  as="section"
-                  className="col-span-12 min-w-0 xl:col-span-5"
-                  delay={0.16}
-                  icon={<DashboardGlyph icon="events" />}
-                  id="dashboard-agenda-heading"
-                  title={content.agenda.heading}
-                  badge={<CountPill>{upcomingEvents.length}</CountPill>}
-                >
-                  <div className="mt-5">
-                    {upcomingEvents.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-slate-500">{content.agenda.emptyState}</p>
-                    ) : (
-                      <ul>
-                        {upcomingEvents.map((event, index) => {
-                          const date = new Date(event.startsAt);
-                          return (
-                            <Reveal as="li" key={event.id} delay={index * 0.06} className={ROW}>
-                              <div className="flex w-12 shrink-0 flex-col items-center border-r border-[#202863]/10 pr-3 text-[#202863]">
-                                <span className="text-xl font-bold leading-none tabular-nums">
-                                  {new Intl.DateTimeFormat(locale, { day: '2-digit' }).format(date)}
-                                </span>
-                                <span className="mt-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#2f6be6]">
-                                  {new Intl.DateTimeFormat(locale, { month: 'short' }).format(date).replace('.', '')}
-                                </span>
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold leading-snug text-[#101d70]">{event.title}</p>
-                                <p className="mt-1 text-xs font-medium text-[#8894b4]">
-                                  {new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)}
-                                  {event.place ? ` · ${event.place}` : ''}
-                                </p>
-                              </div>
-                            </Reveal>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                </Panel>
+                <NextStepsPanel content={content.nextSteps} steps={nextSteps} onOpen={setActiveView} className="col-span-12 xl:col-span-7" />
+                <AgendaPanel content={content.agenda} events={upcomingEvents} locale={locale} className="col-span-12 xl:col-span-5" />
 
               {canReview && (
                 <Panel
@@ -1570,7 +1403,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                   badge={<CountPill>{teamMembers.length}</CountPill>}
                 >
                   {teamMembers.length === 0 ? (
-                    <p className="mt-5 text-sm text-[#5a6a92]">{content.team.emptyState}</p>
+                    <p className="mt-5 text-sm text-[#5a6a92]">{isHost ? content.team.emptyHost : content.team.emptyState}</p>
                   ) : (
                     <ul className="mt-4 grid gap-x-10 md:grid-cols-2">
                       {teamMembers.map(({ entity, mapped, done, pending }, index) => (
@@ -1734,7 +1567,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                             >
                               <motion.div
                                 className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
-                                initial={{ width: shouldReduceMotion ? `${project.progress}%` : '0%' }}
+                                style={{ width: shouldReduceMotion ? `${project.progress}%` : '0%' }}
                                 whileInView={{ width: `${project.progress}%` }}
                                 viewport={{ once: true, margin: '-40px' }}
                                 transition={{ duration: shouldReduceMotion ? 0 : 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
@@ -1763,10 +1596,24 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                     ))}
                   </ul>
                 )}
+
+                {!isHost && (
+                  <MemberSubmissions
+                    content={content}
+                    locale={locale}
+                    projects={visibleProjects}
+                    publications={visiblePublications}
+                    members={members}
+                    projectFields={projectFields}
+                    publicationFields={publicationFields}
+                    jwt={session.jwt}
+                    onChanged={load}
+                  />
+                )}
               </section>
                 )}
 
-                {activeView === 'dashboard-profile' && !isHost && (
+                {activeView === 'dashboard-profile' && (
                   <MemberProfileTab
                     content={content}
                     locale={locale}
@@ -1775,6 +1622,8 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                     fields={memberFields}
                     jwt={session.jwt}
                     canEdit={Boolean(ownMember)}
+                    canCreate={isCoordinator && !ownMember && !effectivePersona}
+                    directEdit={isHost}
                     onChanged={load}
                   />
                 )}
@@ -1783,6 +1632,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
               <DashboardTrail
                 content={content}
                 locale={locale}
+                locked={memberNeedsTrail ? { remaining: entrada.faltam, total: entrada.etapas.length } : undefined}
                 // No modo de demonstração, um módulo em andamento; para quem entrou de
                 // verdade, o que está gravado no próprio cadastro.
                 progress={effectivePersona === 'member' ? DEMO_TRAIL_PROGRESS : trailProgress}
@@ -1811,24 +1661,44 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
               />
                 )}
 
-                {activeView === 'dashboard-manage' && isCoordinator && !isHost ? (
-                  <DashboardReview
-                    content={content}
-                    items={reviewItems.filter((item) => item.kind === 'member')}
-                    jwt={session.jwt}
-                    locale={locale}
-                    portraitLabel={peopleContent.portraitLabel}
-                    scopeHint={content.review.teamScopeHint}
-                    onChanged={load}
-                  />
-                ) : activeView === 'dashboard-manage' && (
+                {activeView === 'dashboard-agenda' && (
+                  <section id="dashboard-agenda" className={`${CARD} scroll-mt-28`} aria-labelledby="dashboard-agenda-section">
+                    <div className="border-b border-[#202863]/8 px-6 py-4">
+                      <SectionHeader
+                        compact
+                        id="dashboard-agenda-section"
+                        title={content.manage.events.heading}
+                        description={content.agenda.manageHint}
+                        icon={<DashboardGlyph icon="events" />}
+                      />
+                    </div>
+                    <div className="px-6 py-5">
+                      <ManagePanel
+                        bare
+                        collection="events"
+                        locale={locale}
+                        labels={content.manage}
+                        formLabels={content.manage.events}
+                        stateLabels={content.states}
+                        fields={eventFields}
+                        scopeHint={content.manage.onlyMineHint}
+                        rows={eventRows}
+                        entityById={new Map(events.map((event) => [event.documentId, event as unknown as Record<string, unknown>]))}
+                        jwt={session.jwt}
+                        onChanged={load}
+                      />
+                    </div>
+                  </section>
+                )}
+
+                {activeView === 'dashboard-manage' && isHost && (
               <section id="dashboard-manage" className={`${CARD} scroll-mt-28`} aria-labelledby="dashboard-manage-heading">
                 <div className="border-b border-[#202863]/8 px-6 py-4">
                   <SectionHeader
                     compact
                     id="dashboard-manage-heading"
                     title={content.manage.heading}
-                    description={isHost ? undefined : content.manage.onlyMineHint}
+                    description={content.manage.hostHint}
                     icon={<DashboardGlyph icon="projects" />}
                   />
                 </div>
@@ -1839,7 +1709,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                     [
                       ['projects', content.manage.projects.heading, visibleProjects.length],
                       ['publications', content.manage.publications.heading, visiblePublications.length],
-                      ['members', isHost ? content.manage.members.heading : content.profile.heading, visibleMembers.length],
+                      ['members', content.manage.members.heading, members.length],
                       ['events', content.manage.events.heading, visibleEvents.length],
                     ] as const
                   ).map(([tab, label, count]) => {
@@ -1876,21 +1746,25 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                   {manageTab === 'projects' && (
                   <ManagePanel
                     bare
+                    canPublish
                     collection="projects"
+                    locale={locale}
                     labels={content.manage}
                     formLabels={content.manage.projects}
                     stateLabels={content.states}
                     fields={projectFields}
-                    scopeHint={isHost ? undefined : content.manage.onlyMineHint}
                     rows={visibleProjects.map((project) => ({
                       documentId: project.documentId,
                       label: project.title,
                       note: project.reviewNote ?? undefined,
                       badge: (
-                        <StatusBadge
-                          status={project.submissionStatus ?? 'pending'}
-                          label={content.review.statusLabels[project.submissionStatus ?? 'pending']}
-                        />
+                        <>
+                          <StatusBadge
+                            status={project.submissionStatus ?? 'pending'}
+                            label={content.review.statusLabels[project.submissionStatus ?? 'pending']}
+                          />
+                          {project.pendingChanges?.status === 'pending' && <StatusBadge status="pending" label={content.manage.editPendingLabel} />}
+                        </>
                       ),
                     }))}
                     entityById={new Map(projects.map((project) => [project.documentId, project as unknown as Record<string, unknown>]))}
@@ -1901,21 +1775,25 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                   {manageTab === 'publications' && (
                   <ManagePanel
                     bare
+                    canPublish
                     collection="publications"
+                    locale={locale}
                     labels={content.manage}
                     formLabels={content.manage.publications}
                     stateLabels={content.states}
                     fields={publicationFields}
-                    scopeHint={isHost ? undefined : content.manage.onlyMineHint}
                     rows={visiblePublications.map((publication) => ({
                       documentId: publication.documentId,
                       label: publication.title,
                       note: publication.reviewNote ?? undefined,
                       badge: (
-                        <StatusBadge
-                          status={publication.submissionStatus ?? 'pending'}
-                          label={content.review.statusLabels[publication.submissionStatus ?? 'pending']}
-                        />
+                        <>
+                          <StatusBadge
+                            status={publication.submissionStatus ?? 'pending'}
+                            label={content.review.statusLabels[publication.submissionStatus ?? 'pending']}
+                          />
+                          {publication.pendingChanges?.status === 'pending' && <StatusBadge status="pending" label={content.manage.editPendingLabel} />}
+                        </>
                       ),
                     }))}
                     entityById={
@@ -1928,24 +1806,26 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                   {manageTab === 'members' && (
                   <ManagePanel
                     bare
+                    canPublish
                     collection="members"
                     locale={locale}
                     labels={content.manage}
-                    formLabels={
-                      isHost ? content.manage.members : { ...content.manage.members, heading: content.profile.heading }
-                    }
+                    formLabels={content.manage.members}
                     stateLabels={content.states}
                     fields={memberFields}
-                    canCreate={isHost || !ownMember}
-                    rows={visibleMembers.map((member) => ({
+                    photoRequired={false}
+                    rows={members.map((member) => ({
                       documentId: member.documentId,
                       label: member.name,
                       note: member.reviewNote ?? undefined,
                       badge: (
-                        <StatusBadge
-                          status={member.submissionStatus ?? 'pending'}
-                          label={content.review.statusLabels[member.submissionStatus ?? 'pending']}
-                        />
+                        <>
+                          <StatusBadge
+                            status={member.submissionStatus ?? 'pending'}
+                            label={content.review.statusLabels[member.submissionStatus ?? 'pending']}
+                          />
+                          {member.pendingChanges?.status === 'pending' && <StatusBadge status="pending" label={content.manage.editPendingLabel} />}
+                        </>
                       ),
                     }))}
                     entityById={new Map(members.map((member) => [member.documentId, member as unknown as Record<string, unknown>]))}
@@ -1962,8 +1842,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                     formLabels={content.manage.events}
                     stateLabels={content.states}
                     fields={eventFields}
-                    scopeHint={isHost ? undefined : content.manage.onlyMineHint}
-                    rows={visibleEvents.map((event) => ({ documentId: event.documentId, label: event.title }))}
+                    rows={eventRows}
                     entityById={new Map(events.map((event) => [event.documentId, event as unknown as Record<string, unknown>]))}
                     jwt={session.jwt}
                     onChanged={load}
@@ -1987,7 +1866,14 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                 )}
 
                 {activeView === 'dashboard-users' && isHost && (
-                  <DashboardUsers content={content} jwt={session.jwt} currentUserId={session.user.id} />
+                  <DashboardUsers
+                    content={content}
+                    locale={locale}
+                    jwt={session.jwt}
+                    currentUserId={session.user.id}
+                    members={members}
+                    onChanged={load}
+                  />
                 )}
               </motion.div>
             </AnimatePresence>

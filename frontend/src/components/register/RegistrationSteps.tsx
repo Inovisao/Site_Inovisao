@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { Locale } from '../../i18n/config';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
 import { getTranslations } from '../../i18n/utils';
+import { useEffect, useRef, useState } from 'react';
 import RegistrationProfileForm from './RegistrationProfileForm';
 import './registerFlow.css';
 
@@ -71,14 +72,40 @@ interface RegistrationReviewStepProps {
   titleId: string;
   status: 'pending' | 'rejected';
   reviewNote?: string | null;
+  // Falso quando o servidor não tem como avisar por e-mail.
+  notifiesByEmail: boolean;
+  // Consulta a situação de novo, sem tirar a pessoa desta tela.
+  onCheck?: () => Promise<void>;
   onEdit: () => void;
   onSignOut?: () => void;
 }
 
-export function RegistrationReviewStep({ locale, titleId, status, reviewNote, onEdit, onSignOut }: RegistrationReviewStepProps) {
+export function RegistrationReviewStep({ locale, titleId, status, reviewNote, notifiesByEmail, onCheck, onEdit, onSignOut }: RegistrationReviewStepProps) {
   const flow = registerFlowTranslations[locale];
   const shouldReduceMotion = useReducedMotion();
   const copy = flow.review[status];
+  const [check, setCheck] = useState<'idle' | 'checking' | 'done'>('idle');
+  const checking = useRef(false);
+
+  const runCheck = async () => {
+    if (!onCheck || checking.current) return;
+    checking.current = true;
+    setCheck('checking');
+    await onCheck();
+    checking.current = false;
+    setCheck('done');
+  };
+  const runCheckRef = useRef(runCheck);
+  runCheckRef.current = runCheck;
+
+  // Quem volta para a aba quer saber se já saiu: confere sozinho.
+  useEffect(() => {
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') void runCheckRef.current();
+    };
+    document.addEventListener('visibilitychange', onFocus);
+    return () => document.removeEventListener('visibilitychange', onFocus);
+  }, []);
 
   return (
     <motion.div
@@ -121,13 +148,24 @@ export function RegistrationReviewStep({ locale, titleId, status, reviewNote, on
           <rect x="3" y="5" width="18" height="14" rx="2.5" />
           <path d="M3 7.5 12 13l9-5.5" />
         </svg>
-        {flow.review.emailNote}
+        {notifiesByEmail ? flow.review.emailNote : flow.review.noEmailNote}
       </p>
+      {check === 'done' && status === 'pending' && <p className="register-review__text">{flow.review.stillPending}</p>}
 
       <div className="register-review__actions">
         <button type="button" onClick={onEdit} className={`register-review__button register-review__button--primary ${FOCUS_RING}`}>
           {flow.review.edit}
         </button>
+        {onCheck && status === 'pending' && (
+          <button
+            type="button"
+            onClick={() => void runCheck()}
+            disabled={check === 'checking'}
+            className={`register-review__button register-review__button--secondary ${FOCUS_RING}`}
+          >
+            {check === 'checking' ? flow.review.checking : flow.review.checkNow}
+          </button>
+        )}
         {onSignOut && (
           <button type="button" onClick={onSignOut} className={`register-review__button register-review__button--secondary ${FOCUS_RING}`}>
             {flow.review.signOut}

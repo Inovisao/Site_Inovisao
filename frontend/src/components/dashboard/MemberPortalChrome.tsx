@@ -4,11 +4,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Locale } from '../../i18n/config';
 import type { DashboardTranslations } from '../../i18n/translations';
 import { LanguageSwitchLink } from '../navigation/Navigation';
+import type { NextStep } from './DashboardPanels';
 import { Avatar, FOCUS_RING } from './dashboardUi';
 
 /*
  * Cabeçalho e lateral da área interna do integrante (Integrante Pós-Cadastro e
- * Integrante Completo) e do coordenador, cada um com as próprias seções. Só o
+ * Integrante Completo), do coordenador e do Host, cada um com as próprias seções. Só o
  * visual muda: quem decide as seções, os contadores, o bloqueio e a
  * tela aberta continua sendo o DashboardApp.
  *
@@ -56,6 +57,23 @@ function SectionGlyph({ id }: { id: string }) {
       <>
         <path strokeLinecap="round" strokeLinejoin="round" d="M13 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
         <path strokeLinecap="round" strokeLinejoin="round" d="m17.6 3.4 3 3L13 14l-3.6.6.6-3.6z" />
+      </>
+    );
+  }
+  if (id === 'dashboard-agenda') {
+    return (
+      <>
+        <rect x="4" y="5.5" width="16" height="14.5" rx="2" />
+        <path strokeLinecap="round" d="M4 10h16M9 3.5v4M15 3.5v4" />
+      </>
+    );
+  }
+  if (id === 'dashboard-users') {
+    // Contas: chave.
+    return (
+      <>
+        <circle cx="8" cy="14.5" r="4.2" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="m11 11.5 8-8M16 6.5l2.8 2.8M13.4 9.1l1.8 1.8" />
       </>
     );
   }
@@ -107,36 +125,72 @@ function LockGlyph({ unlocking, className }: { unlocking: boolean; className: st
   );
 }
 
-function NotificationsButton({ content }: { content: DashboardTranslations['memberChrome'] }) {
+// O sino mostra o que depende da pessoa: os mesmos "Próximos passos" da Visão Geral, de qualquer tela.
+function NotificationsButton({
+  content,
+  items,
+  onOpenItem,
+}: {
+  content: DashboardTranslations['memberChrome'];
+  items: NextStep[];
+  onOpenItem: (view: string) => void;
+}) {
   const shouldReduceMotion = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const label = items.length > 0 ? `${content.notificationsLabel} (${items.length})` : content.notificationsLabel;
 
-  // Ainda não há notificações no portal: o sino só abre o aviso de lista vazia (sem ponto nem contagem).
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button
           type="button"
-          aria-label={content.notificationsLabel}
-          title={content.notificationsLabel}
-          className={`grid h-11 w-11 place-items-center rounded-full text-[#101d70] transition-colors duration-200 hover:bg-[#eaf0fb] data-[state=open]:bg-[#eaf0fb] ${FOCUS_RING}`}
+          aria-label={label}
+          title={label}
+          className={`relative grid h-11 w-11 place-items-center rounded-full text-[#101d70] transition-colors duration-200 hover:bg-[#eaf0fb] data-[state=open]:bg-[#eaf0fb] ${FOCUS_RING}`}
         >
           <svg viewBox="0 0 24 24" className="h-[26px] w-[26px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z" />
             <path strokeLinecap="round" d="M10 21h4" />
           </svg>
+          {items.length > 0 && (
+            <span
+              aria-hidden="true"
+              // O número vem por CSS: o nome do botão já o diz, e como texto ele seria lido de novo.
+              data-total={items.length}
+              className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#c0483f] px-1 text-[0.65rem] font-bold tabular-nums leading-none text-white ring-2 ring-white before:content-[attr(data-total)]"
+            />
+          )}
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={10} className="z-50 outline-none">
           <motion.div
-            role="status"
-            className="w-64 rounded-2xl border border-[#202863]/10 bg-white p-4 shadow-[0_18px_40px_rgba(11,18,54,0.16)]"
+            className="w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#202863]/10 bg-white p-4 shadow-[0_18px_40px_rgba(11,18,54,0.16)]"
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: shouldReduceMotion ? 0.1 : 0.18, ease: 'easeOut' }}
           >
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#8894b4]">{content.notificationsLabel}</p>
-            <p className="mt-2 text-sm text-[#40527a]">{content.notificationsEmpty}</p>
+            {items.length === 0 ? (
+              <p className="mt-2 text-sm text-[#40527a]">{content.notificationsEmpty}</p>
+            ) : (
+              <ul className="-mx-2 mt-2">
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        onOpenItem(item.view);
+                      }}
+                      className={`w-full rounded-lg px-2 py-2.5 text-left text-sm font-semibold leading-snug text-[#101d70] transition hover:bg-[#f4f6fb] ${FOCUS_RING}`}
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </motion.div>
         </Popover.Content>
       </Popover.Portal>
@@ -152,6 +206,8 @@ export function MemberPortalHeader({
   currentPath,
   userName,
   userImage,
+  notifications,
+  onOpenNotification,
 }: {
   content: DashboardTranslations['memberChrome'];
   homeHref: string;
@@ -161,6 +217,8 @@ export function MemberPortalHeader({
   userName: string;
   userImage?: string | null;
   onSignOut: () => void;
+  notifications: NextStep[];
+  onOpenNotification: (view: string) => void;
 }) {
   return (
     <header className="fixed inset-x-0 top-0 z-30 flex h-20 items-center border-b border-[#202863]/10 bg-white px-4 sm:px-6 md:px-10">
@@ -194,7 +252,7 @@ export function MemberPortalHeader({
         >
           {content.signOut}
         </button>
-        <NotificationsButton content={content} />
+        <NotificationsButton content={content} items={notifications} onOpenItem={onOpenNotification} />
         <LanguageSwitchLink locale={locale} currentPath={currentPath} transparent={false} />
         {/* No celular o retrato não cabe: ele empurrava os botões contra o logo
             e saía achatado. O nome continua disponível para leitor de tela. */}

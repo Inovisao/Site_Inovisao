@@ -248,3 +248,29 @@ export async function resetPassword(code: string, password: string): Promise<Ses
   setSession(session);
   return session;
 }
+
+export interface LoginOptions {
+  // Entrada pelo Google configurada no servidor.
+  google: boolean;
+  // Há provedor de e-mail: "esqueci a senha" e os avisos chegam a alguém.
+  email: boolean;
+  // O cadastro pede o código enviado por e-mail.
+  confirmation: boolean;
+}
+
+/**
+ * O que o servidor sabe fazer hoje. A tela só oferece o que funciona: um botão
+ * do Google sem credenciais levava a pessoa para uma página de erro da API.
+ * Sem resposta, devolve null, e a tela mostra só o caminho de sempre.
+ */
+export async function fetchLoginOptions(): Promise<LoginOptions | null> {
+  try {
+    const response = await fetch(`${STRAPI_URL}/api/session/options`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
+    });
+    return response.ok ? ((await response.json()) as LoginOptions) : null;
+  } catch {
+    return null;
+  }
+}

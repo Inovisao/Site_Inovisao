@@ -12,8 +12,8 @@ import { errors } from '@strapi/utils';
  *
  * Regras:
  *  - campos de auditoria são do Host e, dentro da própria equipe, do
- *    Coordenador: ele decide sobre as pessoas que orienta e os projetos de que
- *    é responsável, e sobre mais nada;
+ *    Coordenador: ele decide sobre as pessoas que orienta, o que elas enviam e
+ *    os projetos de que é responsável, e sobre mais nada;
  *  - a agenda não passa por auditoria (é interna), mas também tem dono: só quem
  *    criou o compromisso, ou o Host, edita e apaga;
  *  - quem não é Host só edita/apaga o que ele mesmo submeteu;
@@ -32,8 +32,9 @@ export const COORDINATOR_ROLE_TYPE = 'coordinator';
 // revisionDecision não é coluna: é o veredito sobre a edição de um cadastro já
 // publicado (ver src/utils/memberRevision.ts), tratado no controller de integrante.
 const DECISION_FIELDS = ['submissionStatus', 'reviewNote', 'reviewedAt', 'revisionDecision'];
-// Preenchidos pelo servidor; ninguém escreve pela API.
-const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted', 'reviewedByUsername'];
+// Preenchidos pelo servidor; ninguém escreve pela API. A revisão entra aqui porque
+// aprová-la grava o que ela traz: vinda pronta do cliente, seria um pedido forjado.
+const SERVER_FIELDS = ['submittedBy', 'submittedByUsername', 'accessGranted', 'reviewedByUsername', 'pendingChanges'];
 // Campos pessoais que não vão para o site: o autor escreve sem devolver o
 // registro para a fila (o progresso na trilha de conhecimento, por exemplo).
 // Campos que são da pessoa, não do site: mexer neles não devolve o cadastro
@@ -79,7 +80,8 @@ interface AuthenticatedUser {
 }
 
 type RequestContext = {
-  state: { user?: AuthenticatedUser | null };
+  // edicaoDoAutor: deixado por applyWriteRules para o controller saber que não é decisão de quem audita.
+  state: { user?: AuthenticatedUser | null; edicaoDoAutor?: boolean };
   params?: { id?: string };
   request: { body?: { data?: Record<string, unknown> } };
   query: Record<string, unknown>;
@@ -149,7 +151,9 @@ export async function canReview(
     } | null;
 
     if (!project || project.submittedBy?.id === user.id) return false;
-    return project.owner?.documentId === profile.documentId;
+    // Dele como responsável, ou enviado por alguém que ele orienta.
+    if (project.owner?.documentId === profile.documentId) return true;
+    return orientadoPor(strapi, project.submittedBy?.id, profile.documentId);
   }
 
   if (uid === 'api::publication.publication') {
@@ -159,18 +163,22 @@ export async function canReview(
       .findOne({ documentId, populate: ['submittedBy'] as never })) as { submittedBy?: { id?: number } } | null;
 
     if (!publication?.submittedBy?.id || publication.submittedBy.id === user.id) return false;
-    const author = await findOwnMember(strapi, publication.submittedBy.id);
-    const authorWithAdvisor = author
-      ? ((await strapi
-          .documents('api::member.member')
-          .findOne({ documentId: author.documentId, populate: ['advisor'] as never })) as {
-          advisor?: { documentId?: string };
-        } | null)
-      : null;
-    return authorWithAdvisor?.advisor?.documentId === profile.documentId;
+    return orientadoPor(strapi, publication.submittedBy.id, profile.documentId);
   }
 
   return false;
+}
+
+/** A conta é de alguém que declara este coordenador como orientador? */
+async function orientadoPor(strapi: Core.Strapi, userId: number | undefined, coordinatorProfileId: string): Promise<boolean> {
+  const author = userId ? await findOwnMember(strapi, userId) : null;
+  if (!author) return false;
+  const member = (await strapi
+    .documents('api::member.member')
+    .findOne({ documentId: author.documentId, populate: ['advisor'] as never })) as {
+    advisor?: { documentId?: string };
+  } | null;
+  return member?.advisor?.documentId === coordinatorProfileId;
 }
 
 /**
@@ -196,11 +204,15 @@ export function temAcessoAoPortal(
 export async function findOwnMember(strapi: Core.Strapi, userId: number) {
   const [member] = await strapi.documents('api::member.member').findMany({
     filters: { submittedBy: { id: userId } } as never,
+    // Com mais de um, vale sempre o mesmo: o banco não promete ordem nenhuma.
+    sort: 'id:asc' as never,
     limit: 1,
   });
 
   return member ?? null;
 }
+
+const RELACOES_INVERSAS = ['advisees', 'ownedProjects', 'projects', 'publications'];
 
 /**
  * Decide se a escrita pode seguir e limpa o corpo da requisição conforme o
@@ -227,7 +239,8 @@ export async function applyWriteRules(
   if (data) for (const field of SERVER_FIELDS) delete data[field];
 
   if (await isHost(strapi, user)) {
-    if (data && operation === 'update' && data.submissionStatus) {
+    // Na criação também: "salvar e publicar" já é a decisão.
+    if (data?.submissionStatus) {
       data.reviewedAt = new Date().toISOString();
       syncAccess(data, uid, user);
     }
@@ -248,7 +261,25 @@ export async function applyWriteRules(
     return true;
   }
 
+  /*
+   * O outro lado das relações do cadastro: quem orienta, quem participa e quem é
+   * dono se define no registro de cada um. Por aqui, uma conta nova se dizia
+   * dona de projetos aprovados, ou orientadora de quem quisesse auditar.
+   */
+  if (data && uid === 'api::member.member') for (const field of RELACOES_INVERSAS) delete data[field];
+
+  const pediuDecisao = data ? DECISION_FIELDS.some((field) => field in data) : false;
   if (data) for (const field of DECISION_FIELDS) delete data[field];
+
+  /*
+   * O pedido era só uma decisão, e quem pediu não pode tomá-la (o próprio
+   * registro, ou fora da equipe). Responder 200 com uma gravação vazia fazia o
+   * botão "Aprovar" parecer que funcionou.
+   */
+  if (operation === 'update' && pediuDecisao && data && Object.keys(data).length === 0) {
+    ctx.forbidden('You cannot review this submission');
+    return false;
+  }
 
   if (operation === 'create') {
     if (data) data.submissionStatus = 'pending';
@@ -267,7 +298,10 @@ export async function applyWriteRules(
    * uma etapa da trilha como concluída não é motivo para tirar alguém do ar.
    */
   const touchesPublicContent = data ? Object.keys(data).some((field) => !PRIVATE_FIELDS.includes(field)) : false;
-  if (data && touchesPublicContent) data.submissionStatus = 'pending';
+  if (data && touchesPublicContent) {
+    data.submissionStatus = 'pending';
+    ctx.state.edicaoDoAutor = true;
+  }
 
   return true;
 }
@@ -383,7 +417,8 @@ export async function restrictReads(strapi: Core.Strapi, ctx: RequestContext, ui
       if (profile) {
         if (uid === 'api::member.member') allowed.push({ advisor: { documentId: { $eq: profile.documentId } } });
         if (uid === 'api::project.project') allowed.push({ owner: { documentId: { $eq: profile.documentId } } });
-        if (uid === 'api::publication.publication') {
+        // Projetos e publicações enviados por quem ele orienta.
+        if (uid === 'api::project.project' || uid === 'api::publication.publication') {
           const names = await adviseeUsernames(strapi, profile.documentId);
           if (names.length > 0) allowed.push({ submittedByUsername: { $in: names } });
         }
@@ -495,4 +530,15 @@ export async function promoteApprovedMember(strapi: Core.Strapi, documentId?: st
 
   const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: 'authenticated' } });
   if (role) await strapi.query('plugin::users-permissions.user').update({ where: { id: userId }, data: { role: role.id } });
+}
+
+/** Conta de integrante que ficou sem cadastro. Host e Coordenador mantêm o papel. */
+export async function devolverACandidato(strapi: Core.Strapi, userId?: number): Promise<void> {
+  if (!userId) return;
+  const contas = strapi.query('plugin::users-permissions.user');
+  const conta = await contas.findOne({ where: { id: userId }, populate: ['role'] });
+  if (conta?.role?.type !== 'authenticated') return;
+
+  const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: CANDIDATE_ROLE_TYPE } });
+  if (role) await contas.update({ where: { id: userId }, data: { role: role.id } });
 }

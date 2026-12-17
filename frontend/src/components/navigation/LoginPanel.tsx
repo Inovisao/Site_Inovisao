@@ -4,8 +4,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import SmoothInput from '../form/SmoothInput';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
-import { CONFIRM_EMAIL_PARAM, googleLoginUrl, isUnconfirmedError, login, requestPasswordReset } from '../../lib/auth';
-import { servidorIndisponivel } from '../../lib/strapi';
+import { CONFIRM_EMAIL_PARAM, fetchLoginOptions, googleLoginUrl, isUnconfirmedError, login, requestPasswordReset, type LoginOptions } from '../../lib/auth';
+import { servidorIndisponivel, StrapiError } from '../../lib/strapi';
 import { getTranslations } from '../../i18n/utils';
 
 /**
@@ -58,7 +58,20 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotError, setForgotError] = useState<string | null>(null);
   const forgotEmailId = useId();
+  // O que o servidor oferece hoje (Google, e-mail). Pedir isto ao abrir também
+  // já acorda o servidor enquanto a pessoa digita.
+  const [options, setOptions] = useState<LoginOptions | null>(null);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    let active = true;
+    void fetchLoginOptions().then((result) => {
+      if (active) setOptions(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Autenticação real: o users-permissions do Strapi valida usuário e senha e
   // devolve o JWT que autoriza os cadastros feitos no painel.
@@ -80,7 +93,8 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
         window.location.assign(`${ROUTES.register[locale]}?${CONFIRM_EMAIL_PARAM}=${encodeURIComponent(identifier)}`);
         return;
       }
-      setLoginError(servidorIndisponivel(erro) ? t.connectionError : t.error);
+      const muitas = erro instanceof StrapiError && erro.status === 429;
+      setLoginError(muitas ? t.tooManyAttempts : servidorIndisponivel(erro) ? t.connectionError : t.error);
       setSubmitting(false);
     }
   };
@@ -282,9 +296,9 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
         {forgotOpen ? (
           <div className="flex flex-1 flex-col px-6 pb-7 pt-6">
             <h3 className="text-lg font-bold text-[#101d70]">{t.forgotHeading}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#5a6a92]">{t.forgotParagraph}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#5a6a92]">{options?.email === false ? t.forgotNoEmail : t.forgotParagraph}</p>
 
-            {forgotSent ? (
+            {options?.email === false ? null : forgotSent ? (
               <p className="mt-5 rounded-xl border border-[#2f6be6]/20 bg-[#eaf1ff] px-3.5 py-3 text-sm text-[#1e3f8f]" role="status">
                 {t.forgotSent}
               </p>
@@ -333,6 +347,8 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
         ) : (
         <div className="flex flex-1 flex-col px-6 pb-7 pt-6">
           {/* O Google vem antes do formulário: é o caminho de um clique. */}
+          {options?.google && (
+          <>
           <a
             href={googleLoginUrl()}
             className={`flex items-center justify-center gap-2.5 rounded-xl border border-[#202863]/15 bg-white py-2.5 text-sm font-semibold text-[#101d70] transition duration-200 hover:border-[#202863]/30 hover:bg-[#f8faff] ${FOCUS_RING}`}
@@ -361,6 +377,8 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
             <span className="text-xs font-semibold uppercase tracking-wider text-[#8894b4]">{t.orSeparator}</span>
             <span className="h-px flex-1 bg-[#202863]/10" />
           </div>
+          </>
+          )}
 
           <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-1.5">

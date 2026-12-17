@@ -10,11 +10,13 @@
  * Strapi, para expor só o necessário: nome, e-mail, papel e bloqueio.
  */
 
+import { cadastroDisponivel, criarConta, gerarCodigoDeAcesso, ligarCadastro, reabrirConta } from '../../../utils/acessoDeConta';
 import { canRefuseRegistration, refuseRegistration } from '../../../utils/registrationRefusal';
 import {
   CANDIDATE_ROLE_TYPE,
   canReview,
   COORDINATOR_ROLE_TYPE,
+  devolverACandidato,
   findOwnMember,
   HOST_ROLE_TYPE,
   isCoordinator,
@@ -24,6 +26,25 @@ import {
 
 const MANAGED_ROLE_TYPES = [CANDIDATE_ROLE_TYPE, 'authenticated', COORDINATOR_ROLE_TYPE, HOST_ROLE_TYPE];
 
+type CadastroDaConta = { documentId: string; name: string; submissionStatus?: string | null };
+
+/** Cadastro de cada conta, por id. O primeiro vale, como em findOwnMember. */
+async function cadastrosPorConta(ids?: number[]): Promise<Map<number, CadastroDaConta>> {
+  const cadastros = (await strapi.documents('api::member.member').findMany({
+    filters: { submittedBy: ids ? { id: { $in: ids } } : { id: { $notNull: true } } } as never,
+    populate: ['submittedBy'] as never,
+    sort: 'id:asc' as never,
+    limit: 1000,
+  })) as Array<CadastroDaConta & { submittedBy?: { id: number } | null }>;
+
+  const mapa = new Map<number, CadastroDaConta>();
+  for (const cadastro of cadastros) {
+    const dono = cadastro.submittedBy?.id;
+    if (dono && !mapa.has(dono)) mapa.set(dono, cadastro);
+  }
+  return mapa;
+}
+
 const serializeUser = (user: {
   id: number;
   username: string;
@@ -31,7 +52,7 @@ const serializeUser = (user: {
   blocked?: boolean;
   confirmed?: boolean;
   role?: { name?: string; type?: string } | null;
-}) => ({
+}, cadastro?: CadastroDaConta) => ({
   id: user.id,
   username: user.username,
   email: user.email,
@@ -39,10 +60,38 @@ const serializeUser = (user: {
   confirmed: Boolean(user.confirmed),
   roleType: user.role?.type ?? CANDIDATE_ROLE_TYPE,
   roleName: user.role?.name ?? '',
+  // Cadastro de integrante ligado à conta: sem ele a pessoa entra e não é ninguém.
+  profileId: cadastro?.documentId ?? null,
+  profileName: cadastro?.name ?? null,
+  profileStatus: cadastro?.submissionStatus ?? 'none',
 });
 
 const lista = (valor: unknown): string[] =>
   Array.isArray(valor) ? valor.filter((item): item is string => typeof item === 'string') : [];
+
+/** Liga uma conta ao cadastro da pessoa; candidato ligado pelo Host vira integrante. */
+async function ligar(ctx, userId: number, profileId: string | null) {
+  const query = strapi.query('plugin::users-permissions.user');
+  const conta = await query.findOne({ where: { id: userId }, populate: ['role'] });
+  if (!conta) return ctx.notFound();
+
+  if (profileId !== null) {
+    const cadastro = typeof profileId === 'string' ? await cadastroDisponivel(strapi, profileId, userId) : null;
+    if (!cadastro) return ctx.badRequest('This profile already has an account');
+    if (conta.role?.type === CANDIDATE_ROLE_TYPE) {
+      const integrante = await strapi
+        .query('plugin::users-permissions.role')
+        .findOne({ where: { type: 'authenticated' } });
+      if (integrante) await query.update({ where: { id: userId }, data: { role: integrante.id } });
+    }
+  }
+  await ligarCadastro(strapi, conta, profileId, 'authenticated');
+  // Sem cadastro não é integrante; Coordenador e Host mantêm o papel.
+  if (profileId === null) await devolverACandidato(strapi, userId);
+
+  const atual = await query.findOne({ where: { id: userId }, populate: ['role'] });
+  ctx.body = serializeUser(atual, (await cadastrosPorConta([userId])).get(userId));
+}
 
 export default {
   async me(ctx) {
@@ -101,7 +150,8 @@ export default {
       .query('plugin::users-permissions.user')
       .findMany({ populate: ['role'], orderBy: { username: 'asc' }, limit: 500 });
 
-    ctx.body = users.map(serializeUser);
+    const cadastros = await cadastrosPorConta();
+    ctx.body = users.map((user) => serializeUser(user, cadastros.get(user.id)));
   },
 
   async updateUser(ctx) {
@@ -110,9 +160,17 @@ export default {
     const userId = Number(ctx.params.id);
     if (!Number.isFinite(userId)) return ctx.badRequest('Invalid user id');
     // O Host não altera o próprio acesso: evita o portal ficar sem auditor.
-    if (userId === ctx.state.user.id) return ctx.badRequest('You cannot change your own access');
+    const { roleType, blocked, profileId } = (ctx.request.body ?? {}) as {
+      roleType?: string;
+      blocked?: boolean;
+      profileId?: string | null;
+    };
+    // Dizer qual é o próprio cadastro não mexe em acesso, e só ele sabe qual é.
+    if (userId === ctx.state.user.id && (roleType || typeof blocked === 'boolean')) {
+      return ctx.badRequest('You cannot change your own access');
+    }
+    if (profileId !== undefined) return ligar(ctx, userId, profileId);
 
-    const { roleType, blocked } = (ctx.request.body ?? {}) as { roleType?: string; blocked?: boolean };
     const data: Record<string, unknown> = {};
 
     if (typeof blocked === 'boolean') data.blocked = blocked;
@@ -151,7 +209,70 @@ export default {
       .query('plugin::users-permissions.user')
       .findOne({ where: { id: userId }, populate: ['role'] });
 
-    ctx.body = serializeUser(updated);
+    ctx.body = serializeUser(updated, (await cadastrosPorConta([userId])).get(userId));
+  },
+
+  async invite(ctx) {
+    if (!(await isHost(strapi, ctx.state.user))) return ctx.forbidden();
+
+    const corpo = (ctx.request.body ?? {}) as { email?: unknown; name?: unknown; memberId?: unknown; roleType?: unknown };
+    const email = typeof corpo.email === 'string' ? corpo.email.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return ctx.badRequest('Invalid email');
+
+    const roleType = typeof corpo.roleType === 'string' ? corpo.roleType : 'authenticated';
+    if (!MANAGED_ROLE_TYPES.includes(roleType) || roleType === CANDIDATE_ROLE_TYPE) return ctx.badRequest('Unknown role');
+
+    const memberId = typeof corpo.memberId === 'string' && corpo.memberId ? corpo.memberId : null;
+    const cadastro = memberId ? await cadastroDisponivel(strapi, memberId) : null;
+    if (memberId && !cadastro) return ctx.badRequest('This profile already has an account');
+
+    const nome = cadastro?.name ?? (typeof corpo.name === 'string' ? corpo.name.trim() : '');
+    if (nome.length < 3) return ctx.badRequest('Name is required');
+
+    if (await strapi.query('plugin::users-permissions.user').findOne({ where: { email } })) {
+      return ctx.badRequest('Email already taken');
+    }
+    const role = await strapi.query('plugin::users-permissions.role').findOne({ where: { type: roleType } });
+    if (!role) return ctx.badRequest('Unknown role');
+
+    const conta = await criarConta(strapi, { nome, email, roleId: role.id });
+    if (cadastro) await ligarCadastro(strapi, conta, cadastro.documentId, roleType);
+    const code = await gerarCodigoDeAcesso(strapi, conta.id);
+
+    const criada = await strapi
+      .query('plugin::users-permissions.user')
+      .findOne({ where: { id: conta.id }, populate: ['role'] });
+    ctx.body = { user: serializeUser(criada, (await cadastrosPorConta([conta.id])).get(conta.id)), code };
+  },
+
+  async accessLink(ctx) {
+    if (!(await isHost(strapi, ctx.state.user))) return ctx.forbidden();
+
+    const userId = Number(ctx.params.id);
+    const conta = Number.isFinite(userId)
+      ? await strapi.query('plugin::users-permissions.user').findOne({ where: { id: userId } })
+      : null;
+    if (!conta) return ctx.notFound();
+    if (conta.blocked) return ctx.badRequest('This account is blocked');
+
+    // Derrubaria a própria sessão no meio do caminho.
+    if (userId === ctx.state.user.id) return ctx.badRequest('You cannot change your own access');
+    ctx.body = { code: await reabrirConta(strapi, userId) };
+  },
+
+  async options(ctx) {
+    const grant = ((await strapi.store({ type: 'plugin', name: 'users-permissions', key: 'grant' }).get({})) ?? {}) as {
+      google?: { enabled?: boolean; key?: string };
+    };
+    const avancadas = ((await strapi
+      .store({ type: 'plugin', name: 'users-permissions', key: 'advanced' })
+      .get({})) ?? {}) as { email_confirmation?: boolean };
+    ctx.body = {
+      confirmation: Boolean(avancadas.email_confirmation),
+      google: Boolean(grant.google?.enabled && grant.google.key),
+      // Sem provedor, "esqueci a senha" não chega a ninguém: a tela manda procurar o Host.
+      email: Boolean(process.env.SMTP_HOST),
+    };
   },
 
   async refuseRegistration(ctx) {

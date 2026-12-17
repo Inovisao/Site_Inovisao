@@ -43,15 +43,41 @@ export const NON_REVISION_FIELDS = new Set([
   'revisionDecision',
 ]);
 
-const normalize = (value: unknown): unknown => {
-  if (value === undefined || value === null || value === '') return null;
-  if (typeof value === 'object' && value !== null && 'id' in (value as Record<string, unknown>)) {
-    return (value as { id: unknown }).id;
-  }
-  return value;
+/** Chaves em ordem fixa: o Postgres (jsonb) devolve o JSON com as chaves noutra ordem. */
+const emOrdem = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(emOrdem);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([key, inner]) => [key, emOrdem(inner)]),
+  );
 };
 
-const same = (a: unknown, b: unknown) => JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
+const normalize = (value: unknown): unknown => {
+  if (value === undefined || value === null || value === '') return null;
+  if (Array.isArray(value) && value.length === 0) return null;
+  if (typeof value === 'object' && 'id' in (value as Record<string, unknown>)) {
+    return (value as { id: unknown }).id;
+  }
+  return emOrdem(value);
+};
+
+/** O portal envia relação como { set: [documentId, …] }; o banco devolve o registro ligado. */
+const isRelationInput = (value: unknown): value is { set: unknown[] } =>
+  !!value && typeof value === 'object' && Array.isArray((value as { set?: unknown }).set);
+
+const relationIds = (value: unknown): string[] => {
+  const list = isRelationInput(value) ? value.set : Array.isArray(value) ? value : value ? [value] : [];
+  return list
+    .map((item) => String(item && typeof item === 'object' ? (item as { documentId?: unknown }).documentId : item))
+    .sort();
+};
+
+const same = (previous: unknown, next: unknown) =>
+  isRelationInput(next)
+    ? JSON.stringify(relationIds(previous)) === JSON.stringify(relationIds(next))
+    : JSON.stringify(normalize(previous)) === JSON.stringify(normalize(next));
 
 /** Fica só com o que difere do registro publicado. */
 export function diffRevisionFields(
@@ -90,7 +116,9 @@ export function readRevision(value: unknown): Revision | null {
  * conseguir ver a imagem proposta).
  */
 export function applyRevision(revision: Revision, mediaFields: string[] = []): Record<string, unknown> {
-  const data: Record<string, unknown> = { ...revision.fields };
+  const data: Record<string, unknown> = Object.fromEntries(
+    Object.entries(revision.fields).filter(([field]) => !NON_REVISION_FIELDS.has(field)),
+  );
   for (const field of mediaFields) {
     if (data[field] && typeof data[field] === 'object') data[field] = (data[field] as { id: unknown }).id;
   }
@@ -188,8 +216,12 @@ export function decideRevision(
 
 /**
  * Autor editando um registro publicado: em vez de tirar do ar, guarda só o que
- * mudou. Sem diferença, nada é gravado. Campos de mídia guardam id + url, para
- * a auditoria conseguir exibir a imagem proposta.
+ * mudou. Sem diferença, nada é gravado — e, se havia um pedido na fila, ele sai:
+ * a pessoa desfez a edição, e aprovar o texto abandonado o poria no ar. Campos de
+ * mídia guardam id + url, para a auditoria conseguir exibir a imagem proposta.
+ *
+ * `previous` precisa vir com as relações editáveis populadas; sem elas, toda
+ * relação enviada pareceria uma mudança.
  */
 export async function stashAuthorRevision(
   strapi: Core.Strapi,
@@ -216,4 +248,5 @@ export async function stashAuthorRevision(
 
   for (const key of Object.keys(data)) delete data[key];
   if (Object.keys(fields).length > 0) data.pendingChanges = createRevision(fields);
+  else if (earlier) data.pendingChanges = null;
 }

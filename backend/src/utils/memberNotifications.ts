@@ -67,7 +67,7 @@ export const refusedEmail = (name: string, note: string): MemberEmail =>
     greeting(name),
     'Seu cadastro no portal do Inovisão não foi aceito. O portal é destinado apenas a quem faz ou fez parte do laboratório.',
     ...(note.trim() ? [`Observação da equipe: ${note.trim()}`] : []),
-    'Por isso, sua conta e os dados enviados foram excluídos. Se você tem interesse em fazer parte do Inovisão, deixe seu e-mail na área de candidatos do site para saber quando novas vagas forem abertas.',
+    'Por isso, sua conta e os dados enviados foram excluídos. Se você acha que houve engano, procure a coordenação do laboratório.',
   ]);
 
 /** Só a passagem de "não aprovado" para "aprovado" gera aviso. */

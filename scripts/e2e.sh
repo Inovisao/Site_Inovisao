@@ -68,6 +68,7 @@ echo "-> backend (porta $porta_api, banco novo)"
   TRANSFER_TOKEN_SALT="$(chave)" JWT_SECRET="$(chave)" ENCRYPTION_KEY="$(chave)" \
   DATABASE_CLIENT=sqlite DATABASE_FILENAME="$banco" \
   INOVISAO_DEV_ADMIN_ENABLED=true INOVISAO_DEV_ADMIN_PASSWORD="$senha" \
+  INOVISAO_FOTOS_NO_BANCO=true \
   INOVISAO_DEV_SEED_ENABLED=true STRAPI_ADMIN_AUTO_OPEN=false \
   NODE_ENV=development npm run develop
 ) > "$trabalho/backend.log" 2>&1 &
@@ -78,7 +79,7 @@ aguardar "http://localhost:$porta_api/api/members" "backend" "$trabalho/backend.
 echo "-> site (porta $porta_site, build de producao)"
 (
   cd "$raiz/frontend"
-  PUBLIC_STRAPI_URL="http://localhost:$porta_api" npm run build
+  PUBLIC_STRAPI_URL="http://localhost:$porta_api" PUBLIC_TRILHA_EXEMPLO=true npm run build
 ) > "$trabalho/build.log" 2>&1 || { echo "::error::build do site falhou"; tail -40 "$trabalho/build.log"; exit 1; }
 (
   cd "$raiz/frontend"

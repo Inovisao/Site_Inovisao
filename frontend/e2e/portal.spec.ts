@@ -46,7 +46,11 @@ test.describe('integrante', () => {
      */
     await page.route(`${API}/api/trail-steps**`, async (rota) => {
       await new Promise((pronto) => setTimeout(pronto, 2500));
-      await rota.continue();
+      // Etapas anteriores ao cadastro: só essas trancam o portal (ver etapasDeEntrada).
+      const resposta = await rota.fetch();
+      const corpo = await resposta.json();
+      corpo.data = corpo.data.map((etapa: object) => ({ ...etapa, createdAt: '2020-01-01T00:00:00.000Z' }));
+      await rota.fulfill({ response: resposta, json: corpo });
     });
 
     await page.goto('/pt-br/painel');
@@ -366,6 +370,8 @@ test.describe('host', () => {
     ]);
 
     try {
+      // Mudar o papel muda o que a pessoa alcança: a tela pergunta antes.
+      page.once('dialog', (aviso) => void aviso.accept());
       await seletor.selectOption({ value: 'coordinator' });
       // A gravação é o que importa: a tela poderia mostrar a escolha sem salvar.
       await expect
@@ -813,7 +819,14 @@ test.describe('trilha em abas', () => {
           ...coordenador,
         });
         expect(competencia.ok(), `criar competência ${nome} (HTTP ${competencia.status()})`).toBeTruthy();
-        criados.push({ modulo: moduloId, competencia: (await competencia.json()).data.documentId });
+        const competenciaId = (await competencia.json()).data.documentId;
+        criados.push({ modulo: moduloId, competencia: competenciaId });
+        // Módulo sem item a estudar não entra no progresso.
+        const item = await request.post(`${API}/api/trail-competency-items`, {
+          data: { data: { label: `Item de ${nome} ${marca}`, competency: competenciaId } },
+          ...coordenador,
+        });
+        expect(item.ok(), `criar item ${nome} (HTTP ${item.status()})`).toBeTruthy();
       }
 
       await page.goto('/pt-br/painel');

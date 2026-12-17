@@ -30,7 +30,12 @@ test('o menu leva ao portal, sem um item de login à parte', async ({ page }) =>
   await expect(menu.getByRole('menuitem', { name: 'Login' })).toHaveCount(0);
 });
 
+// O servidor diz o que está configurado, e a entrada só oferece o que funciona.
+const comEntradas = (page: import('@playwright/test').Page, google: boolean, email: boolean) =>
+  page.route('**/api/session/options', (rota) => rota.fulfill({ json: { confirmation: false, google, email } }));
+
 test('a entrada do portal abre pela direita com os dois caminhos', async ({ page }) => {
+  await comEntradas(page, true, true);
   const painel = await abrir(page);
 
   await expect(painel).toBeVisible();
@@ -64,7 +69,18 @@ test('usuário ou senha errados avisam, em vez de falhar calados', async ({ page
   await expect(painel.getByRole('alert')).toHaveText('Usuário ou senha inválidos.');
 });
 
+test('sem Google nem e-mail configurados, a entrada não oferece o que falharia', async ({ page }) => {
+  await comEntradas(page, false, false);
+  const painel = await abrir(page);
+
+  await expect(painel.getByRole('button', { name: 'Avançar' })).toBeVisible();
+  await expect(painel.getByRole('link', { name: 'Entrar com o Google' })).toHaveCount(0);
+  await painel.getByRole('button', { name: 'Esqueceu a senha?' }).click();
+  await expect(painel.getByRole('button', { name: 'Enviar o link' })).toHaveCount(0);
+});
+
 test('esqueci a senha pede o e-mail sem dizer quem tem conta', async ({ page }) => {
+  await comEntradas(page, false, true);
   const painel = await abrir(page);
 
   await painel.getByRole('button', { name: 'Esqueceu a senha?' }).click();
@@ -84,7 +100,7 @@ test('a página de nova senha explica quando o link não traz o código', async 
   await page.goto('/pt-br/redefinir-senha');
 
   await expect(page.getByRole('heading', { name: 'Escolha uma nova senha', level: 1 })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Abra esta página pelo link que enviamos por e-mail.');
+  await expect(page.getByRole('status')).toHaveText('Abra esta página pelo link que você recebeu.');
 });
 
 test('um código inválido avisa, em vez de travar a página', async ({ page }) => {

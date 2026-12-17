@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import type { KeyboardEvent } from 'react';
 import type { FormerPeopleMember, PeopleMember } from '../../types/content';
+import { useImagem } from '../../lib/useImagem';
 import { memberAnchorId } from './memberAnchor';
 
 export type PeopleCardMember = PeopleMember | FormerPeopleMember;
@@ -108,6 +109,7 @@ function MemberBadge({ role }: { role: string }) {
 }
 
 function MemberPhoto({ member, portraitLabel, highlighted = false }: { member: PeopleCardMember; portraitLabel: string; highlighted?: boolean }) {
+  const foto = useImagem(member.image);
   const initials = member.name
     .replace(/^(Prof\.|Dr\.|Dra\.)\s+/i, '')
     .split(' ')
@@ -119,9 +121,9 @@ function MemberPhoto({ member, portraitLabel, highlighted = false }: { member: P
 
   return (
     <div className={`relative aspect-[1.04/1] w-full shrink-0 overflow-hidden rounded-lg bg-[#eef3ff] ${highlighted ? CARD_HIGHLIGHT : ''}`}>
-      {member.image ? (
+      {foto.src ? (
         <img
-          src={member.image}
+          {...foto}
           alt={portraitLabel.replace('{name}', member.name)}
           className="h-full w-full object-cover motion-safe:transition motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover/current-member:scale-[1.04]"
           style={{ objectPosition: member.imagePosition ?? 'center' }}

@@ -85,7 +85,7 @@ interface StrapiSingleResponse<T> {
   data: T;
 }
 
-interface StrapiMediaEntity {
+export interface StrapiMediaEntity {
   url?: string;
   // Versões menores que o Strapi gera no envio (só quando o original é maior).
   formats?: { medium?: { url?: string } } | null;
@@ -246,7 +246,7 @@ const pick = (locale: Locale, base?: string | null, english?: string | null): st
  * já cobre telas de alta densidade. O original pode ter 5 MB, e uma página de
  * integrantes baixava um desses por pessoa.
  */
-const mediaUrl = (media?: StrapiMediaEntity | null): string => {
+export const mediaUrl = (media?: StrapiMediaEntity | null): string => {
   const url = media?.formats?.medium?.url ?? media?.url;
   if (!url) return '';
   return url.startsWith('http') ? url : `${STRAPI_URL}${url}`;

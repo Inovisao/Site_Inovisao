@@ -1,9 +1,10 @@
+import { useImagem } from '../../lib/useImagem';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { Locale } from '../../i18n/config';
 import { memberFormTranslations } from '../../i18n/memberForm';
 import { registrationFormTranslations } from '../../i18n/registrationForm';
-import { createEntry, mensagemDeErro, updateEntry, uploadImage } from '../../lib/adminApi';
+import { createEntry, listEntries, mensagemDeErro, updateEntry, uploadImage } from '../../lib/adminApi';
 import {
   BIO_MAX_LENGTH,
   birthDateISO,
@@ -18,7 +19,7 @@ import {
   validateMemberDraft,
   type MemberDraft,
 } from '../../lib/memberProfile';
-import { STRAPI_URL } from '../../lib/strapi';
+import { STRAPI_URL, type StrapiMemberEntity } from '../../lib/strapi';
 import type { MemberLink } from '../../types/content';
 import { AreaExamples } from '../dashboard/MemberProfileForm';
 import { DateField, INVALID_DATE, MonthField } from '../ui/date-picker';
@@ -177,6 +178,37 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
   const [englishOpen, setEnglishOpen] = useState(false);
   // Conta as escolhas de situação feitas agora (não a que já veio salva): cada uma rola até os novos campos.
   const [revealCount, setRevealCount] = useState(0);
+
+  /*
+   * Orientadores: é por esta escolha que o coordenador recebe o cadastro na fila
+   * dele. Se a lista não vier, o campo some e o cadastro segue para o Host.
+   */
+  const [advisors, setAdvisors] = useState<Array<{ value: string; label: string }>>([]);
+  useEffect(() => {
+    if (!jwt || preview) return;
+    let active = true;
+    const atual = entity?.advisor as { documentId?: string; name?: string } | null | undefined;
+    listEntries<StrapiMemberEntity>('members', jwt)
+      .then((list) => {
+        if (!active) return;
+        const options = list
+          .filter(
+            (member) =>
+              member.status === 'current' &&
+              member.category === 'coordinator' &&
+              member.submissionStatus === 'approved' &&
+              member.documentId !== entity?.documentId,
+          )
+          .map((member) => ({ value: member.documentId, label: member.name }));
+        if (atual?.documentId && !options.some((option) => option.value === atual.documentId))
+          options.push({ value: atual.documentId, label: atual.name ?? '' });
+        setAdvisors(options.sort((a, b) => a.label.localeCompare(b.label, locale)));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [entity, jwt, locale, preview]);
 
   const existingPhoto = photoUrl(entity);
   const hasExistingPhoto = Boolean(entity?.photo);
@@ -374,6 +406,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
     setBusy(true);
     try {
       const payload = memberPayload(withSex(draft), links, originalLinks);
+      if (advisors.length) payload.advisor = { set: current && draft.advisor ? [draft.advisor] : [] };
       if (photo) payload.photo = await uploadImage(photo, jwt);
       if (entity?.documentId) await updateEntry('members', String(entity.documentId), payload, jwt);
       else await createEntry('members', payload, jwt);
@@ -385,7 +418,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
     }
   };
 
-  const photoSrc = photoPreview || existingPhoto;
+  const foto = useImagem(photoPreview || existingPhoto);
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="register-form" aria-busy={busy}>
@@ -418,8 +451,8 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
             aria-hidden="true"
             onClick={() => photoInputRef.current?.click()}
           >
-            {photoSrc ? (
-              <img src={photoSrc} alt="" />
+            {foto.src ? (
+              <img {...foto} alt="" />
             ) : (
               <svg viewBox="0 0 120 120" className="register-form__silhouette" aria-hidden="true">
                 <circle cx="60" cy="46" r="21" />
@@ -611,6 +644,28 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
                       </>,
                       { extra: <AreaExamples locale={locale} className="register-form__help-button" /> },
                     )}
+                    {advisors.length > 0 &&
+                      section(
+                        'advisor',
+                        ICONS.cap,
+                        t.advisor.title,
+                        t.advisor.help,
+                        <select
+                          {...inputProps('advisor')}
+                          className="register-form__input"
+                          aria-labelledby={`${fieldId('advisor')}-title`}
+                          value={draft.advisor}
+                          onChange={(event) => update({ advisor: event.target.value })}
+                        >
+                          <option value="">{t.advisor.none}</option>
+                          {advisors.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>,
+                        { optional: true },
+                      )}
                   </>
                 )}
 

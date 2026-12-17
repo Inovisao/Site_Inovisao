@@ -1,4 +1,5 @@
 import { errors } from '@strapi/utils';
+import { CAMPOS_DE_SESSAO, codigoNoPrazo, sessaoValeu } from '../../utils/sessoes';
 import { checkCode, CODE_TTL_MINUTES, encodeCode, newStoredCode } from '../../utils/emailCode';
 
 /*
@@ -19,6 +20,26 @@ const USER_UID = 'plugin::users-permissions.user';
 type Factory = (deps: { strapi: any }) => Record<string, any>;
 
 export default (plugin: any) => {
+  Object.assign(plugin.contentTypes.user.schema.attributes, CAMPOS_DE_SESSAO);
+
+  // Sessão aberta antes da última troca de senha não vale mais (ver utils/sessoes.ts).
+  const jwtFactory: Factory = plugin.services.jwt;
+  plugin.services.jwt = (deps: { strapi: any }) => {
+    const service = jwtFactory(deps);
+    return {
+      ...service,
+      async verify(token: string) {
+        const payload = await service.verify(token);
+        if (payload?.id === undefined) return payload;
+        const conta = await deps.strapi.db
+          .query(USER_UID)
+          .findOne({ where: { id: payload.id }, select: ['id', 'sessoesDesde'] });
+        if (conta && !sessaoValeu(payload.iat, conta.sessoesDesde)) throw new Error('Invalid token.');
+        return payload;
+      },
+    };
+  };
+
   const userFactory: Factory = plugin.services.user;
   plugin.services.user = (deps: { strapi: any }) => {
     const service = userFactory(deps);
@@ -65,6 +86,17 @@ export default (plugin: any) => {
 
     return {
       ...controller,
+
+      async resetPassword(ctx: any) {
+        const { code } = (ctx.request.body ?? {}) as { code?: unknown };
+        const conta =
+          typeof code === 'string' && code
+            ? await strapi.db.query(USER_UID).findOne({ where: { resetPasswordToken: code } })
+            : null;
+        // Mesma resposta do código desconhecido.
+        if (conta && !codigoNoPrazo(conta.codigoValidoAte)) throw new ValidationError('Incorrect code provided');
+        return controller.resetPassword(ctx);
+      },
 
       async emailConfirmation() {
         throw new ValidationError('Invalid token');

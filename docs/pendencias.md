@@ -1,7 +1,9 @@
 # Pendências — o que falta, e por quê
 
 Lista viva do que está em aberto no projeto, para quem (ou qual agente) pegar o
-trabalho em outra sessão. Última revisão: 16 de dezembro de 2026.
+trabalho em outra sessão. Última revisão: 17 de dezembro de 2026.
+
+Para abrir o portal às pessoas, siga [lancamento.md](lancamento.md).
 
 Ver também o [plano de melhorias por área](plano-melhorias-por-area.md) e como
 preparar o [ambiente de desenvolvimento](desenvolvimento.md).
@@ -10,19 +12,14 @@ O site está no ar: Neon (banco) → Render (API, `inovisao-api.onrender.com`) �
 Vercel (site, `inovisao.vercel.app`). O portal funciona, com conta de Host
 criada e auditoria operando.
 
-## Bloqueia cadastrar gente de verdade
-
-| Pendência | O que acontece sem isso | Onde resolver |
-| --- | --- | --- |
-| **Balde R2** | As fotos enviadas pelo portal vão para o disco do Render, **apagado a cada publicação**. O banco segue apontando para arquivos que não existem mais — não basta reenviar, é preciso limpar registro quebrado. | [deploy.md](deploy.md) §2 |
-
 ## Importante, mas não bloqueia
 
 | Pendência | O que acontece sem isso | Onde resolver |
 | --- | --- | --- |
-| **Segunda conta de Host** | Perder a senha do único Host obriga a recuperar o portal pelo admin do Strapi. | Portal → Contas |
-| **SMTP** | "Esqueci a senha" não funciona para ninguém, e o cadastro não confirma e-mail. | [deploy.md](deploy.md) §5 |
-| **Login pelo Google** | O botão existe e falha: faltam as credenciais nos dois consoles. | [deploy.md](deploy.md) §5 |
+| **Segunda conta de Host** | Perder a senha do único Host obriga a recuperar o portal pelo admin do Strapi. | Portal → Contas → Convidar pessoa, papel Host |
+| **SMTP** | Ninguém recebe aviso de aprovação nem recupera a senha sozinho. O portal diz isso na tela, e o Host resolve com **Contas → Link de acesso**. | [deploy.md](deploy.md) §5 |
+| **Login pelo Google** | O botão só aparece quando as credenciais existem. Sem elas, entra-se com e-mail e senha. | [deploy.md](deploy.md) §7 |
+| **Balde R2** | Sem ele as fotos ficam no banco, que é permanente: nada se perde. O balde passa a valer a pena com muitas fotos, pelo espaço do Neon. Fotos enviadas antes desta mudança sumiram e precisam ser reenviadas. | [deploy.md](deploy.md) §2 |
 | **Plano do Render** | No gratuito o serviço dorme após 15 min; a primeira visita do dia espera ele acordar. | Painel do Render |
 | **Origens de pré-visualização** | As publicações de teste da Vercel (`inovisao-git-*.vercel.app`) carregam sem dados, porque não estão em `INOVISAO_SITE_ORIGINS`. | Variável no Render |
 

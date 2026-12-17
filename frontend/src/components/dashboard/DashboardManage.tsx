@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import type { DashboardFormTranslations, DashboardTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
@@ -7,6 +7,7 @@ import MemberProfileForm from './MemberProfileForm';
 import { DateField, INVALID_DATE } from '../ui/date-picker';
 import type { Collection } from '../../lib/adminApi';
 import { createEntry, deleteEntry, mensagemDeErro, updateEntry, uploadImage } from '../../lib/adminApi';
+import { mediaUrl, type StrapiMediaEntity } from '../../lib/strapi';
 import type { StrapiEventEntity, StrapiMemberEntity, StrapiProjectEntity } from '../../lib/strapi';
 import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD_CLASSES, FOCUS_RING, INPUT_CLASSES, ROW } from './dashboardUi';
 
@@ -38,6 +39,9 @@ interface FieldDef {
   translatable?: boolean;
   options?: Array<{ value: string; label: string }>;
   hint?: string;
+  // Limites de um campo numérico.
+  min?: number;
+  max?: number;
   // Só aparece quando a condição vale para os valores atuais (ex.: campos de ex-integrante).
   visibleWhen?: (values: Record<string, unknown>) => boolean;
   // Ocupa a linha inteira do grid.
@@ -46,6 +50,14 @@ interface FieldDef {
 
 type FieldValue = string | boolean | string[] | File | null;
 type FormValues = Record<string, FieldValue>;
+
+// Valor de um campo de imagem quando a pessoa pediu para tirar a atual.
+const SEM_IMAGEM = 'remover';
+// O mesmo limite do servidor (ver config/plugins.ts no backend).
+const IMAGEM_MAX_BYTES = 10 * 1024 * 1024;
+// Acima disto, procurar rolando a lista deixa de ser razoável.
+const LINHAS_SEM_BUSCA = 8;
+const semAcento = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 
 
@@ -90,6 +102,8 @@ const toDateTimeInput = (value?: string | null): string => {
 interface EntityRow {
   documentId: string;
   label: string;
+  // Segunda linha: o que distingue registros de mesmo nome (a data do compromisso).
+  detail?: string;
   // Selo de situação da submissão (pendente/aprovado/recusado).
   badge?: ReactNode;
   // Parecer deixado pela auditoria, quando houver.
@@ -115,6 +129,10 @@ interface ManagePanelProps {
   // Sem caixa nem título próprio: usado dentro das abas de Cadastros.
   bare?: boolean;
   submitLabel?: string;
+  // Host: salvar já publica, e guardar como pendente é a outra opção.
+  canPublish?: boolean;
+  // Cadastro de pessoa: o Host cadastra quem ainda não mandou foto.
+  photoRequired?: boolean;
 }
 
 function initialValues(fields: FieldDef[], entity?: Record<string, unknown>): FormValues {
@@ -198,6 +216,7 @@ async function buildPayload(fields: FieldDef[], values: FormValues, jwt: string)
       case 'image':
         // Só envia quando um arquivo novo foi escolhido; caso contrário mantém a imagem atual.
         if (value instanceof File) payload[field.name] = await uploadImage(value, jwt);
+        else if (value === SEM_IMAGEM) payload[field.name] = null;
         break;
       case 'relationOne':
         payload[field.name] = { set: value ? [String(value)] : [] };
@@ -248,6 +267,72 @@ function DateTimeField({ id, value, onChange, locale }: { id: string; value: str
   );
 }
 
+// Escolher, conferir e tirar a imagem: antes ela só aparecia depois de salva.
+function ImageField({
+  id,
+  value,
+  current,
+  onChange,
+  labels,
+}: {
+  id: string;
+  value: FieldValue;
+  current?: string;
+  onChange: (next: FieldValue) => void;
+  labels: DashboardTranslations['manage'];
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [invalida, setInvalida] = useState(false);
+  const [local, setLocal] = useState<string | undefined>();
+  useEffect(() => {
+    if (!(value instanceof File)) return setLocal(undefined);
+    const url = URL.createObjectURL(value);
+    setLocal(url);
+    return () => URL.revokeObjectURL(url);
+  }, [value]);
+  const mostrada = local ?? (value === SEM_IMAGEM ? undefined : current);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {mostrada && (
+        <img src={mostrada} alt="" className="aspect-video w-full max-w-xs rounded-xl border border-[#202863]/10 bg-[#f4f6fb] object-cover" />
+      )}
+      <input
+        ref={inputRef}
+        id={id}
+        type="file"
+        accept="image/*"
+        aria-describedby={invalida ? `${id}-erro` : undefined}
+        onChange={(event) => {
+          const arquivo = event.currentTarget.files?.[0] ?? null;
+          const recusada = !!arquivo && (!arquivo.type.startsWith('image/') || arquivo.size > IMAGEM_MAX_BYTES);
+          setInvalida(recusada);
+          if (recusada) event.currentTarget.value = '';
+          onChange(recusada ? null : arquivo);
+        }}
+        className="w-full min-w-0 text-sm text-[#40527a] file:mr-3 file:rounded-full file:border-0 file:bg-[#dfe9ff] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#202863]"
+      />
+      {invalida && (
+        <p id={`${id}-erro`} role="alert" className="text-xs font-medium text-[#a63b32]">
+          {labels.imageInvalid}
+        </p>
+      )}
+      {mostrada && (
+        <button
+          type="button"
+          onClick={() => {
+            if (inputRef.current) inputRef.current.value = '';
+            onChange(current ? SEM_IMAGEM : null);
+          }}
+          className={`${BUTTON_DANGER} self-start`}
+        >
+          {labels.removeImageLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Field({
   field,
   label,
@@ -255,6 +340,7 @@ function Field({
   onChange,
   labels,
   locale,
+  currentImage,
 }: {
   field: FieldDef;
   label: string;
@@ -262,6 +348,7 @@ function Field({
   onChange: (next: FieldValue) => void;
   labels: DashboardTranslations['manage'];
   locale: Locale;
+  currentImage?: string;
 }) {
   const id = `${field.name}-${label.replace(/\s+/g, '-').toLowerCase()}`;
 
@@ -378,13 +465,7 @@ function Field({
       )}
 
       {field.kind === 'image' && (
-        <input
-          id={id}
-          type="file"
-          accept="image/*"
-          onChange={(event) => onChange(event.currentTarget.files?.[0] ?? null)}
-          className="text-sm text-[#40527a] file:mr-3 file:rounded-full file:border-0 file:bg-[#dfe9ff] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#202863]"
-        />
+        <ImageField id={id} value={value} current={currentImage} onChange={onChange} labels={labels} />
       )}
 
       {field.kind === 'date' && (
@@ -406,6 +487,8 @@ function Field({
         <input
           id={id}
           type={field.kind === 'number' ? 'number' : 'text'}
+          min={field.min}
+          max={field.max}
           value={String(value ?? '')}
           onChange={(event) => onChange(event.currentTarget.value)}
           className={INPUT_CLASSES}
@@ -430,6 +513,8 @@ export default function ManagePanel({
   scopeHint,
   bare = false,
   submitLabel,
+  canPublish = false,
+  photoRequired,
 }: ManagePanelProps) {
   // null = formulário fechado; '' = criando; documentId = editando aquele registro.
   const [editing, setEditing] = useState<string | null>(null);
@@ -442,6 +527,24 @@ export default function ManagePanel({
 
   const visibleFields = fields.filter((field) => !field.visibleWhen || field.visibleWhen(values));
   const translatableFields = visibleFields.filter((field) => field.translatable);
+
+  const [busca, setBusca] = useState('');
+  const linhas = useMemo(() => {
+    const termo = semAcento(busca.trim());
+    return termo ? rows.filter((row) => semAcento(`${row.label} ${row.detail ?? ''}`).includes(termo)) : rows;
+  }, [busca, rows]);
+  // O formulário abre no alto da lista: quem clicou em "Editar" lá embaixo é levado até ele.
+  const formRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editing === null) return;
+    const alvo = formRef.current;
+    alvo?.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth', block: 'start' });
+    alvo?.querySelector<HTMLElement>('input:not([type=file]), textarea, select')?.focus({ preventScroll: true });
+  }, [editing, shouldReduceMotion]);
+
+  const registro = editing ? entityById.get(editing) : undefined;
+  // Quem já está no ar continua no ar ao ser editado: só se decide publicar o que não está.
+  const decidePublicar = canPublish && registro?.submissionStatus !== 'approved';
 
   const openForm = (documentId: string) => {
     setError(null);
@@ -467,11 +570,29 @@ export default function ManagePanel({
       return;
     }
 
+    const foraDoLimite = visibleFields.find((field) => {
+      const valor = values[field.name];
+      if (field.kind !== 'number' || valor === '' || valor === undefined) return false;
+      const numero = Number(valor);
+      return Number.isNaN(numero) || numero < (field.min ?? -Infinity) || numero > (field.max ?? Infinity);
+    });
+    if (foraDoLimite) {
+      setError(
+        labels.rangeError
+          .replace('{field}', formLabels.fields[foraDoLimite.name] ?? foraDoLimite.name)
+          .replace('{min}', String(foraDoLimite.min ?? '—'))
+          .replace('{max}', String(foraDoLimite.max ?? '—')),
+      );
+      return;
+    }
+    const botao = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+
     setBusy(true);
     setError(null);
 
     try {
       const payload = await buildPayload(fields, values, jwt);
+      if (decidePublicar) payload.submissionStatus = botao?.value === 'pending' ? 'pending' : 'approved';
       if (editing === '') {
         await createEntry(collection, payload, jwt);
       } else {
@@ -486,8 +607,9 @@ export default function ManagePanel({
     }
   };
 
-  const handleDelete = async (documentId: string) => {
-    if (!window.confirm(formLabels.confirmDelete)) return;
+  const handleDelete = async ({ documentId, label }: EntityRow) => {
+    // O nome na pergunta: com a lista cheia, é fácil ter clicado na linha vizinha.
+    if (!window.confirm(`${label}\n\n${formLabels.confirmDelete}`)) return;
 
     setBusy(true);
     setError(null);
@@ -526,47 +648,11 @@ export default function ManagePanel({
         </p>
       )}
 
-      {rows.length === 0 ? (
-        <p className="py-6 text-sm text-slate-500">{formLabels.emptyState}</p>
-      ) : (
-        <ul className="mt-4">
-          {rows.map((row) => (
-            <li key={row.documentId} className={`${ROW} ${editing === row.documentId ? 'bg-white/80' : ''}`}>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-sm font-bold text-[#101d70]">{row.label}</p>
-                  {row.badge}
-                </div>
-                <p className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-md bg-[#f4f6fb] px-2 py-0.5 font-mono text-[0.66rem] text-[#5a6a92]">
-                  <span className="font-sans font-bold uppercase tracking-wide text-[#8894b4]">{labels.idLabel}</span>
-                  <span className="truncate">{row.documentId}</span>
-                </p>
-                {row.note && (
-                  <p className="mt-1.5 rounded-lg bg-[#f4f6fb] px-3 py-2 text-xs leading-snug text-[#40527a]">
-                    <span className="font-bold uppercase tracking-wide text-[#8894b4]">{labels.reviewNoteLabel}: </span>
-                    {row.note}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => openForm(row.documentId)}
-                className={`inline-flex min-h-9 items-center rounded-full bg-[#eaf0fb] px-4 py-1.5 text-xs font-bold text-[#202863] transition duration-200 hover:bg-[#dfe9ff] ${FOCUS_RING}`}
-              >
-                {formLabels.editLabel}
-              </button>
-              <button type="button" disabled={busy} onClick={() => handleDelete(row.documentId)} className={BUTTON_DANGER}>
-                {formLabels.deleteLabel}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
+      <div ref={formRef} className="scroll-mt-28">
       <AnimatePresence initial={false}>
         {editing !== null && collection === 'members' && (
           <motion.div key={`member-${editing}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <MemberProfileForm locale={locale} entity={editing ? entityById.get(editing) : undefined} fields={fields} jwt={jwt} labels={labels} savingLabel={stateLabels.saving} submitLabel={submitLabel}
+            <MemberProfileForm locale={locale} entity={editing ? entityById.get(editing) : undefined} fields={fields} jwt={jwt} labels={labels} savingLabel={stateLabels.saving} submitLabel={submitLabel} canPublish={decidePublicar} photoRequired={photoRequired}
               onSaved={() => { closeForm(); onChanged(); }} onCancel={closeForm} />
           </motion.div>
         )}
@@ -590,6 +676,7 @@ export default function ManagePanel({
                     onChange={(next) => setValues((current) => ({ ...current, [field.name]: next }))}
                     labels={labels}
                     locale={locale}
+                    currentImage={field.kind === 'image' ? mediaUrl(registro?.[field.name] as StrapiMediaEntity | null) || undefined : undefined}
                   />
                 </div>
               ))}
@@ -658,8 +745,13 @@ export default function ManagePanel({
                     aria-hidden="true"
                   />
                 )}
-                {busy ? stateLabels.saving : (submitLabel ?? labels.saveLabel)}
+                {busy ? stateLabels.saving : (decidePublicar ? labels.publishLabel : (submitLabel ?? labels.saveLabel))}
               </button>
+              {decidePublicar && (
+                <button type="submit" value="pending" disabled={busy} className={BUTTON_SECONDARY}>
+                  {labels.savePendingLabel}
+                </button>
+              )}
               <button type="button" onClick={closeForm} className={BUTTON_SECONDARY}>
                 {labels.cancelLabel}
               </button>
@@ -667,6 +759,58 @@ export default function ManagePanel({
           </motion.form>
         )}
       </AnimatePresence>
+      </div>
+
+      {rows.length > LINHAS_SEM_BUSCA && (
+        <input
+          type="search"
+          value={busca}
+          onChange={(event) => setBusca(event.currentTarget.value)}
+          aria-label={`${labels.searchLabel}: ${formLabels.heading}`}
+          placeholder={labels.searchLabel}
+          className={`${INPUT_CLASSES} mt-4 sm:max-w-sm`}
+        />
+      )}
+
+      {rows.length === 0 ? (
+        <p className="py-6 text-sm text-slate-500">{formLabels.emptyState}</p>
+      ) : linhas.length === 0 ? (
+        <p className="py-6 text-sm text-slate-500">{labels.searchEmpty}</p>
+      ) : (
+        <ul className="mt-4">
+          {linhas.map((row) => (
+            <li key={row.documentId} className={`${ROW} ${editing === row.documentId ? 'bg-white/80' : ''}`}>
+              <div className="min-w-0 flex-1 basis-full sm:basis-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-bold leading-snug text-[#101d70]">{row.label}</p>
+                  {row.badge}
+                </div>
+                {row.detail && <p className="mt-0.5 text-xs font-medium text-[#5a6a92]">{row.detail}</p>}
+                <p className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-md bg-[#f4f6fb] px-2 py-0.5 font-mono text-[0.66rem] text-[#5a6a92]">
+                  <span className="font-sans font-bold uppercase tracking-wide text-[#8894b4]">{labels.idLabel}</span>
+                  <span className="truncate">{row.documentId}</span>
+                </p>
+                {row.note && (
+                  <p className="mt-1.5 rounded-lg bg-[#f4f6fb] px-3 py-2 text-xs leading-snug text-[#40527a]">
+                    <span className="font-bold uppercase tracking-wide text-[#8894b4]">{labels.reviewNoteLabel}: </span>
+                    {row.note}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => openForm(row.documentId)}
+                className={`inline-flex min-h-9 items-center rounded-full bg-[#eaf0fb] px-4 py-1.5 text-xs font-bold text-[#202863] transition duration-200 hover:bg-[#dfe9ff] ${FOCUS_RING}`}
+              >
+                {formLabels.editLabel}
+              </button>
+              <button type="button" disabled={busy} onClick={() => handleDelete(row)} className={BUTTON_DANGER}>
+                {formLabels.deleteLabel}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   );
 }

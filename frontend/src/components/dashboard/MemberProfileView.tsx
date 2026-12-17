@@ -88,11 +88,13 @@ export default function MemberProfileView({
   const hl = (on?: boolean) => (on ? `${CARD_HIGHLIGHT} px-1.5 py-0.5` : '');
 
   return (
-    <div className={`grid grid-cols-1 items-start gap-5 ${compact ? 'max-w-[335px]' : 'md:grid-cols-[minmax(240px,335px)_minmax(0,1fr)]'}`}>
+    // As colunas seguem a largura do lugar, não a da janela: na auditoria o perfil divide a tela com outro.
+    <div className="@container">
+    <div className={`grid grid-cols-1 items-start gap-5 ${compact ? 'max-w-[335px]' : '@2xl:grid-cols-[minmax(240px,335px)_minmax(0,1fr)]'}`}>
       <PeopleMemberCard member={member} portraitLabel={portraitLabel} includeAnchorId={false} highlights={highlights.card} />
 
       {!compact && (
-        <article className="relative flex w-full flex-col rounded-xl border border-[#202863]/[0.08] bg-white p-5 shadow-[0_8px_22px_rgba(32,40,99,0.08)] sm:p-6">
+        <article className="@container relative flex w-full min-w-0 flex-col rounded-xl border border-[#202863]/[0.08] bg-white p-5 shadow-[0_8px_22px_rgba(32,40,99,0.08)] sm:p-6">
           {action && <div className="absolute right-4 top-4 z-10">{action}</div>}
 
           <div className={`shrink-0 ${action ? 'pr-12' : ''}`}>
@@ -124,7 +126,7 @@ export default function MemberProfileView({
 
             {(visibleLinks.length > 0 || highlights.details.links) && (
               <div className={hl(highlights.details.links)}>
-                <dd className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <dd className="grid grid-cols-1 gap-2 @sm:grid-cols-2">
                   {visibleLinks.slice(0, 6).map((link) => (
                     <AnimatedPublicLink key={`${link.kind}-${link.label}-${link.href ?? ''}`} link={link} shouldReduceMotion={shouldReduceMotion} />
                   ))}
@@ -135,6 +137,7 @@ export default function MemberProfileView({
           </dl>
         </article>
       )}
+    </div>
     </div>
   );
 }

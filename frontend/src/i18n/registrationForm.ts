@@ -27,6 +27,7 @@ export interface RegistrationFormTranslations {
   optional: string;
   category: { title: string; help: string };
   researcherStage: string;
+  advisor: { title: string; help: string; none: string };
   researchArea: { title: string; help: string; placeholder: string; examples: string };
   bio: { title: string; helpCurrent: string; helpFormer: string; placeholder: string; counter: string };
   period: { title: string; help: string; from: string; to: string };
@@ -68,6 +69,11 @@ export const registrationFormTranslations: Record<Locale, RegistrationFormTransl
     optional: 'Opcional',
     category: { title: 'Função', help: 'Selecione a função que você exerce no Inovisão.' },
     researcherStage: 'Etapa de pesquisa',
+    advisor: {
+      title: 'Orientador',
+      help: 'Quem orienta você no Inovisão. É essa pessoa que recebe o seu cadastro para analisar.',
+      none: 'Não sei ou não tenho orientador',
+    },
     researchArea: {
       title: 'Áreas de Atuação / Pesquisa',
       help:
@@ -135,6 +141,11 @@ export const registrationFormTranslations: Record<Locale, RegistrationFormTransl
     optional: 'Optional',
     category: { title: 'Role', help: 'Select the role you hold at Inovisão.' },
     researcherStage: 'Research stage',
+    advisor: {
+      title: 'Advisor',
+      help: 'Who advises you at Inovisão. This person receives your registration for review.',
+      none: 'I do not know or have no advisor',
+    },
     researchArea: {
       title: 'Areas of Practice / Research',
       help:

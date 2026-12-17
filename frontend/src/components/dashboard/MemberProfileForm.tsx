@@ -39,6 +39,10 @@ type Props = {
   onCancel?: () => void;
   // Modo de visualização (card Demo): valida tudo normalmente, mas não envia nada.
   preview?: boolean;
+  // Host: oferece publicar na hora ou deixar na fila.
+  canPublish?: boolean;
+  // Falso para o Host, que cadastra gente de quem ainda não tem a foto.
+  photoRequired?: boolean;
 };
 
 export function AreaExamples({ locale, className = 'member-help' }: { locale: Locale; className?: string }) {
@@ -102,6 +106,8 @@ export default function MemberProfileForm({
   onSaved,
   onCancel,
   preview = false,
+  canPublish = false,
+  photoRequired = true,
 }: Props) {
   const t = memberFormTranslations[locale];
   const id = useId();
@@ -120,7 +126,11 @@ export default function MemberProfileForm({
   const [englishOpen, setEnglishOpen] = useState(false);
   const former = draft.status === 'former';
   const researcher = !former && draft.category === 'researchers';
-  const hasExistingPhoto = Boolean(entity?.photo);
+  const hasExistingPhoto = !photoRequired || Boolean(entity?.photo);
+  // É pelo orientador que o coordenador recebe a equipe dele na auditoria.
+  const advisorOptions = fields
+    .find((item) => item.name === 'advisor')
+    ?.options?.filter((option) => option.value !== entity?.documentId);
   const prefix = researcher && draft.researcherStage === 'postdoc' ? (draft.sex === 'female' ? 'Dra.' : 'Dr.') : '';
   const roleLabels = draft.sex === 'female' ? t.femaleRoles : t.roles;
   const invalidBirth =
@@ -265,6 +275,7 @@ export default function MemberProfileForm({
       });
       return;
     }
+    const botao = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     if (preview) {
       onSaved();
       return;
@@ -274,6 +285,8 @@ export default function MemberProfileForm({
       const payload = memberPayload(draft, links, originalLinks);
       if (fields.some((field) => field.name === 'displayOrder'))
         payload.displayOrder = draft.displayOrder === '' ? null : Number(draft.displayOrder);
+      if (advisorOptions && !former) payload.advisor = { set: draft.advisor ? [draft.advisor] : [] };
+      if (canPublish) payload.submissionStatus = botao?.value === 'pending' ? 'pending' : 'approved';
       if (photo) payload.photo = await uploadImage(photo, jwt);
       if (entity?.documentId) await updateEntry('members', String(entity.documentId), payload, jwt);
       else await createEntry('members', payload, jwt);
@@ -335,7 +348,7 @@ export default function MemberProfileForm({
           'sex',
           t.sex,
           sexChoices,
-          { optional: true, wide: true },
+          { wide: true },
         )}
         {field(
           'status',
@@ -423,6 +436,21 @@ export default function MemberProfileForm({
           </>,
           { disabled: former, wide: true },
         )}
+        {!former &&
+          advisorOptions &&
+          field(
+            'advisor',
+            t.advisor,
+            <select {...inputProps('advisor')} value={draft.advisor} onChange={(e) => set('advisor', e.target.value)}>
+              <option value="">{labels.noneLabel}</option>
+              {advisorOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>,
+            { optional: true, wide: true },
+          )}
         {former &&
           field(
             'academicBackground',
@@ -657,8 +685,13 @@ export default function MemberProfileForm({
       )}
       <div className="mt-6 flex flex-wrap gap-3">
         <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
-          {busy ? savingLabel : (submitLabel ?? labels.saveLabel)}
+          {busy ? savingLabel : canPublish ? labels.publishLabel : (submitLabel ?? labels.saveLabel)}
         </button>
+        {canPublish && (
+          <button type="submit" value="pending" disabled={busy} className={BUTTON_SECONDARY}>
+            {labels.savePendingLabel}
+          </button>
+        )}
         {onCancel && (
           <button type="button" disabled={busy} onClick={onCancel} className={BUTTON_SECONDARY}>
             {labels.cancelLabel}
