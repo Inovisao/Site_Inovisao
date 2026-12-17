@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { consultaInterna, limparResposta } from '../src/middlewares/revisaoPrivada';
-import { temAcessoAoPortal } from '../src/utils/submission';
+import { ehDaApi, limparResposta } from '../src/middlewares/revisaoPrivada';
+import { consultaInterna, temAcessoAoPortal } from '../src/utils/submission';
 
 /*
  * O que sai junto de um registro aprovado. O escopo de leitura protege o
@@ -64,14 +64,36 @@ test('quem audita recebe tudo, menos revisão de relance dentro de outro registr
   assert.ok(!('pendingChanges' in registro.owner));
 });
 
-test('visitante não filtra nem ordena por campo interno', () => {
-  const filtro = { filters: { reviewNote: { $contains: 'a' } } };
-  assert.equal(consultaInterna('', filtro), true);
-  assert.equal(consultaInterna('Basic abc', { sort: ['submittedByUsername:asc'] }), true);
-  assert.equal(consultaInterna('', { filters: { projects: { pendingChanges: { $notNull: 'true' } } } }), true);
-  // O site filtra pela situação, e o painel consulta com a própria sessão.
-  assert.equal(consultaInterna('', { filters: { submissionStatus: { $eq: 'approved' } } }), false);
-  assert.equal(consultaInterna('Bearer abc', filtro), false);
+test('quem não é Host não consulta por campo interno nem por dentro de relação', () => {
+  for (const consulta of [
+    { filters: { reviewNote: { $contains: 'a' } } },
+    { filters: { $or: [{ name: 'x' }, { $not: { pendingChanges: { $notNull: 'true' } } }] } },
+    { filters: { projects: { title: { $contains: 'a' } } } },
+    { sort: ['submittedByUsername:asc'] },
+    { sort: 'title:asc,owner.name:desc' },
+    { sort: { owner: { name: 'asc' } } },
+    { populate: { projects: { filters: { reviewNote: { $contains: 'a' } } } } },
+    { _q: 'parecer' },
+  ]) {
+    assert.equal(consultaInterna(consulta), true, JSON.stringify(consulta));
+  }
+
+  // O que o site e o painel pedem de verdade.
+  assert.equal(
+    consultaInterna({
+      filters: { submissionStatus: { $eq: 'approved' } },
+      populate: { projects: { fields: ['title', 'submissionStatus'] }, owner: 'true' },
+      sort: ['displayOrder:asc', 'name:asc'],
+      pagination: { page: '1' },
+    }),
+    false,
+  );
+});
+
+test('a limpeza vale também para /API em maiúsculas', () => {
+  assert.equal(ehDaApi('/API/members'), true);
+  assert.equal(ehDaApi('/api/members'), true);
+  assert.equal(ehDaApi('/admin/x'), false);
 });
 
 test('rebaixar para Candidato tira o acesso mesmo com o cadastro aprovado', () => {

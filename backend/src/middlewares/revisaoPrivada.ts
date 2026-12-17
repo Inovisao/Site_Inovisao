@@ -1,5 +1,5 @@
 import type { Core } from '@strapi/strapi';
-import { isHost } from '../utils/submission';
+import { AUDITADAS, CONTROLE, isHost, REVISAO } from '../utils/submission';
 
 /**
  * O que não pode sair de carona dentro de outro registro.
@@ -21,10 +21,6 @@ import { isHost } from '../utils/submission';
 export type Leitor = 'visitante' | 'conta' | 'auditor';
 type Registro = Record<string, unknown>;
 
-const REVISAO = 'pendingChanges';
-const CONTROLE = ['reviewNote', 'reviewedAt', 'reviewedByUsername', 'submittedByUsername', 'accessGranted'];
-// Relações que apontam para conteúdo auditado (integrante, projeto, publicação).
-const AUDITADAS = new Set(['owner', 'team', 'advisor', 'advisees', 'members', 'projects', 'ownedProjects', 'publications']);
 const IDENTIFICACAO = ['id', 'documentId', 'name', 'title', 'titleEn', 'submissionStatus'];
 
 // Sem a situação na resposta (quem pediu escolheu os campos), conta como não
@@ -68,33 +64,19 @@ export function limparResposta(valor: unknown, leitor: Leitor, profundidade = 0)
   }
 }
 
-/**
- * Filtrar ou ordenar por um campo interno conta tanto quanto lê-lo: com
- * `filters[reviewNote][$contains]=a`, letra por letra, o parecer sai inteiro sem
- * nunca aparecer na resposta. Visitante não consulta esses campos.
- *
- * Roda antes da autenticação, então decide pelo cabeçalho — na mesma forma que o
- * Strapi aceita. Um token inventado não passa daqui para lugar nenhum: é 401.
+/*
+ * O roteador do Strapi não diferencia maiúsculas: /API/members responde igual a
+ * /api/members, então a comparação aqui também não pode diferenciar.
  */
-export const consultaInterna = (autorizacao: string, consulta: unknown): boolean => {
-  if (/^bearer\s+\S+$/i.test(autorizacao.trim())) return false;
-  const texto = JSON.stringify(consulta ?? {});
-  return [REVISAO, ...CONTROLE].some((campo) => texto.includes(campo));
-};
+export const ehDaApi = (caminho: string): boolean => caminho.toLowerCase().startsWith('/api/');
 
 const config =
   (_config: unknown, { strapi }: { strapi: Core.Strapi }): Core.MiddlewareHandler =>
   async (ctx, next) => {
-    if (ctx.path.startsWith('/api/') && consultaInterna(ctx.get('authorization'), ctx.query)) {
-      ctx.status = 400;
-      ctx.body = { data: null, error: { status: 400, name: 'ValidationError', message: 'Invalid query' } };
-      return;
-    }
-
     await next();
 
     const corpo = ctx.body as { data?: unknown } | undefined;
-    if (!ctx.path.startsWith('/api/') || !corpo?.data) return;
+    if (!ehDaApi(ctx.path) || !corpo?.data) return;
 
     const user = ctx.state.user;
     const leitor: Leitor = !user ? 'visitante' : (await isHost(strapi, user)) ? 'auditor' : 'conta';

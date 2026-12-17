@@ -32,6 +32,8 @@ test('registro em análise não sai de carona dentro de um aprovado', async ({ r
       '/api/members?populate=*&pagination[pageSize]=100',
       '/api/members?populate[projects][fields][0]=title&populate[ownedProjects][fields][0]=title',
       `/api/projects/${documentId}`,
+      // O roteador aceita maiúsculas; a proteção precisa aceitar também.
+      '/API/members?populate=*&pagination[pageSize]=100',
     ]) {
       const resposta = await request.get(`${API}${caminho}`);
       expect(await resposta.text(), `vazou em ${caminho}`).not.toContain(marca);
@@ -42,10 +44,20 @@ test('registro em análise não sai de carona dentro de um aprovado', async ({ r
 });
 
 test('o visitante não deduz o parecer filtrando por ele', async ({ request }) => {
-  const consulta = `${API}/api/members?filters[reviewNote][$contains]=a`;
-  expect((await request.get(consulta)).status()).toBe(400);
-  // Inventar um token para passar pelo filtro não adianta.
-  expect((await request.get(consulta, { headers: { Authorization: 'Bearer inventado' } })).status()).toBe(401);
+  for (const consulta of [
+    'filters[reviewNote][$contains]=a',
+    'filters[projects][submissionStatus][$eq]=pending',
+    'sort=owner.name',
+    '_q=a',
+  ]) {
+    for (const raiz of ['/api', '/API']) {
+      const resposta = await request.get(`${API}${raiz}/members?${consulta}`);
+      expect(resposta.status(), `${raiz} ${consulta}`).toBe(400);
+    }
+    // Ter conta não muda nada: só o Host consulta esses campos.
+    const comConta = await request.get(`${API}/api/members?${consulta}`, comToken('integrante'));
+    expect(comConta.status(), `com conta: ${consulta}`).toBe(400);
+  }
 });
 
 test('a agenda interna não é pública', async ({ request }) => {
@@ -64,6 +76,22 @@ test('o link de uma pessoa abre a página já no cartão dela', async ({ page })
   await page.goto('about:blank');
   await page.goto(`/pt-br/integrantes#${ancora}`);
   await expect(page.locator(`[id="${ancora}"]`)).toBeInViewport();
+});
+
+test('no celular, a página não baixa imagem pesada', async ({ browser }) => {
+  // O símbolo e a foto do topo somavam 1,2 MB: numa rede de celular, segundos de
+  // espera antes de qualquer conteúdo.
+  const contexto = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 3 });
+  const page = await contexto.newPage();
+  const pesadas: string[] = [];
+  page.on('response', async (resposta) => {
+    if (!resposta.url().includes('/imagens/')) return;
+    const bytes = (await resposta.body().catch(() => Buffer.alloc(0))).length;
+    if (bytes > 200_000) pesadas.push(`${resposta.url()} (${Math.round(bytes / 1024)} KB)`);
+  });
+  for (const rota of ['/pt-br', '/pt-br/projetos']) await page.goto(rota, { waitUntil: 'networkidle' });
+  expect(pesadas).toEqual([]);
+  await contexto.close();
 });
 
 test('sem conexão, o login não acusa a senha', async ({ page }) => {

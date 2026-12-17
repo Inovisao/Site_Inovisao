@@ -12,6 +12,8 @@ na lista. A ordem é a de execução: primeiro o que expõe dados ou derruba a t
       traz a pessoa pendente), com parecer e nome de usuário.
 - [x] A agenda interna é lida por qualquer visitante em `/api/events`.
 - [x] Visitante podia deduzir um parecer filtrando por ele na API.
+- [x] A proteção era contornada por `/API` em maiúsculas, por filtro dentro de
+      relação e por quem tinha conta.
 - [x] Quem entrava em seguida no mesmo computador via por instantes o painel da
       pessoa anterior.
 - [x] Rebaixar alguém aprovado para Candidato não tira o acesso ao portal.
@@ -53,6 +55,8 @@ na lista. A ordem é a de execução: primeiro o que expõe dados ou derruba a t
       para mostrar só o título.
 - [x] Sem teto de espera nas leituras públicas: servidor mudo deixa a página
       "carregando" para sempre, e "tentar de novo" reaproveita a mesma espera.
+- [x] O símbolo e a foto do topo somavam 1,2 MB na Home do celular (hoje, 190 KB),
+      e as imagens eram conferidas no servidor a cada visita.
 
 ## 7. Ambiente de desenvolvimento
 

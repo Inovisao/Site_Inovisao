@@ -737,7 +737,9 @@ test.describe('trilha: navegar do módulo à competência', () => {
     await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
     await page.mouse.move(900, 400);
 
-    const abrir = page.getByRole('button', { name: /^Abrir / }).first();
+    // Só dentro da trilha: enquanto ela carrega, o primeiro "Abrir…" da página é
+    // o "Abrir menu" do site, e num servidor lento o teste clicava nele.
+    const abrir = page.locator('#dashboard-trail').getByRole('button', { name: /^Abrir / }).first();
     await expect(abrir).toBeVisible();
     // Um botão que não leva a lugar nenhum é pior que botão nenhum.
     await expect(abrir).not.toHaveAttribute('title', /breve|soon/i);

@@ -145,13 +145,13 @@ export default function WelcomeArt() {
         </g>
 
         {/*
-          Símbolo oficial do Inovisão, direto do desenho_inovisao.png (o mesmo da barra de
-          navegação e das páginas públicas), sem cópia: só a região do símbolo aparece.
+          Símbolo oficial do Inovisão, o mesmo das páginas públicas: desenho_inovisao.webp
+          é o PNG original em 1200 px, na mesma proporção. Só a região do símbolo aparece.
         */}
         <g data-art="logo" style={{ opacity: 0, scale: String(LOGO_HIDDEN_SCALE), transformOrigin: `${SCREEN_CENTER.x}px ${SCREEN_CENTER.y}px` }}>
           <g transform={LOGO_PLANE}>
             <image
-              href="/imagens/desenho_inovisao.png"
+              href="/imagens/desenho_inovisao.webp"
               x={LOGO_X - LOGO_ART.cropX * LOGO_ART.unit}
               y={LOGO_Y - LOGO_ART.cropY * LOGO_ART.unit}
               width={LOGO_ART.width * LOGO_ART.unit}

@@ -8,6 +8,12 @@ import type { HomeTranslations } from '../../i18n/translations';
  * existir — nesse caso sobra o azul institucional, que é o fundo da seção.
  */
 const HERO_PHOTO = '/imagens/hero_equipe.jpg';
+/*
+ * Versões leves da mesma foto (a original pesa 470 KB e segue como reserva e
+ * como imagem de compartilhamento). Trocou a foto? Gere de novo, em frontend/:
+ *   node -e "const s=require('sharp');for(const w of [800,1600,2400])s('public/imagens/hero_equipe.jpg').resize(w).webp({quality:80}).toFile('public/imagens/hero_equipe_'+w+'.webp')"
+ */
+const HERO_SRCSET = [800, 1600, 2400].map((w) => `/imagens/hero_equipe_${w}.webp ${w}w`).join(', ');
 
 interface Props {
   content: HomeTranslations['hero'];
@@ -33,9 +39,13 @@ const { content } = Astro.props;
     "aparece": fetchpriority alto a coloca na frente dos scripts na fila de
     download. width/height são os do arquivo — o navegador já reserva a
     proporção antes de a foto chegar.
+    sizes: a foto cobre a seção inteira, então num celular em pé quem manda na
+    largura dela é a altura da tela (16:9, daí 178vh).
   -->
   <img
     src={HERO_PHOTO}
+    srcset={HERO_SRCSET}
+    sizes="max(100vw, 178vh)"
     alt=""
     aria-hidden="true"
     width="2400"
