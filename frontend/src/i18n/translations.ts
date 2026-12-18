@@ -981,7 +981,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading members…',
         error: 'We could not load the team right now. Please try again in a moment.',
-        slow: 'The server was asleep and is waking up. This can take about half a minute.',
+        slow: 'The server was asleep and is waking up. This can take up to two minutes; the page keeps trying on its own.',
         retry: 'Try again',
       },
     },
@@ -1023,7 +1023,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading projects…',
         error: 'We could not load the projects right now. Please try again in a moment.',
-        slow: 'The server was asleep and is waking up. This can take about half a minute.',
+        slow: 'The server was asleep and is waking up. This can take up to two minutes; the page keeps trying on its own.',
         retry: 'Try again',
       },
     },
@@ -1059,7 +1059,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading publications…',
         error: 'We could not load the publications right now. Please try again in a moment.',
-        slow: 'The server was asleep and is waking up. This can take about half a minute.',
+        slow: 'The server was asleep and is waking up. This can take up to two minutes; the page keeps trying on its own.',
         retry: 'Try again',
       },
     },
@@ -1237,7 +1237,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Loading data…',
         error: 'We could not reach the server. Try again — if it keeps failing, let the coordination know.',
-        slow: 'The server was asleep and is waking up. This can take about half a minute.',
+        slow: 'The server was asleep and is waking up. This can take up to two minutes; the page keeps trying on its own.',
         retry: 'Try again',
         saving: 'Saving…',
         saved: 'Saved.',
@@ -2043,7 +2043,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando integrantes…',
         error: 'Não conseguimos carregar os integrantes agora. Tente de novo em instantes.',
-        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar até dois minutos; a página continua tentando sozinha.',
         retry: 'Tentar novamente',
       },
     },
@@ -2085,7 +2085,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando projetos…',
         error: 'Não conseguimos carregar os projetos agora. Tente de novo em instantes.',
-        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar até dois minutos; a página continua tentando sozinha.',
         retry: 'Tentar novamente',
       },
     },
@@ -2121,7 +2121,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando publicações…',
         error: 'Não conseguimos carregar as publicações agora. Tente de novo em instantes.',
-        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar até dois minutos; a página continua tentando sozinha.',
         retry: 'Tentar novamente',
       },
     },
@@ -2299,7 +2299,7 @@ export const translations: Record<Locale, Translations> = {
       states: {
         loading: 'Carregando dados…',
         error: 'Não conseguimos falar com o servidor. Tente de novo; se continuar, avise a coordenação.',
-        slow: 'O servidor estava em repouso e está acordando. Pode levar cerca de meio minuto.',
+        slow: 'O servidor estava em repouso e está acordando. Pode levar até dois minutos; a página continua tentando sozinha.',
         retry: 'Tentar novamente',
         saving: 'Salvando…',
         saved: 'Salvo.',

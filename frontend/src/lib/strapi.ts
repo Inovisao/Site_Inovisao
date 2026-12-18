@@ -34,10 +34,25 @@ export const STRAPI_URL = (import.meta.env.PUBLIC_STRAPI_URL ?? 'http://localhos
  *
  * Sem ele, uma requisição que nunca responde — servidor acordando, rede caída
  * no meio — deixa a tela em "carregando" para sempre: sem erro, sem "tentar de
- * novo", sem nada que a pessoa possa fazer. Folgado o bastante para o servidor
- * de produção acordar, que leva uns 20 segundos.
+ * novo", sem nada que a pessoa possa fazer. Vale para cada tentativa; as
+ * leituras públicas insistem por mais tempo (ver ESPERA_PELO_SERVIDOR_MS).
  */
 export const TEMPO_LIMITE_MS = 30_000;
+
+/*
+ * Quanto uma leitura pública insiste antes de mostrar o erro. No plano gratuito
+ * do Render o servidor dorme e leva até dois minutos e meio para acordar
+ * (medido: 142 s em 18/12/2026). Com uma tentativa só, de 30 s, a primeira
+ * visita depois do repouso via "não foi possível carregar" com o servidor quase
+ * de pé. Só repete o que não chegou a ter resposta: o tempo esgotado (servidor
+ * acordando segura a conexão) insiste até este teto; a falha de rede imediata
+ * (sem internet, servidor recusando) tenta só mais duas vezes, para o aviso de
+ * erro não demorar quando o problema não vai passar sozinho.
+ */
+export const ESPERA_PELO_SERVIDOR_MS = 150_000;
+const NOVAS_TENTATIVAS_DE_REDE = 2;
+
+const tempoEsgotado = (erro: unknown): boolean => erro instanceof DOMException && erro.name === 'TimeoutError';
 
 export class StrapiError extends Error {
   constructor(
@@ -285,11 +300,28 @@ export async function strapiFetch<T>(path: string, init?: RequestInit): Promise<
   if (cached && Date.now() - cached.at < READ_CACHE_TTL_MS) return cached.promise as Promise<T>;
 
   const request = (async () => {
-    const response = await fetch(`${STRAPI_URL}${path}`, {
-      signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
-      ...init,
-      headers: { Accept: 'application/json', ...(init?.headers ?? {}) },
-    });
+    const inicio = Date.now();
+    let falhasDeRede = 0;
+    let response: Response;
+    for (;;) {
+      try {
+        response = await fetch(`${STRAPI_URL}${path}`, {
+          signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
+          ...init,
+          headers: { Accept: 'application/json', ...(init?.headers ?? {}) },
+        });
+        break;
+      } catch (erro) {
+        // Quem passou o próprio signal decide quando parar; escrita não se repete.
+        if (!cacheable || init?.signal) throw erro;
+        if (tempoEsgotado(erro)) {
+          if (Date.now() - inicio + TEMPO_LIMITE_MS > ESPERA_PELO_SERVIDOR_MS) throw erro;
+        } else if (!(erro instanceof TypeError) || ++falhasDeRede > NOVAS_TENTATIVAS_DE_REDE) {
+          throw erro;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+    }
 
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;

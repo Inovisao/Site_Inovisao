@@ -125,6 +125,22 @@ test('a espera longa é explicada em vez de parecer travada', async ({ page }) =
   await expect(page.getByText('O servidor estava em repouso')).toBeHidden({ timeout: 10_000 });
 });
 
+test('servidor acordando: a página insiste sozinha em vez de mostrar erro', async ({ page }) => {
+  let tentativas = 0;
+  await page.route(`${API}/api/projects**`, async (rota) => {
+    tentativas += 1;
+    if (tentativas === 1) return rota.abort();
+    const resposta = await rota.fetch();
+    const corpo = await resposta.json();
+    if (corpo.data?.[0]) corpo.data[0].title = 'Projeto que chegou na segunda';
+    await rota.fulfill({ response: resposta, json: corpo });
+  });
+  await page.goto('/pt-br/projetos');
+  await expect(page.getByRole('button', { name: /Projeto que chegou na segunda/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Não conseguimos carregar')).toHaveCount(0);
+  expect(tentativas).toBeGreaterThan(1);
+});
+
 test('a área de interessados leva à coordenação, sem prometer aviso', async ({ page }) => {
   await page.goto('/pt-br/painel?candidate=1');
   await expect(page.getByRole('link', { name: 'Falar com a coordenação' })).toHaveAttribute('href', '/pt-br/integrantes');
