@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useMemo } from 'react';
 import type { HomeTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
@@ -9,6 +9,7 @@ import { useStrapiResource } from '../../lib/useStrapiResource';
 import DataState from '../common/DataState';
 import { memberAnchorId } from '../people/memberAnchor';
 import { CategoryGlyph, ProjectCover } from '../projects/ProjectsDirectory';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface HomeFeaturedProps {
   content: HomeTranslations;
@@ -59,7 +60,7 @@ function MemberThumb({ member, label }: { member: Member; label: string }) {
  * em destaque e a prévia da equipe. Tudo vem do Strapi — dos mesmos cadastros
  * que alimentam as páginas de Projetos e Integrantes.
  */
-export default function HomeFeatured({ content, projects, people, locale }: HomeFeaturedProps) {
+function HomeFeatured({ content, projects, people, locale }: HomeFeaturedProps) {
   const shouldReduceMotion = useReducedMotion();
 
   // Projetos e integrantes cadastrados no painel.
@@ -112,18 +113,18 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
     <>
       <section className="bg-white px-5 py-20 sm:px-8" aria-labelledby="home-research-heading">
         <div className="mx-auto max-w-[1432px]">
-          <motion.div className="mx-auto max-w-2xl text-center" {...reveal()}>
+          <m.div className="mx-auto max-w-2xl text-center" {...reveal()}>
             <h2 id="home-research-heading" className="text-3xl font-bold text-[#101d70] sm:text-4xl">
               {content.research.heading}
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#40527a] sm:text-lg">{content.research.paragraph}</p>
-          </motion.div>
+          </m.div>
 
           {status !== 'ready' && <DataState status={status} labels={projects.states} onRetry={reload} />}
 
           <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {researchAreas.map((area, index) => (
-              <motion.article
+              <m.article
                 key={area.id}
                 // Luz que segue o ponteiro dentro do cartão (styles/motion.css).
                 data-spotlight=""
@@ -142,7 +143,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
                 <p className="mt-2 text-sm leading-relaxed text-[#40527a]">
                   {content.research.countLabel.replace('{count}', String(area.count))}
                 </p>
-              </motion.article>
+              </m.article>
             ))}
           </div>
         </div>
@@ -150,7 +151,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
 
       <section className="border-t border-[#202863]/10 bg-[#f7f9fd] px-5 py-20 sm:px-8" aria-labelledby="home-projects-heading">
         <div className="mx-auto max-w-[1432px]">
-          <motion.div className="flex flex-wrap items-end justify-between gap-4" {...reveal()}>
+          <m.div className="flex flex-wrap items-end justify-between gap-4" {...reveal()}>
             <div className="max-w-2xl">
               <h2 id="home-projects-heading" className="text-3xl font-bold text-[#101d70] sm:text-4xl">
                 {content.featuredProjects.heading}
@@ -166,7 +167,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h13m0 0-5-5m5 5-5 5" />
               </svg>
             </a>
-          </motion.div>
+          </m.div>
 
           {status === 'ready' && featuredProjects.length === 0 && (
             <p className="mt-10 text-center text-slate-500">{projects.emptyState}</p>
@@ -174,7 +175,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
 
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {featuredProjects.map((project, index) => (
-              <motion.article key={project.id} {...reveal(index * 0.08)}>
+              <m.article key={project.id} {...reveal(index * 0.08)}>
                 {/* O cartão inteiro abre o painel de detalhes daquele projeto na página de Projetos (?project=<id>). */}
                 <a
                   href={`${content.featuredProjects.viewAllHref}?project=${encodeURIComponent(project.id)}`}
@@ -194,7 +195,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
                     </span>
                   </div>
                 </a>
-              </motion.article>
+              </m.article>
             ))}
           </div>
         </div>
@@ -202,12 +203,12 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
 
       <section className="bg-white px-5 py-20 sm:px-8" aria-labelledby="home-team-heading">
         <div className="mx-auto max-w-[1432px]">
-          <motion.div className="mx-auto max-w-2xl text-center" {...reveal()}>
+          <m.div className="mx-auto max-w-2xl text-center" {...reveal()}>
             <h2 id="home-team-heading" className="text-3xl font-bold text-[#101d70] sm:text-4xl">
               {content.team.heading}
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#40527a] sm:text-lg">{content.team.paragraph}</p>
-          </motion.div>
+          </m.div>
 
           {status === 'ready' && previewMembers.length === 0 && (
             <p className="mt-10 text-center text-slate-500">{people.emptyState}</p>
@@ -215,7 +216,7 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
 
           <ul className="mt-12 grid grid-cols-2 justify-center gap-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
             {previewMembers.map((member, index) => (
-              <motion.li key={member.id} className="flex flex-col items-center text-center" {...reveal(index * 0.05)}>
+              <m.li key={member.id} className="flex flex-col items-center text-center" {...reveal(index * 0.05)}>
                 {/* Leva ao card da pessoa na página de Integrantes, pela âncora derivada do nome. */}
                 <a
                   href={`${content.team.viewAllHref}#${memberAnchorId(member.name)}`}
@@ -229,20 +230,22 @@ export default function HomeFeatured({ content, projects, people, locale }: Home
                   {member.status === 'current' ? member.role : ''}
                 </p>
                 </a>
-              </motion.li>
+              </m.li>
             ))}
           </ul>
 
-          <motion.div className="mt-12 text-center" {...reveal()}>
+          <m.div className="mt-12 text-center" {...reveal()}>
             <a
               href={content.team.viewAllHref}
               className={`inline-flex items-center rounded-md border border-[#202863] px-7 py-3 text-sm font-bold text-[#202863] transition hover:bg-[#202863] hover:text-white ${FOCUS_RING}`}
             >
               {content.team.viewAllLabel}
             </a>
-          </motion.div>
+          </m.div>
         </div>
       </section>
     </>
   );
 }
+
+export default comMovimento(HomeFeatured);

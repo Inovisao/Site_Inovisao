@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type ForwardedRef,
 } from 'react';
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
+import { m, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 
 const PASSWORD_MASK_CHARACTER = '\u2022';
 
@@ -168,7 +168,7 @@ const SmoothInput = forwardRef<HTMLInputElement, SmoothInputProps>(
           }}
         />
         <span ref={measureRef} aria-hidden="true" className="pointer-events-none invisible fixed left-0 top-0 whitespace-pre" />
-        <motion.span
+        <m.span
           aria-hidden="true"
           className={`pointer-events-none fixed left-0 top-0 z-[60] w-px ${caretClassName}`}
           style={{ x: springCaretLeft, y: caretTop, height: caretHeight, opacity: caretOpacity }}

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Translations } from '../../i18n/translations';
@@ -105,14 +105,14 @@ export default function MembersOnlyNotice({ content, joinHref, backHref, onClose
   };
 
   return (
-    <motion.div
+    <m.div
       className="members-notice-overlay"
       initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
       animate={{ opacity: 1, backdropFilter: 'blur(5px)' }}
       exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
       transition={{ duration: reduce ? 0.12 : 0.35, ease: 'easeOut' }}
     >
-      <motion.div
+      <m.div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -164,7 +164,7 @@ export default function MembersOnlyNotice({ content, joinHref, backHref, onClose
             <Arrow />
           </a>
         </div>
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }

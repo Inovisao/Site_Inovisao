@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { DashboardTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
@@ -373,7 +373,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                 const key = `${item.collection}-${item.documentId}`;
                 const busy = busyId === key;
                 return (
-                  <motion.li
+                  <m.li
                     key={key}
                     layout={!shouldReduceMotion}
                     initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -442,7 +442,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
 
                         <AnimatePresence initial={false}>
                           {openDossier === key && (
-                            <motion.div
+                            <m.div
                               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                               animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
                               exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -481,7 +481,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                                   </div>
                                 ))}
                               </dl>
-                            </motion.div>
+                            </m.div>
                           )}
                         </AnimatePresence>
 
@@ -592,7 +592,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                     {/* Recusar exclui a conta: confirmação explícita antes. */}
                     <AnimatePresence initial={false}>
                       {confirmingRefusal === key && (
-                        <motion.div
+                        <m.div
                           role="alertdialog"
                           aria-label={review.member.refuseLabel}
                           initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -622,10 +622,10 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
                               </button>
                             </div>
                           </div>
-                        </motion.div>
+                        </m.div>
                       )}
                     </AnimatePresence>
-                  </motion.li>
+                  </m.li>
                 );
               })}
             </AnimatePresence>
@@ -642,7 +642,7 @@ export default function DashboardReview({ content, items, jwt, locale, portraitL
       </div>
       <div className="relative px-6 py-3 pl-8">
         {history.length > 0 && (
-          <motion.span
+          <m.span
             aria-hidden="true"
             className="absolute bottom-3 left-[1.35rem] top-3 w-px origin-top bg-gradient-to-b from-[#2f6be6]/60 via-[#202863]/20 to-transparent"
             initial={shouldReduceMotion ? false : { scaleY: 0 }}

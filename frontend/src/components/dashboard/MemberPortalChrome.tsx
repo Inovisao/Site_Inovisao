@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Locale } from '../../i18n/config';
 import type { DashboardTranslations } from '../../i18n/translations';
@@ -101,7 +101,7 @@ function LockGlyph({ unlocking, className }: { unlocking: boolean; className: st
   const animateOpen = unlocking && !shouldReduceMotion;
 
   return (
-    <motion.svg
+    <m.svg
       viewBox="0 0 24 24"
       className={className}
       fill="none"
@@ -114,14 +114,14 @@ function LockGlyph({ unlocking, className }: { unlocking: boolean; className: st
       transition={{ duration: shouldReduceMotion ? 0 : 0.85, ease: EASE }}
     >
       <rect x="5.5" y="10" width="13" height="9" rx="2" />
-      <motion.path
+      <m.path
         strokeLinecap="round"
         d="M8 10V7a4 4 0 0 1 8 0v3"
         animate={animateOpen ? { y: [0, -2, -2], rotate: [0, -18, -18] } : { y: 0, rotate: 0 }}
         style={{ transformOrigin: '16px 10px' }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.42, ease: 'easeOut' }}
       />
-    </motion.svg>
+    </m.svg>
   );
 }
 
@@ -164,7 +164,7 @@ function NotificationsButton({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={10} className="z-50 outline-none">
-          <motion.div
+          <m.div
             className="w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#202863]/10 bg-white p-4 shadow-[0_18px_40px_rgba(11,18,54,0.16)]"
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -191,7 +191,7 @@ function NotificationsButton({
                 ))}
               </ul>
             )}
-          </motion.div>
+          </m.div>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
@@ -309,7 +309,7 @@ export function MemberPortalRail({
       {/* Aberta pelo botão (toque): um véu leve fecha ao tocar fora. */}
       <AnimatePresence>
         {pinned && (
-          <motion.div
+          <m.div
             aria-hidden="true"
             className="fixed inset-x-0 bottom-0 top-20 z-[29] bg-[#0b1236]/15"
             initial={{ opacity: 0 }}
@@ -398,7 +398,7 @@ export function MemberPortalRail({
                      * na borda no primeiro quadro, e a barra encolhe com ela já
                      * presa — sem o botão fechado aparecer no caminho.
                      */
-                    <motion.span
+                    <m.span
                       aria-hidden="true"
                       layoutId={shouldReduceMotion ? undefined : 'member-rail-tab'}
                       transition={{ type: 'spring', stiffness: 420, damping: 36 }}
@@ -431,7 +431,7 @@ export function MemberPortalRail({
                           />
                         ))}
                       </span>
-                    </motion.span>
+                    </m.span>
                   )}
                   <button
                     type="button"
@@ -509,13 +509,13 @@ export function MemberPortalRail({
                     ) : null}
                     <AnimatePresence initial={false}>
                       {(isLocked || isUnlocking) && (
-                        <motion.span
+                        <m.span
                           key={`lock-${section.id}`}
                           exit={{ opacity: 0 }}
                           className={`relative shrink-0 transition-opacity duration-200 motion-reduce:transition-none ${open ? 'opacity-100' : 'opacity-0'}`}
                         >
                           <LockGlyph unlocking={isUnlocking} className="h-[18px] w-[18px]" />
-                        </motion.span>
+                        </m.span>
                       )}
                     </AnimatePresence>
                   </button>

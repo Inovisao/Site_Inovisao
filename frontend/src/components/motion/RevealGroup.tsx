@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { duracaoEntrada, motionTokens, viewportPadrao } from '../../lib/motion';
 import { revealOffset, revealVisible, type RevealDirection } from './Reveal';
@@ -19,7 +19,7 @@ interface RevealGroupProps {
  */
 export function RevealGroup({ children, className, stagger = motionTokens.stagger, delay = 0, as = 'div' }: RevealGroupProps) {
   const reduced = !!useReducedMotion();
-  const Tag = motion[as];
+  const Tag = m[as];
   return (
     <Tag
       className={className}
@@ -42,7 +42,7 @@ interface RevealItemProps {
 
 export function RevealItem({ children, className, direction = 'up', as = 'div' }: RevealItemProps) {
   const reduced = !!useReducedMotion();
-  const Tag = motion[as];
+  const Tag = m[as];
   return (
     <Tag
       className={className}

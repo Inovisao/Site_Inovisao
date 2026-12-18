@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
@@ -9,6 +9,7 @@ import { useStrapiResource } from '../../lib/useStrapiResource';
 import DataState from '../common/DataState';
 import { memberAnchorId } from '../people/memberAnchor';
 import ProjectCard from './ProjectCard';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface ProjectsDirectoryProps {
   content: ProjectsTranslations;
@@ -97,7 +98,7 @@ interface ProjectCoverProps {
 export function ProjectCover({ project, coverLabel, className, imageClassName = '', layoutId }: ProjectCoverProps) {
   const capa = useImagem(project.image);
   return (
-    <motion.div
+    <m.div
       layoutId={layoutId}
       className={`relative shrink-0 overflow-hidden rounded-xl bg-[#eef3ff] ${className}`}
     >
@@ -126,11 +127,11 @@ export function ProjectCover({ project, coverLabel, className, imageClassName = 
           </span>
         </div>
       )}
-    </motion.div>
+    </m.div>
   );
 }
 
-export default function ProjectsDirectory({ content, locale }: ProjectsDirectoryProps) {
+function ProjectsDirectory({ content, locale }: ProjectsDirectoryProps) {
   const [selectedCategory, setSelectedCategory] = useState<ProjectCategory | 'all'>('all');
   // Título do projeto aberto no painel de detalhes (null = painel fechado).
   const [openedProjectId, setOpenedProjectId] = useState<string | null>(null);
@@ -286,7 +287,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
               >
                 {/* fundo da opção ativa: um só elemento que desliza de um filtro ao outro */}
                 {isSelected && (
-                  <motion.span
+                  <m.span
                     layoutId={shouldReduceMotion ? undefined : 'projects-filter-pill'}
                     aria-hidden="true"
                     className="absolute inset-0 -z-10 rounded-full bg-[#202863] shadow-[0_8px_20px_rgba(32,40,99,0.20)]"
@@ -308,7 +309,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
         <div className="mx-auto mt-10 grid max-w-[1480px] grid-cols-[minmax(0,335px)] justify-center gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <AnimatePresence mode="popLayout" initial={false}>
             {projects.map((project) => (
-              <motion.div
+              <m.div
                 layout={!shouldReduceMotion}
                 key={project.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
@@ -327,7 +328,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                     setOpenedProjectId(project.id);
                   }}
                 />
-              </motion.div>
+              </m.div>
             ))}
           </AnimatePresence>
         </div>
@@ -362,7 +363,7 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
       {/* Painel de detalhes: o cartão é transportado para cá pela animação. */}
       <AnimatePresence>
         {openedProject && (
-          <motion.div
+          <m.div
             key="project-details"
             className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-5 pb-7 pt-[4.5rem] sm:px-8 md:items-center md:py-10"
             initial={{ opacity: 0 }}
@@ -392,16 +393,16 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                 </svg>
               </button>
 
-              <motion.div {...entrada(-30)}>
+              <m.div {...entrada(-30)}>
                 <ProjectCard
                   project={openedProject}
                   categoryLabel={categoryLabels.get(openedProject.category)}
                   coverLabel={content.coverLabel}
                   layoutId={cardLayoutId(openedProject)}
                 />
-              </motion.div>
+              </m.div>
 
-              <motion.article
+              <m.article
                 {...entrada(30)}
                 className="flex w-full flex-col rounded-xl border border-[#202863]/[0.08] bg-white p-5 shadow-[0_24px_60px_rgba(11,18,51,0.24)] sm:p-6 md:max-h-[min(530px,82vh)] md:overflow-hidden"
               >
@@ -485,11 +486,13 @@ export default function ProjectsDirectory({ content, locale }: ProjectsDirectory
                       </dd>
                     </div>
                   </dl>
-              </motion.article>
+              </m.article>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </section>
   );
 }
+
+export default comMovimento(ProjectsDirectory);

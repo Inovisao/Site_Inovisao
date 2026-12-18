@@ -141,6 +141,26 @@ test('servidor acordando: a página insiste sozinha em vez de mostrar erro', asy
   expect(tentativas).toBeGreaterThan(1);
 });
 
+test('as animações carregam: nada fica invisível esperando por elas', async ({ page }) => {
+  // As animações chegam num pacote à parte (ComMovimento.tsx). Se ele não
+  // carregar, o conteúdo fica parado no estado inicial, transparente — e o
+  // toBeVisible do Playwright não acusa opacidade zero.
+  for (const rota of ['/pt-br', '/pt-br/integrantes', '/pt-br/projetos']) {
+    await page.goto(rota);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(2500);
+    const invisiveis = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('main *')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.bottom < 0 || r.top > window.innerHeight) return false;
+        if (!el.textContent?.trim()) return false;
+        return Number(getComputedStyle(el).opacity) < 0.05 && el.style.opacity !== '';
+      }).map((el) => el.textContent!.trim().slice(0, 40)),
+    );
+    expect(invisiveis, rota).toEqual([]);
+  }
+});
+
 test('a área de interessados leva à coordenação, sem prometer aviso', async ({ page }) => {
   await page.goto('/pt-br/painel?candidate=1');
   await expect(page.getByRole('link', { name: 'Falar com a coordenação' })).toHaveAttribute('href', '/pt-br/integrantes');

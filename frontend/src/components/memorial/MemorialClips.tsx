@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import {
   MEMORIAL_CLIP_TEMAS,
   duracaoDoCorte,
@@ -11,6 +11,7 @@ import {
   type MemorialClipTema,
 } from './clips';
 import { motionTokens, duracaoEntrada, deslocamentoEntrada, springs, viewportPadrao } from '../../lib/motion';
+import { comMovimento } from '../motion/ComMovimento';
 
 export interface MemorialClipsTexts {
   /** Rótulo pequeno acima do título. */
@@ -80,7 +81,7 @@ function Seta({ direcao }: { direcao: 'esquerda' | 'direita' }) {
  * 3. Quem pede menos movimento não recebe prévia automática: o palco fica na
  *    miniatura até a pessoa tocar (WCAG 2.2.2 e 2.3.3).
  */
-export default function MemorialClips({ clips, textos, canalHref }: Props) {
+function MemorialClips({ clips, textos, canalHref }: Props) {
   const reduzido = useReducedMotion() ?? false;
 
   // Guarda de hidratação: no servidor não há prévia, então o primeiro render
@@ -182,7 +183,7 @@ export default function MemorialClips({ clips, textos, canalHref }: Props) {
       aria-labelledby="memorial-clips-heading"
     >
       <div className="mx-auto max-w-[1180px]">
-        <motion.div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5" {...entrada}>
+        <m.div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5" {...entrada}>
           <div className="max-w-[46rem]">
             <p className="text-sm font-medium tracking-wide text-[#6f7d98]">{textos.eyebrow}</p>
             <h2 id="memorial-clips-heading" className="mt-2 text-3xl font-bold text-[#101d70] sm:text-4xl">
@@ -203,16 +204,16 @@ export default function MemorialClips({ clips, textos, canalHref }: Props) {
               <path d="M7 17 17 7M9 7h8v8" />
             </svg>
           </a>
-        </motion.div>
+        </m.div>
 
-        <motion.div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-7" {...entrada}>
+        <m.div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-7" {...entrada}>
           {/* ================= Palco ================= */}
           <div ref={palcoRef} className="scroll-mt-36 overflow-hidden rounded-3xl border border-[#202863]/10 bg-white shadow-[0_24px_60px_-34px_rgba(16,29,112,0.45)]">
             <div className="relative aspect-video w-full overflow-hidden bg-[#0b1550]">
               {/* A miniatura fica sempre montada: segura o espaço e evita o
                   salto de layout quando o player entra. Troca com um fade. */}
               <AnimatePresence initial={false} mode="popLayout">
-                <motion.img
+                <m.img
                   key={atual.id}
                   src={miniaturaDoClipe(atual.videoId)}
                   alt=""
@@ -278,7 +279,7 @@ export default function MemorialClips({ clips, textos, canalHref }: Props) {
               </div>
 
               <AnimatePresence initial={false} mode="wait">
-                <motion.h3
+                <m.h3
                   key={atual.id}
                   className="mt-3 text-xl font-bold leading-snug text-[#101d70] sm:text-2xl"
                   initial={{ opacity: 0, y: deslocamentoEntrada(reduzido, motionTokens.distancia.sm) }}
@@ -287,7 +288,7 @@ export default function MemorialClips({ clips, textos, canalHref }: Props) {
                   transition={{ duration: duracaoEntrada(reduzido, motionTokens.duration.rapida), ease: motionTokens.easing.suave }}
                 >
                   {titulo}
-                </motion.h3>
+                </m.h3>
               </AnimatePresence>
 
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -345,7 +346,7 @@ export default function MemorialClips({ clips, textos, canalHref }: Props) {
                     >
                       {/* A pastilha azul desliza de um filtro para o outro. */}
                       {ativo ? (
-                        <motion.span layoutId="memorial-clips-filtro" className="absolute inset-0 rounded-full bg-[#101d70]" transition={reduzido ? { duration: 0 } : springs.firme} />
+                        <m.span layoutId="memorial-clips-filtro" className="absolute inset-0 rounded-full bg-[#101d70]" transition={reduzido ? { duration: 0 } : springs.firme} />
                       ) : (
                         <span className="absolute inset-0 rounded-full border border-[#202863]/12 bg-white" />
                       )}
@@ -366,7 +367,7 @@ export default function MemorialClips({ clips, textos, canalHref }: Props) {
                     const emCartaz = clip.id === atual.id;
                     const nome = textos.titulos[clip.id] ?? clip.id;
                     return (
-                      <motion.li
+                      <m.li
                         key={clip.id}
                         layout={!reduzido}
                         data-clip-id={clip.id}
@@ -414,15 +415,17 @@ export default function MemorialClips({ clips, textos, canalHref }: Props) {
                             <span className="mt-1 line-clamp-3 block text-sm font-bold leading-snug text-[#101d70]">{nome}</span>
                           </span>
                         </button>
-                      </motion.li>
+                      </m.li>
                     );
                   })}
                 </AnimatePresence>
               </ul>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );
 }
+
+export default comMovimento(MemorialClips);

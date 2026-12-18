@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Locale } from '../../i18n/config';
 import type { DashboardTranslations } from '../../i18n/translations';
@@ -170,7 +170,7 @@ function Ring({
       <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e6eaf4" strokeWidth={stroke} />
         {clamped > 0 && (
-          <motion.circle
+          <m.circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
@@ -196,7 +196,7 @@ function Bar({ percent, className }: { percent: number; className: string }) {
   const shouldReduceMotion = useReducedMotion();
   return (
     <span className="block h-2 w-full overflow-hidden rounded-full bg-[#e3e7f1]" aria-hidden="true">
-      <motion.span
+      <m.span
         className={`block h-full rounded-full ${className}`}
         // Em style, e não em initial: a troca de telas ignora o initial, e a barra nascia cheia.
         style={{ width: shouldReduceMotion ? `${percent}%` : '0%' }}

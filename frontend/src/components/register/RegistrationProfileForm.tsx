@@ -1,5 +1,5 @@
 import { useImagem } from '../../lib/useImagem';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { Locale } from '../../i18n/config';
 import { memberFormTranslations } from '../../i18n/memberForm';
@@ -21,7 +21,7 @@ import {
 } from '../../lib/memberProfile';
 import { STRAPI_URL, type StrapiMemberEntity } from '../../lib/strapi';
 import type { MemberLink } from '../../types/content';
-import { AreaExamples } from '../dashboard/MemberProfileForm';
+import AreaExamples from '../dashboard/AreaExamples';
 import { DateField, INVALID_DATE, MonthField } from '../ui/date-picker';
 import { LinkIcon } from '../people/MemberLinkIcon';
 import './registrationProfileForm.css';
@@ -599,7 +599,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
           <>
 
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div
+              <m.div
                 key={draft.status}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -750,7 +750,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
                     </button>
                     <AnimatePresence initial={false}>
                       {englishOpen && (
-                        <motion.div
+                        <m.div
                           id={fieldId('english-body')}
                           initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                           animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
@@ -791,7 +791,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
                               {fieldError('bioEn')}
                             </div>
                           </div>
-                        </motion.div>
+                        </m.div>
                       )}
                     </AnimatePresence>
                   </div>,
@@ -875,7 +875,7 @@ export default function RegistrationProfileForm({ locale, entity, jwt, submitLab
                     </button>
                   )}
                 </div>
-              </motion.div>
+              </m.div>
             </AnimatePresence>
           </>
         )}

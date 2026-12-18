@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ROUTES } from '../../i18n/routes';
@@ -62,12 +62,12 @@ function AnimatedLinkText({
 
   return (
     <span className="relative grid min-w-0 flex-1 overflow-hidden whitespace-nowrap">
-      <motion.span
+      <m.span
         aria-hidden="true"
         className="col-start-1 row-start-1 block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
       >
         {labelCharacters.map((character, index) => (
-          <motion.span
+          <m.span
             key={`label-${index}-${character}`}
             className="inline-block will-change-transform"
             animate={
@@ -83,15 +83,15 @@ function AnimatedLinkText({
             transition={{ ...textTransition, delay: characterDelay(index, !isActive) }}
           >
             {character === ' ' ? '\u00a0' : character}
-          </motion.span>
+          </m.span>
         ))}
-      </motion.span>
-      <motion.span
+      </m.span>
+      <m.span
         aria-hidden="true"
         className="col-start-1 row-start-1 block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
       >
         {hrefCharacters.map((character, index) => (
-          <motion.span
+          <m.span
             key={`href-${index}-${character}`}
             className="inline-block will-change-transform"
             animate={
@@ -107,9 +107,9 @@ function AnimatedLinkText({
             transition={{ ...textTransition, delay: characterDelay(index, isActive) }}
           >
             {character === ' ' ? '\u00a0' : character}
-          </motion.span>
+          </m.span>
         ))}
-      </motion.span>
+      </m.span>
       <span className="sr-only">{currentText}</span>
     </span>
   );
@@ -380,7 +380,7 @@ export default function PeopleMemberDetailsOverlay({
   return (
     <AnimatePresence>
       {member && details && (
-        <motion.div
+        <m.div
           key="people-member-details"
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-5 py-7 sm:px-8 sm:py-10 md:items-center"
           initial={{ opacity: 0 }}
@@ -388,13 +388,13 @@ export default function PeopleMemberDetailsOverlay({
           exit={{ opacity: 0 }}
           transition={{ duration: shouldReduceMotion ? 0.12 : 0.22 }}
         >
-          <motion.div
+          <m.div
             className="absolute inset-0 bg-[#0b1233]/50 backdrop-blur-sm"
             onClick={onClose}
             aria-hidden="true"
           />
 
-          <motion.div
+          <m.div
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
@@ -403,7 +403,7 @@ export default function PeopleMemberDetailsOverlay({
               hasExtraDetails ? 'max-w-[820px] gap-5 md:grid-cols-[minmax(260px,335px)_minmax(0,430px)]' : 'max-w-[335px]'
             }`}
           >
-            <motion.div
+            <m.div
               className={`relative w-full max-w-[335px] justify-self-center ${hasExtraDetails ? 'md:justify-self-end' : ''}`}
               initial={primaryCardMotion.initial}
               animate={primaryCardMotion.animate}
@@ -430,10 +430,10 @@ export default function PeopleMemberDetailsOverlay({
                 layoutId={shouldReduceMotion ? undefined : peopleMemberCardLayoutId(member)}
                 includeAnchorId={false}
               />
-            </motion.div>
+            </m.div>
 
             {hasExtraDetails && (
-              <motion.article
+              <m.article
                 className="relative flex max-h-[530px] w-full flex-col overflow-hidden rounded-xl border border-[#202863]/[0.08] bg-white p-5 shadow-[0_24px_60px_rgba(11,18,51,0.24)] sm:p-6"
                 initial={detailsCardMotion.initial}
                 animate={detailsCardMotion.animate}
@@ -546,10 +546,10 @@ export default function PeopleMemberDetailsOverlay({
                     </div>
                   )}
                 </dl>
-              </motion.article>
+              </m.article>
             )}
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

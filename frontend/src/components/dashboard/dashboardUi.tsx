@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { useImagem } from '../../lib/useImagem';
 
@@ -128,7 +128,7 @@ export function SectionHeader({ id, eyebrow, title, description, badge, action, 
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="relative min-w-0 pl-4">
-        <motion.span
+        <m.span
           aria-hidden="true"
           className="absolute left-0 top-0 h-full w-[3px] origin-top rounded-full bg-gradient-to-b from-[#2f6be6] to-[#202863]"
           initial={shouldReduceMotion ? false : { scaleY: 0 }}
@@ -169,7 +169,7 @@ interface RevealProps {
 /** Entrada por rolagem: sobe 14px e aparece, uma vez. Respeita prefers-reduced-motion. */
 export function Reveal({ children, className, delay = 0, as = 'div', id }: RevealProps) {
   const shouldReduceMotion = useReducedMotion();
-  const Component = motion[as];
+  const Component = m[as];
 
   return (
     <Component
@@ -273,7 +273,7 @@ export function ProgressRing({ percent, size = 72, stroke = 4, children, label }
         aria-hidden={label ? undefined : true}
       >
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(32,40,99,0.10)" strokeWidth={stroke} />
-        <motion.circle
+        <m.circle
           cx={size / 2}
           cy={size / 2}
           r={radius}

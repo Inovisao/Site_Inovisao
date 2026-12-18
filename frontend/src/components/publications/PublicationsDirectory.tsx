@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { PublicationsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
@@ -7,6 +7,7 @@ import { fetchPublications } from '../../lib/strapi';
 import { useStrapiResource } from '../../lib/useStrapiResource';
 import DataState from '../common/DataState';
 import { memberAnchorId } from '../people/memberAnchor';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface PublicationsDirectoryProps {
   content: PublicationsTranslations;
@@ -82,7 +83,7 @@ const getInitials = (name: string) =>
  * estado da ilha e a lista é agrupada por ano, do mais recente para o mais
  * antigo — a leitura natural de uma produção acadêmica.
  */
-export default function PublicationsDirectory({ content, locale }: PublicationsDirectoryProps) {
+function PublicationsDirectory({ content, locale }: PublicationsDirectoryProps) {
   const [selectedKind, setSelectedKind] = useState<PublicationKind | 'all'>('all');
   const shouldReduceMotion = useReducedMotion();
 
@@ -149,7 +150,7 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
         <div className="mt-10">
           <AnimatePresence mode="popLayout" initial={false}>
             {groups.map(([year, items]) => (
-              <motion.section
+              <m.section
                 key={year ?? 'sem-ano'}
                 layout={!shouldReduceMotion}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
@@ -166,7 +167,7 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
 
                 <ul>
                   {items.map((publication, index) => (
-                    <motion.li
+                    <m.li
                       key={publication.id}
                       layout={!shouldReduceMotion}
                       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -278,10 +279,10 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
                           </ul>
                         )}
                       </div>
-                    </motion.li>
+                    </m.li>
                   ))}
                 </ul>
-              </motion.section>
+              </m.section>
             ))}
           </AnimatePresence>
         </div>
@@ -293,3 +294,5 @@ export default function PublicationsDirectory({ content, locale }: PublicationsD
     </section>
   );
 }
+
+export default comMovimento(PublicationsDirectory);

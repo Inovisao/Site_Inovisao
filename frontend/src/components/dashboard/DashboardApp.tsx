@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import type { DashboardTranslations, PeopleTranslations, ProjectsTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
@@ -53,6 +53,7 @@ import MemberSubmissions from './MemberSubmissions';
 import { MemberPortalHeader, MemberPortalRail, useMemberPortalFlag } from './MemberPortalChrome';
 import { DashboardGlyph, EntityGlyph, type DashboardEntityKind, type DashboardIcon } from './dashboardIcons';
 import { Avatar, BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, CountPill, FOCUS_RING, Panel, ROW, Reveal, SectionHeader, SURFACE } from './dashboardUi';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface DashboardAppProps {
   content: DashboardTranslations;
@@ -164,7 +165,7 @@ function MetricCard({ icon, label, value, index, suffix, className = 'col-span-6
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <motion.article
+    <m.article
       className={`${CARD} p-4 sm:p-5 ${className}`}
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
@@ -182,14 +183,14 @@ function MetricCard({ icon, label, value, index, suffix, className = 'col-span-6
         <AnimatedCount value={value} />
         {suffix}
       </p>
-      <motion.span
+      <m.span
         aria-hidden="true"
         className="mt-4 block h-[3px] w-10 origin-left rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
         initial={shouldReduceMotion ? false : { scaleX: 0 }}
         animate={{ scaleX: 1 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: shouldReduceMotion ? 0 : 0.35 + index * 0.06 }}
       />
-    </motion.article>
+    </m.article>
   );
 }
 
@@ -198,7 +199,7 @@ type CampoDeProgresso = 'trailProgress' | 'completedTrailItems' | 'completedTrai
 const comMarca = (lista: string[], id: string, feito: boolean): string[] =>
   feito ? [...new Set([...lista, id])] : lista.filter((valor) => valor !== id);
 
-export default function DashboardApp({ content, peopleContent, projectsContent, locale }: DashboardAppProps) {
+function DashboardApp({ content, peopleContent, projectsContent, locale }: DashboardAppProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [members, setMembers] = useState<StrapiMemberEntity[]>([]);
@@ -1231,7 +1232,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   if (!session) {
     return (
       <section className="dashboard-canvas px-5 pb-24 pt-6 sm:px-8 sm:pt-8">
-        <motion.div
+        <m.div
           className={`${SURFACE} mx-auto max-w-lg p-8 text-center`}
           initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -1247,7 +1248,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
               {content.auth.registerLabel}
             </button>
           </div>
-        </motion.div>
+        </m.div>
         <DemoDock content={content.demo} />
       </section>
     );
@@ -1320,7 +1321,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
              * resto tem tela própria.
              */
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div
+              <m.div
                 key={activeView}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -1420,7 +1421,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                             </div>
                             <div className="mt-1.5 flex items-center gap-2">
                               <div className="h-1 w-full max-w-[160px] overflow-hidden rounded-full bg-[#202863]/10" aria-hidden="true">
-                                <motion.div
+                                <m.div
                                   className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
                                   initial={false}
                                   animate={{ width: `${mappedTrailSteps.length ? Math.round((done / mappedTrailSteps.length) * 100) : 0}%` }}
@@ -1442,7 +1443,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                 <Panel as="section" className={`col-span-12 min-w-0 ${canReview ? 'xl:col-span-5' : 'xl:col-span-12'}`} delay={0.24} icon={<DashboardGlyph icon="projects" />} id="dashboard-activity-heading" title={content.activity.heading}>
                   <div className="relative mt-5 pl-2">
                     {/* Trilho vertical que se desenha de cima para baixo ao entrar na tela. */}
-                    <motion.span
+                    <m.span
                       aria-hidden="true"
                       className="absolute bottom-3 left-[1.35rem] top-3 w-px origin-top bg-gradient-to-b from-[#2f6be6]/60 via-[#202863]/20 to-transparent"
                       initial={shouldReduceMotion ? false : { scaleY: 0 }}
@@ -1453,7 +1454,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                     <ul>
                       <AnimatePresence mode="popLayout" initial={false}>
                         {activity.map((item) => (
-                          <motion.li
+                          <m.li
                             key={item.id}
                             layout={!shouldReduceMotion}
                             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -1477,7 +1478,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                               </p>
                               <p className="mt-1 text-xs font-medium text-[#8894b4]">{item.time}</p>
                             </div>
-                          </motion.li>
+                          </m.li>
                         ))}
                       </AnimatePresence>
                     </ul>
@@ -1565,7 +1566,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                               aria-valuemin={0}
                               aria-valuemax={100}
                             >
-                              <motion.div
+                              <m.div
                                 className="h-full rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
                                 style={{ width: shouldReduceMotion ? `${project.progress}%` : '0%' }}
                                 whileInView={{ width: `${project.progress}%` }}
@@ -1730,7 +1731,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                           {count}
                         </span>
                         {isActive && (
-                          <motion.span
+                          <m.span
                             aria-hidden="true"
                             layoutId={shouldReduceMotion ? undefined : 'dashboard-manage-tab'}
                             className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-gradient-to-r from-[#2f6be6] to-[#202863]"
@@ -1875,7 +1876,7 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                     onChanged={load}
                   />
                 )}
-              </motion.div>
+              </m.div>
             </AnimatePresence>
           )}
         </div>
@@ -1925,3 +1926,5 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
     </section>
   );
 }
+
+export default comMovimento(DashboardApp);

@@ -45,12 +45,33 @@ jobs:
         run: npm --prefix backend test
 
   e2e:
-    name: Ponta a ponta
+    name: Ponta a ponta (${{ matrix.banco }})
     runs-on: ubuntu-latest
     # O e2e sobe a pilha inteira; só vale a pena depois que o básico passou.
     needs: verificacao
+    # SQLite é o banco de desenvolvimento; Postgres, o de produção. Os dois
+    # rodam, porque já houve diferença entre eles (fotos guardadas no banco).
+    strategy:
+      fail-fast: false
+      matrix:
+        banco: [sqlite, postgres]
+    services:
+      postgres:
+        image: ${{ matrix.banco == 'postgres' && 'postgres:17' || '' }}
+        env:
+          POSTGRES_USER: inovisao
+          POSTGRES_PASSWORD: inovisao
+          POSTGRES_DB: inovisao_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U inovisao"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       INOVISAO_DEV_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD || 'Inovisao@2026' }}
+      E2E_DATABASE_URL: ${{ matrix.banco == 'postgres' && 'postgres://inovisao:inovisao@localhost:5432/inovisao_e2e' || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -77,7 +98,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.banco }}
           path: |
             frontend/playwright-report
             frontend/test-results

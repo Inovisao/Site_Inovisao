@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import type { Locale } from '../../i18n/config';
 import { registerFlowTranslations } from '../../i18n/registerFlow';
 import { getTranslations } from '../../i18n/utils';
@@ -45,12 +45,12 @@ export function RegistrationFormStep({ locale, titleId, jwt, entity, preview, on
 
   return (
     <div>
-      <motion.h2 {...enter(0)} id={titleId} className="register-page__form-title">
+      <m.h2 {...enter(0)} id={titleId} className="register-page__form-title">
         {editing ? flow.registration.editHeading : flow.registration.heading}
-      </motion.h2>
-      <motion.p {...enter(1)} className="register-page__form-lead">
+      </m.h2>
+      <m.p {...enter(1)} className="register-page__form-lead">
         {editing ? flow.registration.editParagraph : flow.registration.paragraph}
-      </motion.p>
+      </m.p>
       {/* A chave recria o formulário ao trocar de cadastro (ex.: depois de editar). */}
       <RegistrationProfileForm
         key={String(entity?.documentId ?? 'new')}
@@ -108,7 +108,7 @@ export function RegistrationReviewStep({ locale, titleId, status, reviewNote, no
   }, []);
 
   return (
-    <motion.div
+    <m.div
       className="register-review"
       role="status"
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
@@ -172,6 +172,6 @@ export function RegistrationReviewStep({ locale, titleId, status, reviewNote, no
           </button>
         )}
       </div>
-    </motion.div>
+    </m.div>
   );
 }

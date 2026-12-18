@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { deslocamentoEntrada, duracaoEntrada, motionTokens, viewportPadrao } from '../../lib/motion';
 
@@ -46,7 +46,7 @@ interface RevealProps {
  */
 export default function Reveal({ children, className, direction = 'up', delay = 0, distance, immediate = false, as = 'div' }: RevealProps) {
   const reduced = !!useReducedMotion();
-  const Tag = motion[as];
+  const Tag = m[as];
   const transition = {
     duration: duracaoEntrada(reduced, motionTokens.duration.lenta),
     ease: motionTokens.easing.suave,

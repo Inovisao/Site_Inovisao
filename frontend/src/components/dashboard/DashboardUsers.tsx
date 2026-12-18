@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
 import type { Locale } from '../../i18n/config';
@@ -370,7 +370,7 @@ export default function DashboardUsers({ content, locale, jwt, currentUserId, me
                 const isSelf = user.id === currentUserId;
                 const busy = busyId === user.id;
                 return (
-                  <motion.li
+                  <m.li
                     key={user.id}
                     initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -488,7 +488,7 @@ export default function DashboardUsers({ content, locale, jwt, currentUserId, me
                         </div>
                       </form>
                     )}
-                  </motion.li>
+                  </m.li>
                 );
               })}
             </ul>

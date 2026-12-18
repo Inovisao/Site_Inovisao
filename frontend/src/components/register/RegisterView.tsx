@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import type { Locale } from '../../i18n/config';
@@ -28,6 +28,7 @@ import MembersOnlyNotice from './MembersOnlyNotice';
 import { RegistrationFormStep, RegistrationReviewStep } from './RegistrationSteps';
 import { isStrongPassword, MIN_PASSWORD_LENGTH, passwordChecks } from '../../lib/passwordPolicy';
 import { servidorIndisponivel, StrapiError } from '../../lib/strapi';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface RegisterViewProps {
   locale: Locale;
@@ -80,7 +81,7 @@ function Rule({ label, ok, reduceMotion }: { label: string; ok: boolean; reduceM
       >
         <AnimatePresence initial={false}>
           {ok && (
-            <motion.svg
+            <m.svg
               key="check"
               viewBox="0 0 24 24"
               className="h-2 w-2"
@@ -93,7 +94,7 @@ function Rule({ label, ok, reduceMotion }: { label: string; ok: boolean; reduceM
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
-            </motion.svg>
+            </m.svg>
           )}
         </AnimatePresence>
       </span>
@@ -112,7 +113,7 @@ function Rule({ label, ok, reduceMotion }: { label: string; ok: boolean; reduceM
  * Com ?demo=1&etapa=N, a conta local AdministradorProgramador vê as etapas em
  * modo de visualização (nada é salvo), com setas para passar de uma à outra.
  */
-export default function RegisterView({ locale }: RegisterViewProps) {
+function RegisterView({ locale }: RegisterViewProps) {
   const t = getTranslations(locale).register;
   const formTitleId = useId();
   const rulesId = useId();
@@ -454,7 +455,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
               const isDone = step.order < currentStep;
               const isLast = index === steps.length - 1;
               return (
-                <motion.li
+                <m.li
                   key={step.title}
                   className="register-page__step"
                   aria-current={isCurrent ? 'step' : undefined}
@@ -488,7 +489,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                       {step.title}
                       {/* O selo desliza de uma etapa para a outra (layoutId), depois que a linha chega. */}
                       {isCurrent && (
-                        <motion.span
+                        <m.span
                           layoutId="register-current-step"
                           className="register-page__badge"
                           transition={{
@@ -498,12 +499,12 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                           }}
                         >
                           {t.currentStep}
-                        </motion.span>
+                        </m.span>
                       )}
                     </p>
                     <p className="register-page__step-description">{step.description}</p>
                   </div>
-                </motion.li>
+                </m.li>
               );
             })}
           </ol>
@@ -566,23 +567,23 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                 void verify(code);
               }}
             >
-              <motion.span {...enter(0)} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eaf1ff] text-[#2f6be6]" aria-hidden="true">
+              <m.span {...enter(0)} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eaf1ff] text-[#2f6be6]" aria-hidden="true">
                 <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 7.5 12 13l9-5.5" />
                   <rect x="3" y="5" width="18" height="14" rx="2.5" />
                 </svg>
-              </motion.span>
-              <motion.h2 {...enter(1)} id={formTitleId} className="mt-6 text-2xl font-bold text-[#101d70] sm:text-3xl">
+              </m.span>
+              <m.h2 {...enter(1)} id={formTitleId} className="mt-6 text-2xl font-bold text-[#101d70] sm:text-3xl">
                 {t.confirmationHeading}
-              </motion.h2>
-              <motion.div {...enter(2)}>
+              </m.h2>
+              <m.div {...enter(2)}>
                 <p className="mt-3 text-sm leading-relaxed text-[#5a6a92] sm:text-base">
                   {emailFailed ? t.confirmationFailedParagraph : t.confirmationParagraph}
                 </p>
                 {registeredEmail && <p className="mt-2 break-all text-sm font-semibold text-[#101d70]">{registeredEmail}</p>}
-              </motion.div>
+              </m.div>
 
-              <motion.div {...enter(3)} className="mt-8 flex flex-col gap-2">
+              <m.div {...enter(3)} className="mt-8 flex flex-col gap-2">
                 <label htmlFor={codeId} className={LABEL}>
                   {t.codeLabel}
                 </label>
@@ -610,14 +611,14 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                           }`}
                         >
                           {digit && (
-                            <motion.span
+                            <m.span
                               key={digit + index}
                               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ duration: 0.2, ease: 'easeOut' }}
                             >
                               {digit}
-                            </motion.span>
+                            </m.span>
                           )}
                           {active && !digit && <span className="h-6 w-px animate-pulse bg-[#2f6be6] motion-reduce:animate-none" />}
                         </span>
@@ -652,7 +653,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                 <p id={codeHintId} className="text-xs text-[#8894b4]">
                   {t.codeHint}
                 </p>
-              </motion.div>
+              </m.div>
 
               {codeError && (
                 <p className="mt-5 rounded-lg bg-[#fdeeed] px-4 py-3 text-sm font-medium text-[#a63b32]" role="alert">
@@ -660,7 +661,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                 </p>
               )}
 
-              <motion.div {...enter(4)}>
+              <m.div {...enter(4)}>
                 <button
                   type="submit"
                   disabled={verifying || code.length !== CODE_LENGTH}
@@ -685,7 +686,7 @@ export default function RegisterView({ locale }: RegisterViewProps) {
                     {cooldown > 0 ? t.resendWait.replace('{seconds}', String(cooldown)) : t.resend}
                   </button>
                 </p>
-              </motion.div>
+              </m.div>
             </form>
           ) : (
             <form onSubmit={handleSubmit}>
@@ -850,3 +851,5 @@ export default function RegisterView({ locale }: RegisterViewProps) {
     </main>
   );
 }
+
+export default comMovimento(RegisterView);

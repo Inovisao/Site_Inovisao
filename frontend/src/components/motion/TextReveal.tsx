@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { motionTokens, viewportPadrao } from '../../lib/motion';
 
 interface TextRevealProps {
@@ -16,7 +16,7 @@ interface TextRevealProps {
  */
 export default function TextReveal({ text, className, stagger = 0.04, delay = 0, as = 'p' }: TextRevealProps) {
   const reduced = !!useReducedMotion();
-  const Tag = motion[as];
+  const Tag = m[as];
   const words = text.split(/(\s+)/);
 
   // Com movimento reduzido o texto não é dividido: aparece inteiro, no lugar.
@@ -32,7 +32,7 @@ export default function TextReveal({ text, className, stagger = 0.04, delay = 0,
     >
       {words.map((word, index) =>
         word.trim() ? (
-          <motion.span
+          <m.span
             key={index}
             className="inline-block"
             variants={{
@@ -41,7 +41,7 @@ export default function TextReveal({ text, className, stagger = 0.04, delay = 0,
             }}
           >
             {word}
-          </motion.span>
+          </m.span>
         ) : (
           // Os espaços continuam sendo texto: a leitura por voz ouve a frase inteira.
           word

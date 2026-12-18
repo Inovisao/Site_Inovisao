@@ -1,12 +1,13 @@
 import { useEffect, useId, useState } from 'react';
 import type { ComponentProps } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
 import type { Translations } from '../../i18n/translations';
 import { resetPassword } from '../../lib/auth';
 import { servidorIndisponivel } from '../../lib/strapi';
 import { isStrongPassword, MIN_PASSWORD_LENGTH } from '../../lib/passwordPolicy';
+import { comMovimento } from '../motion/ComMovimento';
 
 /**
  * Página aberta pelo link de "esqueci a senha" ou pelo convite do Host. O código
@@ -27,7 +28,7 @@ const INPUT =
   'w-full rounded-xl border border-[#202863]/15 bg-white px-3.5 py-2.5 text-sm text-[#101d70] transition duration-200 placeholder:text-[#8894b4] hover:border-[#202863]/30 focus:border-[#2f6be6] focus:outline-none focus:ring-2 focus:ring-[#2f6be6]/25';
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6] focus-visible:ring-offset-2';
 
-export default function PasswordResetForm({ content, locale }: PasswordResetFormProps) {
+function PasswordResetForm({ content, locale }: PasswordResetFormProps) {
   const ids = { password: useId(), confirm: useId() };
   const [code, setCode] = useState<string | null>(null);
   const [invited, setInvited] = useState(false);
@@ -79,7 +80,7 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
 
   return (
     <section className="mx-auto flex min-h-[70vh] w-full max-w-md items-center px-5 py-28">
-      <motion.div
+      <m.div
         initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0.12 : 0.32, ease: [0.22, 1, 0.36, 1] }}
@@ -157,7 +158,9 @@ export default function PasswordResetForm({ content, locale }: PasswordResetForm
             </a>
           </p>
         </div>
-      </motion.div>
+      </m.div>
     </section>
   );
 }
+
+export default comMovimento(PasswordResetForm);

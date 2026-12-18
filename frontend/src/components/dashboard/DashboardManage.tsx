@@ -1,10 +1,10 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import type { DashboardFormTranslations, DashboardTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
-import MemberProfileForm from './MemberProfileForm';
-import { DateField, INVALID_DATE } from '../ui/date-picker';
+import MemberProfileForm from './MemberProfileFormLazy';
+import { DateField, INVALID_DATE } from '../ui/date-picker-lazy';
 import type { Collection } from '../../lib/adminApi';
 import { createEntry, deleteEntry, mensagemDeErro, updateEntry, uploadImage } from '../../lib/adminApi';
 import { mediaUrl, type StrapiMediaEntity } from '../../lib/strapi';
@@ -651,13 +651,13 @@ export default function ManagePanel({
       <div ref={formRef} className="scroll-mt-28">
       <AnimatePresence initial={false}>
         {editing !== null && collection === 'members' && (
-          <motion.div key={`member-${editing}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <m.div key={`member-${editing}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <MemberProfileForm locale={locale} entity={editing ? entityById.get(editing) : undefined} fields={fields} jwt={jwt} labels={labels} savingLabel={stateLabels.saving} submitLabel={submitLabel} canPublish={decidePublicar} photoRequired={photoRequired}
               onSaved={() => { closeForm(); onChanged(); }} onCancel={closeForm} />
-          </motion.div>
+          </m.div>
         )}
         {editing !== null && collection !== 'members' && (
-          <motion.form
+          <m.form
             onSubmit={handleSubmit}
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
@@ -703,7 +703,7 @@ export default function ManagePanel({
                   </button>
                   <AnimatePresence initial={false}>
                     {englishOpen && (
-                      <motion.div
+                      <m.div
                         initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                         animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
                         exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
@@ -724,7 +724,7 @@ export default function ManagePanel({
                             </div>
                           ))}
                         </div>
-                      </motion.div>
+                      </m.div>
                     )}
                   </AnimatePresence>
                 </div>
@@ -756,7 +756,7 @@ export default function ManagePanel({
                 {labels.cancelLabel}
               </button>
             </div>
-          </motion.form>
+          </m.form>
         )}
       </AnimatePresence>
       </div>

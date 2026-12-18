@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import type { FormerPeopleMember } from '../../types/content';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
 
@@ -32,7 +32,7 @@ export default function FormerMembersSection({
         <div className="mx-auto mt-8 grid max-w-[1480px] grid-cols-[minmax(0,335px)] justify-center gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <AnimatePresence mode="popLayout" initial={false}>
             {members.map((member) => (
-              <motion.div
+              <m.div
                 layout={!shouldReduceMotion}
                 key={member.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
@@ -48,7 +48,7 @@ export default function FormerMembersSection({
                   openLabel={openLabel.replace('{name}', member.name)}
                   onOpen={() => onOpen(member)}
                 />
-              </motion.div>
+              </m.div>
             ))}
           </AnimatePresence>
         </div>
