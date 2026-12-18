@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import type { DashboardTranslations } from '../../i18n/translations';
 import { login } from '../../lib/auth';
@@ -112,7 +112,7 @@ export default function DemoDock({
   };
 
   return (
-    <motion.div
+    <m.div
       role="toolbar"
       aria-label={content.label}
       className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 sm:justify-end sm:px-5"
@@ -142,7 +142,7 @@ export default function DemoDock({
             >
               <AnimatePresence>
                 {hasMemberStages && memberMenuOpen && (
-                  <motion.div
+                  <m.div
                     role="menu"
                     aria-label={content.personas.member}
                     className="absolute bottom-[calc(100%+0.65rem)] left-0 w-56 rounded-xl border border-white/70 bg-white/95 p-1.5 shadow-[0_16px_36px_rgba(11,18,54,0.2)] backdrop-blur-md"
@@ -171,11 +171,11 @@ export default function DemoDock({
                         {content.memberStages[stage]}
                       </button>
                     ))}
-                  </motion.div>
+                  </m.div>
                 )}
               </AnimatePresence>
 
-              <motion.button
+              <m.button
                 type="button"
                 disabled={!isViewSwitcher && switching !== null}
                 onClick={() => {
@@ -214,7 +214,7 @@ export default function DemoDock({
                   aria-hidden="true"
                   className={`h-1 w-1 rounded-full transition-opacity duration-300 ${isActive ? 'bg-[#2f6be6] opacity-100' : 'opacity-0'}`}
                 />
-              </motion.button>
+              </m.button>
             </div>
           );
         })}
@@ -223,7 +223,7 @@ export default function DemoDock({
 
       <AnimatePresence>
         {error && (
-          <motion.p
+          <m.p
             role="alert"
             className="pointer-events-auto absolute -top-10 rounded-full bg-[#fdeeed] px-4 py-1.5 text-xs font-semibold text-[#a63b32] shadow"
             initial={{ opacity: 0, y: 6 }}
@@ -231,9 +231,9 @@ export default function DemoDock({
             exit={{ opacity: 0 }}
           >
             {error}
-          </motion.p>
+          </m.p>
         )}
       </AnimatePresence>
-    </motion.div>
+    </m.div>
   );
 }

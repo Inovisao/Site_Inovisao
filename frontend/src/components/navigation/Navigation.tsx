@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
+import { AnimatePresence, m, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { getNavItems, isActiveRoute, type NavItem } from '../../config/navigation';
 import { getMoreMenuItems } from '../../config/moreMenu';
 import type { Locale } from '../../i18n/config';
@@ -14,6 +14,7 @@ import { getTranslations } from '../../i18n/utils';
  */
 const LoginPanel = lazy(() => import('./LoginPanel'));
 import { OPEN_LOGIN_EVENT, OPEN_REGISTER_EVENT } from '../../lib/loginEvent';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface NavigationProps {
   currentPath: string;
@@ -160,7 +161,7 @@ function MenuDropdown({ locale, currentPath, transparent, navItems, open, onOpen
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
             id={panelId}
             role="menu"
             aria-label={t.navigation.moreMenu.openLabel}
@@ -225,7 +226,7 @@ function MenuDropdown({ locale, currentPath, transparent, navItems, open, onOpen
                 ),
               )}
             </ul>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -242,7 +243,7 @@ function MenuDropdown({ locale, currentPath, transparent, navItems, open, onOpen
  * permanece sempre no estado sólido. Também controla o menu mobile, único
  * ponto da navegação com estado de abrir/fechar."
  */
-export default function Navigation({ currentPath, hasHero = false, locale, portal = false }: NavigationProps) {
+function Navigation({ currentPath, hasHero = false, locale, portal = false }: NavigationProps) {
   const [isOverHero, setIsOverHero] = useState(hasHero);
   const [menuOpen, setMenuOpen] = useState(false);
   /*
@@ -391,7 +392,7 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
       />
     )}
     {/* data-site-chrome: a área interna do integrante esconde esta barra (ver global.css). */}
-    <motion.header
+    <m.header
       ref={headerRef}
       data-site-chrome
       style={{ y: headerY }}
@@ -446,7 +447,7 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
           onOpenChange={setMenuOpen}
         />
       </nav>
-    </motion.header>
+    </m.header>
     <AnimatePresence>
       {loginOpen && (
         <Suspense fallback={null}>
@@ -464,3 +465,5 @@ export default function Navigation({ currentPath, hasHero = false, locale, porta
     </>
   );
 }
+
+export default comMovimento(Navigation);

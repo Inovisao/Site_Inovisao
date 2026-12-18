@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import type { KeyboardEvent } from 'react';
 import type { FormerPeopleMember, PeopleMember } from '../../types/content';
 import { useImagem } from '../../lib/useImagem';
@@ -221,7 +221,7 @@ export default function PeopleMemberCard({
   };
 
   return (
-    <motion.article
+    <m.article
       layoutId={layoutId}
       id={includeAnchorId ? memberAnchorId(member.name) : undefined}
       tabIndex={interactive ? 0 : -1}
@@ -268,6 +268,6 @@ export default function PeopleMemberCard({
       {/* A ação do cartão, para quem não vê que ele é clicável. Vai no fim: o
           leitor anuncia primeiro quem é a pessoa, depois o que dá para fazer. */}
       {interactive && openLabel && <span className="sr-only">{openLabel}</span>}
-    </motion.article>
+    </m.article>
   );
 }

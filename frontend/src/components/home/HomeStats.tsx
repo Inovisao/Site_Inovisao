@@ -1,10 +1,11 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useMemo } from 'react';
 import type { HomeTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
 import { fetchMembers, fetchProjects } from '../../lib/strapi';
 import { useStrapiResource } from '../../lib/useStrapiResource';
 import AnimatedCount from '../common/AnimatedCount';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface HomeStatsProps {
   content: HomeTranslations['stats'];
@@ -16,7 +17,7 @@ interface HomeStatsProps {
  * e serve de respiro entre os blocos brancos. Os contadores sobem quando a
  * faixa entra na tela (ver AnimatedCount).
  */
-export default function HomeStats({ content, locale }: HomeStatsProps) {
+function HomeStats({ content, locale }: HomeStatsProps) {
   const shouldReduceMotion = useReducedMotion();
 
   // Números contados a partir do que está cadastrado — nada é digitado à mão.
@@ -60,7 +61,7 @@ export default function HomeStats({ content, locale }: HomeStatsProps) {
 
         <dl className="mt-10 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-3">
           {items.map((stat, index) => (
-            <motion.div
+            <m.div
               key={stat.id}
               className="text-center"
               initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -77,10 +78,12 @@ export default function HomeStats({ content, locale }: HomeStatsProps) {
                 {data ? <AnimatedCount value={stat.value} /> : <span aria-hidden="true">–</span>}
               </dd>
               <dt className="mt-3 text-sm font-medium text-blue-100/80">{stat.label}</dt>
-            </motion.div>
+            </m.div>
           ))}
         </dl>
       </div>
     </section>
   );
 }
+
+export default comMovimento(HomeStats);

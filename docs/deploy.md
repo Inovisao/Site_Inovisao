@@ -279,6 +279,20 @@ ajuste `INOVISAO_SITE_URL` no Render.
 
 ---
 
+## 4b. Cópia semanal do banco
+
+O workflow `copia-do-banco.yml` guarda, toda segunda-feira, uma cópia
+criptografada do banco por 90 dias. Para ligar, em Settings → Secrets →
+Actions crie:
+
+- `BACKUP_DATABASE_URL`: a string de conexão do Neon. De preferência a de um
+  papel só de leitura (Neon → Roles → New role, e `GRANT pg_read_all_data`).
+- `BACKUP_PASSPHRASE`: uma senha longa. Guarde-a também fora do GitHub: sem
+  ela, a cópia não abre.
+
+Depois, em Actions → Cópia semanal do banco → Run workflow, confira que a
+primeira cópia sai. O jeito de restaurar está no topo do próprio workflow.
+
 ## 5. E-mail
 
 Enquanto este passo não estiver pronto, **não** ligue a confirmação do passo 6:

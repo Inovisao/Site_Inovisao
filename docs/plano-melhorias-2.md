@@ -11,8 +11,8 @@ toda concluída. Cada item foi medido em produção ou lido no código.
 | API acordando (`/api/members`, plano gratuito do Render) | **142 s** |
 | API acordada | 0,3–0,5 s |
 | Páginas do site (Vercel) | 0,1–0,4 s, 30–70 KB |
-| Maior pacote de JavaScript (formulário de perfil, só no portal) | 61 KB comprimido |
-| Respostas da API | comprimidas (br), sem cache (`private, no-store`) |
+| JavaScript baixado ao abrir (comprimido) | portal 284 KB; Home 168 KB; Projetos 160 KB |
+| Respostas da API | comprimidas (br); leituras públicas com cache de 60 s |
 | Imagens públicas | todas em webp; os PNG grandes são só originais |
 
 ## 1. Feito nesta rodada
@@ -36,29 +36,42 @@ toda concluída. Cada item foi medido em produção ou lido no código.
 | Reenviar fotos antigas | Sumiram antes de as fotos irem para o banco. |
 | Decidir o plano do Render | O workflow resolve o sono no gratuito; o plano `starter` (pago) dispensa o workflow e dá mais memória. |
 
-## 3. Próximas otimizações, por ordem de valor
+## 3. Otimizações feitas (segunda leva)
 
-1. **Testes em Postgres no CI.** Hoje o CI roda os testes de navegador só em
-   SQLite; produção é Postgres. A rodada passada rodou os dois à mão e passou,
-   mas nada impede uma regressão só do Postgres. Um serviço `postgres:17` no
-   `ci.yml` resolve.
-2. **Cache curto nas leituras públicas da API.** Tudo sai `no-store`. Um
-   `Cache-Control: public, max-age=60` em `members`, `projects` e
-   `publications` (só para visitante sem login) deixa a Cloudflare do Render
-   responder sem tocar o banco. Cuidado: nunca em resposta com sessão.
-3. **Painel carregado por aba.** O portal baixa o código de todas as abas de
-   uma vez (formulário de perfil 61 KB, painel 54 KB comprimidos). Carregar
-   cada aba sob demanda com `React.lazy` reduz a primeira abertura no celular.
-4. **Backup verificado do Neon.** O plano gratuito guarda só um dia de
-   histórico. Um `pg_dump` semanal por workflow, guardado como artefato
-   privado, garante uma cópia fora do Neon. Requer um segredo `DATABASE_URL`
-   só de leitura.
-5. **E-mail (SMTP).** Sem ele, cada aprovação exige avisar a pessoa à mão e a
+- [x] **Testes em Postgres no CI.** O CI roda os testes de navegador em SQLite
+      e em Postgres 17, o banco de produção. Localmente:
+      `E2E_DATABASE_URL=postgresql://…@localhost/… ./scripts/e2e.sh` (o banco
+      apontado é zerado; o script recusa endereço que não seja local).
+- [x] **Cache das leituras públicas.** Já existia (`cachePublico.ts`: 60 s no
+      navegador). A medição de partida estava errada por usar `HEAD`.
+- [x] **Animações carregadas à parte.** `motion.div` virou `m.div` dentro de
+      `LazyMotion` (`components/motion/ComMovimento.tsx`). Cada ilha do Astro é
+      envolvida por `comMovimento`; use `m.` e não `motion.` em código novo.
+- [x] **Portal mais leve.** A ficha de perfil e o calendário só baixam quando
+      um formulário abre.
+- [x] **Cópia semanal do banco**, criptografada, guardada 90 dias
+      (`copia-do-banco.yml`). Fica parada até alguém cadastrar os segredos
+      `BACKUP_DATABASE_URL` e `BACKUP_PASSPHRASE`.
+
+| Página | Antes | Depois |
+| --- | --- | --- |
+| Portal | 284 KB | 241 KB |
+| Home | 168 KB | 154 KB |
+| Integrantes | 165 KB | 144 KB |
+| Projetos | 160 KB | 140 KB |
+
+O que sobra é o React (56 KB) e o núcleo das animações (~50 KB), necessários
+para as páginas reagirem.
+
+## 4. Ainda em aberto
+
+1. **E-mail (SMTP).** Sem ele, cada aprovação exige avisar a pessoa à mão e a
    senha esquecida passa sempre pelo Host. Ver [deploy.md](deploy.md) §5.
-6. **Limpeza.** `logotipo_inovisao.png` (2 MB) não é usado por nenhum código;
+2. **Segredos da cópia do banco.** Ver acima.
+3. **Limpeza.** `logotipo_inovisao.png` (2 MB) não é usado por nenhum código;
    apagar depende de alguém confirmar que é sobra.
 
-## 4. Fora do escopo por enquanto
+## 5. Fora do escopo por enquanto
 
 - Exercícios em C++ (o Piston público fechou; ver [trilha.md](trilha.md)).
 - Login pelo Google (opcional; ver [deploy.md](deploy.md) §7).

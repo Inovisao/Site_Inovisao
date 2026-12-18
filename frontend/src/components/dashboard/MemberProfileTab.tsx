@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { Locale } from '../../i18n/config';
 import { memberFormTranslations } from '../../i18n/memberForm';
@@ -7,7 +7,7 @@ import { comRevisao } from '../../lib/revisao';
 import { mapMember, type StrapiMemberEntity } from '../../lib/strapi';
 import { DashboardGlyph } from './dashboardIcons';
 import type { FieldDef } from './DashboardManage';
-import MemberProfileForm from './MemberProfileForm';
+import MemberProfileForm from './MemberProfileFormLazy';
 import MemberProfileView from './MemberProfileView';
 import { CARD, FOCUS_RING, SectionHeader } from './dashboardUi';
 
@@ -110,7 +110,7 @@ export default function MemberProfileTab({ content, locale, portraitLabel, membe
           <>
             <AnimatePresence initial={false}>
               {revision && !editing && (
-                <motion.div
+                <m.div
                   key={`revision-${revision.status}-${revision.submittedAt}`}
                   initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -148,13 +148,13 @@ export default function MemberProfileTab({ content, locale, portraitLabel, membe
                       {revision.reviewNote}
                     </p>
                   )}
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
 
             <AnimatePresence mode="wait" initial={false}>
               {editing ? (
-                <motion.div
+                <m.div
                   key="edit"
                   initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -175,9 +175,9 @@ export default function MemberProfileTab({ content, locale, portraitLabel, membe
                     }}
                     onCancel={() => setEditing(false)}
                   />
-                </motion.div>
+                </m.div>
               ) : (
-                <motion.div
+                <m.div
                   key="view"
                   initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -206,7 +206,7 @@ export default function MemberProfileTab({ content, locale, portraitLabel, membe
                       ) : undefined
                     }
                   />
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </>

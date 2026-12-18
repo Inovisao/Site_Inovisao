@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithoutRef } from 'react';
 
@@ -129,14 +129,14 @@ export default function RevealPasswordInput({ value, showLabel, hideLabel, class
         className="absolute inset-y-0 right-1 grid w-10 place-items-center rounded-lg text-[#8894b4] transition-colors duration-150 hover:text-[#2f6be6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6]/40"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-[18px] w-[18px]">
-          <motion.path
+          <m.path
             d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
             initial={false}
             animate={{ scaleY: shown ? 1 : 0.78 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }}
             style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
           />
-          <motion.circle
+          <m.circle
             cx="12"
             cy="12"
             r="2.5"
@@ -145,7 +145,7 @@ export default function RevealPasswordInput({ value, showLabel, hideLabel, class
             transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }}
             style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
           />
-          <motion.path
+          <m.path
             d="M4 4l16 16"
             initial={false}
             animate={{ opacity: shown ? 0 : 1, pathLength: shown ? 0 : 1 }}

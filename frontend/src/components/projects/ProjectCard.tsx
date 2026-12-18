@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import type { ProjectItem } from '../../types/content';
 import { CategoryGlyph, ProjectCover } from './ProjectsDirectory';
 
@@ -36,7 +36,7 @@ export default function ProjectCard({ project, categoryLabel, coverLabel, layout
   const interior = 'flex h-full w-full flex-col rounded-xl p-3 pb-5 text-left';
 
   return (
-    <motion.article
+    <m.article
       layoutId={layoutId}
       className={`relative h-full rounded-xl border border-[#202863]/[0.08] bg-white shadow-[0_8px_22px_rgba(32,40,99,0.08)] ${
         onOpen
@@ -67,6 +67,6 @@ export default function ProjectCard({ project, categoryLabel, coverLabel, layout
           <CategoryGlyph category={project.category} />
         </svg>
       </span>
-    </motion.article>
+    </m.article>
   );
 }

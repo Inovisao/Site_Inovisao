@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PeopleFilterId, PeopleTranslations } from '../../i18n/translations';
 import type { Locale } from '../../i18n/config';
@@ -11,13 +11,14 @@ import type { PeopleCardMember } from './PeopleMemberCard';
 import PeopleMemberCard, { peopleMemberCardLayoutId } from './PeopleMemberCard';
 import PeopleMemberDetailsOverlay from './PeopleMemberDetailsOverlay';
 import { getPeoplePublicDetails, peopleDetailsLabels } from './peopleDetailsData';
+import { comMovimento } from '../motion/ComMovimento';
 
 interface PeopleDirectoryProps {
   content: PeopleTranslations;
   locale: Locale;
 }
 
-export default function PeopleDirectory({ content, locale }: PeopleDirectoryProps) {
+function PeopleDirectory({ content, locale }: PeopleDirectoryProps) {
   const [selectedFilter, setSelectedFilter] = useState<PeopleFilterId>('all');
   // Id (documentId) do integrante aberto no painel de detalhes.
   const [openedId, setOpenedId] = useState<string | null>(null);
@@ -115,7 +116,7 @@ export default function PeopleDirectory({ content, locale }: PeopleDirectoryProp
         <div className="mx-auto mt-10 grid max-w-[1480px] grid-cols-[minmax(0,335px)] justify-center gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <AnimatePresence mode="popLayout" initial={false}>
             {members.map((member) => (
-              <motion.div
+              <m.div
                 layout={!shouldReduceMotion}
                 key={member.id}
                 initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
@@ -131,7 +132,7 @@ export default function PeopleDirectory({ content, locale }: PeopleDirectoryProp
                   openLabel={detailsLabels.openDetails.replace('{name}', member.name)}
                   onOpen={() => openDetails(member)}
                 />
-              </motion.div>
+              </m.div>
             ))}
           </AnimatePresence>
         </div>
@@ -186,3 +187,5 @@ export default function PeopleDirectory({ content, locale }: PeopleDirectoryProp
     </section>
   );
 }
+
+export default comMovimento(PeopleDirectory);

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { FOCUS_RING } from './dashboardUi';
 
 /**
@@ -30,7 +30,7 @@ export default function DemoStageNav({ current, previousLabel, nextLabel, onPrev
   const button = `grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[#2f6be6] transition-colors hover:bg-[#eaf0fb] hover:text-[#202863] disabled:cursor-not-allowed disabled:text-[#c3cadb] disabled:hover:bg-transparent ${FOCUS_RING}`;
 
   return (
-    <motion.div
+    <m.div
       className="flex items-center gap-1"
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: 8 }}
       animate={{ opacity: 1, x: 0 }}
@@ -45,6 +45,6 @@ export default function DemoStageNav({ current, previousLabel, nextLabel, onPrev
       <button type="button" onClick={onNext} disabled={!onNext} aria-label={nextLabel} title={nextLabel} className={button}>
         <Arrow direction="next" />
       </button>
-    </motion.div>
+    </m.div>
   );
 }

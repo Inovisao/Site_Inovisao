@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import type { Locale } from '../../i18n/config';
 import type { DashboardTranslations } from '../../i18n/translations';
 import type { LabEvent } from '../../types/content';
@@ -39,7 +39,7 @@ export function GreetingBar({
   const shouldReduceMotion = useReducedMotion();
   const foto = <Avatar name={name} image={image} size={60} className="ring-2 ring-white" />;
   return (
-    <motion.div
+    <m.div
       className="mb-6 flex min-w-0 items-center gap-4"
       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -66,7 +66,7 @@ export function GreetingBar({
           {trailPercent !== null && <span className="font-semibold text-[#2f6be6]">{trailLabel}</span>}
         </p>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

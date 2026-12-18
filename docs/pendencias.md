@@ -20,6 +20,7 @@ criada e auditoria operando.
 | **SMTP** | Ninguém recebe aviso de aprovação nem recupera a senha sozinho. O portal diz isso na tela, e o Host resolve com **Contas → Link de acesso**. | [deploy.md](deploy.md) §5 |
 | **Login pelo Google** | O botão só aparece quando as credenciais existem. Sem elas, entra-se com e-mail e senha. | [deploy.md](deploy.md) §7 |
 | **Balde R2** | Sem ele as fotos ficam no banco, que é permanente: nada se perde. O balde passa a valer a pena com muitas fotos, pelo espaço do Neon. Fotos enviadas antes desta mudança sumiram e precisam ser reenviadas. | [deploy.md](deploy.md) §2 |
+| **Segredos da cópia do banco** | A cópia semanal (`copia-do-banco.yml`) não roda; o Neon gratuito guarda só um dia de histórico. | [deploy.md](deploy.md) §4b |
 | **Plano do Render** | No gratuito o serviço dorme após 15 min e leva até 142 s para acordar. O workflow `manter-api-acordada.yml` o mantém de pé, e o site insiste sozinho enquanto ele acorda; o plano pago dispensa os dois. | Painel do Render |
 | **Origens de pré-visualização** | As publicações de teste da Vercel (`inovisao-git-*.vercel.app`) carregam sem dados, porque não estão em `INOVISAO_SITE_ORIGINS`. | Variável no Render |
 

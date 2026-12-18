@@ -5,6 +5,7 @@ import { enUS, ptBR } from 'react-day-picker/locale';
 import 'react-day-picker/style.css';
 import type { Locale } from '../../i18n/config';
 import './date-picker.css';
+import { INVALID_DATE } from './date-picker-valor';
 
 /*
  * Seletor de datas do site, no padrão do shadcn/ui Date Picker: um campo de
@@ -21,7 +22,7 @@ import './date-picker.css';
  * Quem usa decide o que fazer com cada caso (as validações continuam lá).
  */
 
-export const INVALID_DATE = 'invalid';
+export { INVALID_DATE };
 
 const TEXTS = {
   'pt-BR': {

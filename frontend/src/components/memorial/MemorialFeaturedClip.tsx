@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { m, useInView, useReducedMotion } from 'motion/react';
 import {
   duracaoDoCorte,
   formatarDuracao,
@@ -9,6 +9,7 @@ import {
   type MemorialClip,
 } from './clips';
 import { motionTokens, duracaoEntrada, deslocamentoEntrada } from '../../lib/motion';
+import { comMovimento } from '../motion/ComMovimento';
 
 export interface MemorialFeaturedClipTexts {
   eyebrow: string;
@@ -38,7 +39,7 @@ interface Props {
  * A diferença é ser um só: aqui basta observar o próprio bloco, sem precisar
  * eleger o mais visível entre vários.
  */
-export default function MemorialFeaturedClip({ clip, textos }: Props) {
+function MemorialFeaturedClip({ clip, textos }: Props) {
   const reduzido = useReducedMotion() ?? false;
 
   // Guarda de hidratação: no servidor nada está em foco, então o primeiro
@@ -61,7 +62,7 @@ export default function MemorialFeaturedClip({ clip, textos }: Props) {
   const duracao = formatarDuracao(duracaoDoCorte(clip));
 
   return (
-    <motion.div
+    <m.div
       ref={bloco}
       className="mx-auto mt-14 max-w-[52rem] text-left"
       initial={{ opacity: 0, y: deslocamentoEntrada(reduzido, motionTokens.distancia.lg) }}
@@ -156,6 +157,8 @@ export default function MemorialFeaturedClip({ clip, textos }: Props) {
           {textos.emFoco}
         </span>
       )}
-    </motion.div>
+    </m.div>
   );
 }
+
+export default comMovimento(MemorialFeaturedClip);

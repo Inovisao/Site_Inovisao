@@ -1,0 +1,67 @@
+name: Cópia semanal do banco
+
+# O plano gratuito do Neon guarda só um dia de histórico: um erro notado na
+# segunda-feira já não tem volta. Toda semana, uma cópia completa do banco fica
+# guardada aqui por 90 dias.
+#
+# O repositório é público e qualquer pessoa logada no GitHub baixa artefatos
+# dele. Por isso a cópia sai criptografada (AES-256, openssl) com uma senha que só
+# existe nos segredos: sem ela, o arquivo é ilegível.
+#
+# Segredos necessários (Settings → Secrets → Actions). Sem eles, nada roda:
+#   BACKUP_DATABASE_URL — string de conexão do Neon (de preferência um papel só
+#                         de leitura; ver docs/deploy.md)
+#   BACKUP_PASSPHRASE   — senha longa; guarde também fora do GitHub
+#
+# Restaurar: baixe o artefato e rode
+#   BACKUP_PASSPHRASE='a senha' openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+#     -pass env:BACKUP_PASSPHRASE -in inovisao-AAAA-MM-DD.dump.enc -out banco.dump
+#   pg_restore --no-owner -d "$URL_DO_BANCO_NOVO" banco.dump
+on:
+  schedule:
+    - cron: '17 6 * * 1'   # segunda-feira, 03:17 em Campo Grande
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Conferir segredos
+        id: segredos
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::notice::BACKUP_DATABASE_URL e BACKUP_PASSPHRASE não configurados; nada a copiar."
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Copiar e criptografar
+        if: steps.segredos.outputs.pronto == 'true'
+        run: |
+          set -euo pipefail
+          arquivo="inovisao-$(date -u +%F).dump.enc"
+          # pg_dump novo lê servidores mais antigos; o contrário falha.
+          docker run --rm -e URL="$BACKUP_DATABASE_URL" postgres:18 \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges "$URL"' \
+          | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+                -pass env:BACKUP_PASSPHRASE -out "$arquivo"
+          tamanho=$(stat -c %s "$arquivo")
+          [ "$tamanho" -gt 1024 ] || { echo "::error::cópia vazia ($tamanho bytes)"; exit 1; }
+          echo "ARQUIVO=$arquivo" >> "$GITHUB_ENV"
+          echo "Cópia: $arquivo, $tamanho bytes"
+
+      - name: Guardar
+        if: steps.segredos.outputs.pronto == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARQUIVO }}
+          path: ${{ env.ARQUIVO }}
+          retention-days: 90
+          compression-level: 0

@@ -5,6 +5,10 @@
 # de desenvolvimento, e um banco SQLite novo a cada execução: assim o seed de
 # desenvolvimento roda do zero e os dados são sempre os mesmos. O mesmo script
 # vale no CI e na máquina de quem desenvolve.
+#
+# Com E2E_DATABASE_URL, roda em Postgres, o mesmo banco de produção. O banco
+# apontado é zerado no começo (o esquema public é recriado): use um banco só
+# para testes, nunca o de produção.
 set -euo pipefail
 
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -60,13 +64,26 @@ aguardar() {
 
 chave() { openssl rand -base64 16; }
 
-echo "-> backend (porta $porta_api, banco novo)"
+if [ -n "${E2E_DATABASE_URL:-}" ]; then
+  case "$E2E_DATABASE_URL" in
+    *localhost*|*127.0.0.1*) ;;
+    *) echo "::error::E2E_DATABASE_URL precisa apontar para um Postgres local: o banco é zerado"; exit 1 ;;
+  esac
+  command -v psql >/dev/null 2>&1 || { echo "::error::psql não encontrado"; exit 1; }
+  psql "$E2E_DATABASE_URL" -q -v ON_ERROR_STOP=1 -c 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;'
+  banco_env=(DATABASE_CLIENT=postgres DATABASE_URL="$E2E_DATABASE_URL")
+  descricao_banco="Postgres"
+else
+  banco_env=(DATABASE_CLIENT=sqlite DATABASE_FILENAME="$banco")
+  descricao_banco="SQLite novo"
+fi
+
+echo "-> backend (porta $porta_api, $descricao_banco)"
 (
   cd "$raiz/backend"
-  HOST=0.0.0.0 PORT="$porta_api" \
+  env "${banco_env[@]}" HOST=0.0.0.0 PORT="$porta_api" \
   APP_KEYS="$(chave),$(chave)" API_TOKEN_SALT="$(chave)" ADMIN_JWT_SECRET="$(chave)" \
   TRANSFER_TOKEN_SALT="$(chave)" JWT_SECRET="$(chave)" ENCRYPTION_KEY="$(chave)" \
-  DATABASE_CLIENT=sqlite DATABASE_FILENAME="$banco" \
   INOVISAO_DEV_ADMIN_ENABLED=true INOVISAO_DEV_ADMIN_PASSWORD="$senha" \
   INOVISAO_FOTOS_NO_BANCO=true \
   INOVISAO_DEV_SEED_ENABLED=true STRAPI_ADMIN_AUTO_OPEN=false \

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentProps, MouseEvent } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import SmoothInput from '../form/SmoothInput';
 import type { Locale } from '../../i18n/config';
 import { ROUTES } from '../../i18n/routes';
@@ -249,7 +249,7 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
   };
 
   return (
-    <motion.div
+    <m.div
       className="fixed inset-0 z-50 flex justify-end bg-[#070d2b]/45 backdrop-blur-sm"
       onMouseDown={closeFromBackdrop}
       initial={{ opacity: 0 }}
@@ -257,7 +257,7 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
       exit={{ opacity: 0 }}
       transition={{ duration: shouldReduceMotion ? 0.12 : 0.18, ease: 'easeOut' }}
     >
-      <motion.div
+      <m.div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
@@ -426,7 +426,7 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
                   onClick={handlePasswordToggle}
                   className="absolute inset-y-0 right-1 grid w-10 place-items-center rounded-lg text-[#8894b4] transition-colors duration-150 hover:text-[#2f6be6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6be6]/40"
                 >
-                  <motion.svg
+                  <m.svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -437,13 +437,13 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
                     className="h-[18px] w-[18px]"
                     initial={false}
                   >
-                    <motion.path
+                    <m.path
                       d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
                       animate={{ scaleY: passwordVisible ? 1 : 0.78 }}
                       transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: 'easeOut' }}
                       style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                     />
-                    <motion.circle
+                    <m.circle
                       cx="12"
                       cy="12"
                       r="2.5"
@@ -451,12 +451,12 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
                       transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: 'easeOut' }}
                       style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                     />
-                    <motion.path
+                    <m.path
                       d="M4 4l16 16"
                       animate={{ opacity: passwordVisible ? 0 : 1, pathLength: passwordVisible ? 0 : 1 }}
                       transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: 'easeOut' }}
                     />
-                  </motion.svg>
+                  </m.svg>
                 </button>
               </div>
               <button
@@ -497,7 +497,7 @@ export default function LoginPanel({ locale, onClose, onRegister }: LoginPanelPr
           )}
         </div>
         )}
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }
