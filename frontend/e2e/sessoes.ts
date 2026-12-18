@@ -78,22 +78,49 @@ export async function abrirAbaDaTrilha(
   // estava acorda as animações de entrada das outras seções do painel.
   await page.evaluate(() => window.scrollTo({ top: 0 }));
 
+  /*
+   * Os módulos cadastrados pela coordenação não têm aba própria: ficam todos
+   * na aba "Módulos da coordenação", um cartão por módulo.
+   */
+  const abaDosModulos = abas.filter({ hasText: /Módulos da coordenação|Coordination modules/ }).first();
+  const cartoesDosModulos = page.locator('#trail-modules').getByRole('button');
+
   if (alvo.aba) {
-    await abas.filter({ hasText: alvo.aba }).first().click({ timeout: 20_000 });
+    const aba = abas.filter({ hasText: alvo.aba });
+    if (await aba.count()) {
+      await aba.first().click({ timeout: 20_000 });
+      return;
+    }
+    await abaDosModulos.click({ timeout: 20_000 });
+    await page.locator('#trail-modules').getByRole('button', { name: alvo.aba }).first().click({ timeout: 20_000 });
     return;
   }
+
+  // Esperar é o ponto: a trilha chega do servidor, e perguntar "está visível
+  // agora?" logo depois do clique reprova a aba certa por um décimo de
+  // segundo e segue procurando na errada.
+  const mostra = async () => {
+    try {
+      await page.getByText(alvo.conteudo!).first().waitFor({ state: 'visible', timeout: 2500 });
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   const quantas = await abas.count();
   for (let i = 0; i < quantas; i += 1) {
     await abas.nth(i).click({ timeout: 20_000 });
-    try {
-      // Esperar é o ponto: a trilha chega do servidor, e perguntar "está
-      // visível agora?" logo depois do clique reprova a aba certa por um
-      // décimo de segundo e segue procurando na errada.
-      await page.getByText(alvo.conteudo!).first().waitFor({ state: 'visible', timeout: 2500 });
-      return;
-    } catch {
-      // esta aba não é; segue para a próxima
+    if (await mostra()) return;
+  }
+  // Por último, dentro de cada módulo.
+  if (await abaDosModulos.count()) {
+    await abaDosModulos.click({ timeout: 20_000 });
+    const modulos = await cartoesDosModulos.count();
+    for (let i = 0; i < modulos; i += 1) {
+      await abaDosModulos.click({ timeout: 20_000 });
+      await cartoesDosModulos.nth(i).click({ timeout: 20_000 });
+      if (await mostra()) return;
     }
   }
   throw new Error(`nenhuma aba da trilha mostra ${alvo.conteudo}`);

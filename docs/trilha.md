@@ -9,6 +9,37 @@ portal por quem tem alçada (Coordenador ou Host). O catálogo em
 aparece enquanto não houver nenhum módulo cadastrado, para a trilha não nascer
 vazia.
 
+## Plataforma de estudos (as seis áreas)
+
+A visão geral da trilha abre com seis áreas de estudo: Linux, Git, Python,
+Visão computacional, PyTorch e LaTeX. Cada uma tem uma aba própria e o mesmo
+método, em quatro passos:
+
+1. **Contexto**: texto-base, o que mais cai e os links da documentação oficial.
+   Os materiais que a coordenação cadastrou nas competências entram aqui quando
+   o assunto bate.
+2. **Questões**: dez de múltipla escolha (A a E), uma por página. Confirmar
+   trava a resposta e mostra o gabarito comentado.
+3. **Terminal**: tarefas práticas conferidas pelo portal. Linux e Git usam um
+   bash simulado no navegador (`estudo/shell.ts`, com sistema de arquivos e git
+   próprios); Python roda de verdade (Pyodide); LaTeX é conferido pela
+   estrutura do documento.
+4. **Relatório**: nota (60% questões, 40% tarefas), desempenho por assunto, as
+   questões erradas com o comentário e uma síntese escrita pela pessoa. Só é
+   entregue com todas as questões respondidas. Veredito: apto a partir de 70,
+   revisar a partir de 50, refazer abaixo disso.
+
+**O conteúdo mora no código**, em `frontend/src/components/dashboard/estudo/areas/`,
+só em português. Para mudar uma questão ou tarefa, edite o arquivo da área: o
+teste `backend/tests/trilhaConteudo.test.ts` confere que o gabarito não se
+concentra numa letra, que toda resolução de referência passa (o Python é
+executado de verdade) e que o código inicial não passa sozinho.
+
+O andamento fica no cadastro da pessoa, no campo privado `trailStudy`
+(respostas, tarefas, comandos do terminal, rascunhos, relatório e etapa), limitado
+a 128 KB. Os módulos cadastrados pela coordenação continuam na aba
+**Módulos da coordenação**.
+
 ## O que destranca o portal
 
 Perfil, Visão Geral e Projetos só abrem depois da **trilha de entrada**, que são

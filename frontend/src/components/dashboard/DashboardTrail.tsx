@@ -39,6 +39,10 @@ import {
 import { CourseArt, FeatureGlyph, Icon, STATUS_STYLES } from './trail/TrailVisuals';
 import TrailExercise from './trail/TrailExercise';
 import TrailLectures from './trail/TrailLectures';
+import { AREAS } from './estudo/areas';
+import { TelaDaArea, VisaoGeralDoEstudo } from './estudo/EstudoDaTrilha';
+import type { MaterialDaCoordenacao } from './estudo/EtapaContexto';
+import type { EstudoDaArea, EstudoDaTrilha } from './estudo/tipos';
 
 /**
  * Trilha de Conhecimento: uma página contínua com o resumo da trilha, os
@@ -97,6 +101,10 @@ interface DashboardTrailProps {
   rawSteps: StrapiTrailStepEntity[];
   jwt: string;
   onChanged: () => void;
+  // Estudo por área (ver estudo/tipos.ts). Sem onSaveStudy, quem não tem
+  // cadastro estuda do mesmo jeito, só sem gravar.
+  study?: EstudoDaTrilha;
+  onSaveStudy?: (areaId: string, mudar: (atual: EstudoDaArea) => EstudoDaArea) => void;
 }
 
 const fill = (template: string, values: Record<string, string | number>) =>
@@ -512,6 +520,8 @@ export default function DashboardTrail({
   rawSteps,
   jwt,
   onChanged,
+  study,
+  onSaveStudy,
 }: DashboardTrailProps) {
   const { trail } = content;
   const shouldReduceMotion = useReducedMotion();
@@ -735,9 +745,44 @@ export default function DashboardTrail({
    * pessoa se situa antes de escolher o que estudar hoje.
    */
   const [abaEscolhida, setAbaEscolhida] = useState('visao');
+  /*
+   * Abas: a visão geral, uma por área de estudo ("area:linux"…), os módulos
+   * cadastrados pela coordenação (a lista e cada módulo aberto) e os cursos.
+   */
+  const areaAtiva = AREAS.find((a) => `area:${a.id}` === abaEscolhida);
   // Um módulo pode ser removido pela coordenação enquanto alguém o tem aberto.
-  const aba = abaEscolhida === 'cursos' || modulos.some((m) => m.id === abaEscolhida) ? abaEscolhida : 'visao';
+  const aba =
+    abaEscolhida === 'cursos' || abaEscolhida === 'modulos' || areaAtiva || modulos.some((m) => m.id === abaEscolhida) ? abaEscolhida : 'visao';
   const moduloAtivo = modulos.find((m) => m.id === aba);
+
+  const [estudoLocal, setEstudoLocal] = useState<EstudoDaTrilha>({});
+  const estudo = onSaveStudy ? (study ?? {}) : estudoLocal;
+  const salvarEstudo = (areaId: string, mudar: (atual: EstudoDaArea) => EstudoDaArea) => {
+    if (onSaveStudy) onSaveStudy(areaId, mudar);
+    else setEstudoLocal((atual) => ({ ...atual, [areaId]: mudar(atual[areaId] ?? {}) }));
+  };
+  /*
+   * O material que a coordenação cadastrou nas competências aparece no
+   * contexto da área de que ele trata, pelas palavras-chave da área.
+   */
+  const materiaisDaArea = useMemo(() => {
+    const semAcento = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const resultado: Record<string, MaterialDaCoordenacao[]> = {};
+    for (const area of AREAS) {
+      const chaves = area.palavrasChave.map(semAcento);
+      const vistos = new Set<string>();
+      resultado[area.id] = competencias
+        .filter((c) => {
+          const modulo = modulos.find((m) => m.id === c.moduleId);
+          const texto = semAcento(`${c.title['pt-BR']} ${c.title.en} ${modulo?.title['pt-BR'] ?? ''} ${modulo?.title.en ?? ''}`);
+          return chaves.some((chave) => texto.includes(chave));
+        })
+        .flatMap((c) => c.items.map((item) => ({ titulo: item.label[locale], url: item.url })))
+        .filter((m) => !vistos.has(m.titulo) && vistos.add(m.titulo))
+        .slice(0, 10);
+    }
+    return resultado;
+  }, [competencias, locale, modulos]);
   /*
    * Trocar de aba leva a pessoa até ela. Quem abre um módulo pelo cartão, no
    * pé da visão geral, caía no meio do conteúdo novo; e no celular a aba
@@ -829,10 +874,12 @@ export default function DashboardTrail({
       <div role="tablist" aria-label={trail.heading} className="mt-6 flex gap-2 overflow-x-auto border-b border-[#e4e8f1] p-1 pb-3 sm:flex-wrap sm:overflow-visible sm:px-3">
         {[
           { id: 'visao', rotulo: trail.tabs.overview },
-          ...modulos.map((m) => ({ id: m.id, rotulo: m.feature.title[locale] })),
+          ...AREAS.map((a) => ({ id: `area:${a.id}`, rotulo: a.rotulo })),
+          ...(modulos.length ? [{ id: 'modulos', rotulo: trail.tabs.modules }] : []),
           { id: 'cursos', rotulo: trail.tabs.courses },
         ].map((item) => {
-          const ativa = item.id === aba;
+          // Um módulo aberto pertence à aba dos módulos.
+          const ativa = item.id === aba || (item.id === 'modulos' && Boolean(moduloAtivo));
           return (
             <button
               key={item.id}
@@ -851,13 +898,13 @@ export default function DashboardTrail({
         })}
       </div>
 
-      {aba === 'visao' && trilhaVazia && (
+      {aba === 'modulos' && trilhaVazia && (
         <p role="status" className={`${CARD_BASE} mt-7 px-6 py-8 text-center text-[1rem] text-[#3b4566]`}>
           {canEdit ? trail.vaziaParaQuemMonta : trail.vazia}
         </p>
       )}
 
-      {aba === 'visao' && !trilhaVazia && (
+      {aba === 'modulos' && !trilhaVazia && (
         <>
       {/* Progresso geral e próximo módulo */}
       <div className="mt-[clamp(1.5rem,2.25vw,2.25rem)] grid gap-[clamp(16px,1.625vw,26px)] xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -951,7 +998,7 @@ export default function DashboardTrail({
         </>
       )}
 
-      {aba === 'visao' && !trilhaVazia && (
+      {aba === 'modulos' && !trilhaVazia && (
         <>
       {/* Indicadores da trilha: os quatro na mesma linha a partir de notebooks. */}
       <div
@@ -984,14 +1031,28 @@ export default function DashboardTrail({
         </>
       )}
 
+      {aba === 'visao' && <VisaoGeralDoEstudo estudo={estudo} onAbrir={(id) => setAbaEscolhida(`area:${id}`)} />}
+
+      {areaAtiva && (
+        <TelaDaArea
+          key={areaAtiva.id}
+          area={areaAtiva}
+          estudo={estudo[areaAtiva.id]}
+          salvar={(mudar) => salvarEstudo(areaAtiva.id, mudar)}
+          podeGravar={Boolean(onSaveStudy)}
+          materiais={materiaisDaArea[areaAtiva.id] ?? []}
+          onVoltar={() => setAbaEscolhida('visao')}
+        />
+      )}
+
       {aba === 'visao' && (
         <>
       {/* Boas-vindas ao Inovisão: leitura institucional que abre a trilha. */}
-      <TrailWelcomeCard content={trail.welcome} onIrPara={(alvo) => setAbaEscolhida(alvo === 'modulo' ? (modulos[0]?.id ?? 'visao') : alvo)} />
+      <TrailWelcomeCard content={trail.welcome} onIrPara={(alvo) => setAbaEscolhida(alvo === 'area' ? `area:${AREAS[0].id}` : alvo)} />
         </>
       )}
 
-      {aba === 'visao' && modulos.length > 0 && (
+      {aba === 'modulos' && modulos.length > 0 && (
         <>
       {/* 2. Módulos da trilha */}
       <section id="trail-modules" className="mt-[clamp(1.75rem,2.25vw,2.25rem)] scroll-mt-28" aria-labelledby="trail-modules-heading">
@@ -1229,7 +1290,7 @@ export default function DashboardTrail({
         </>
       )}
 
-      {(moduloAtivo || (aba === 'visao' && gruposDaAba.length > 0)) && (
+      {(moduloAtivo || (aba === 'modulos' && gruposDaAba.length > 0)) && (
         <>
       {/* Exercícios: o código roda aqui mesmo, e a saída decide o acerto. */}
       <div className={`${PANEL_BASE} mt-7 p-4 sm:p-[22px]`}>

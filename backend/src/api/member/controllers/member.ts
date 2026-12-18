@@ -11,7 +11,7 @@
  */
 
 import { factories, type Core } from '@strapi/strapi';
-import { applyMemberPrivacy, attachTrailSummary, MEMBER_PROFILE_FIELDS, validateMemberProfile } from '../../../utils/memberValidation';
+import { applyMemberPrivacy, attachTrailSummary, estudoValido, MEMBER_PROFILE_FIELDS, validateMemberProfile } from '../../../utils/memberValidation';
 import {
   applyMemberRevision,
   readMemberRevision,
@@ -72,6 +72,7 @@ export default factories.createCoreController('api::member.member', ({ strapi })
     const data = ctx.request.body?.data ?? {};
     const invalid = validateMemberProfile(data);
     if (invalid.length) return ctx.badRequest('Invalid member profile', { fields: invalid });
+    if ('trailStudy' in data && !estudoValido(data.trailStudy)) return ctx.badRequest('Invalid trail study', { fields: ['trailStudy'] });
     applyMemberPrivacy(data);
     const response = await super.create(ctx);
     /*
@@ -88,6 +89,7 @@ export default factories.createCoreController('api::member.member', ({ strapi })
   async update(ctx) {
     if (!(await applyWriteRules(strapi, ctx as never, 'api::member.member', 'update'))) return;
     const data = ctx.request.body?.data ?? {};
+    if ('trailStudy' in data && !estudoValido(data.trailStudy)) return ctx.badRequest('Invalid trail study', { fields: ['trailStudy'] });
     const decision = data.revisionDecision;
     delete data.revisionDecision;
     const touchesProfile = MEMBER_PROFILE_FIELDS.some((field) => Object.prototype.hasOwnProperty.call(data, field));

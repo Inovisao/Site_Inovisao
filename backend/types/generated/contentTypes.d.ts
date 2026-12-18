@@ -765,6 +765,7 @@ export interface ApiMemberMember extends Struct.CollectionTypeSchema {
     >;
     submittedByUsername: Schema.Attribute.String;
     trailProgress: Schema.Attribute.JSON & Schema.Attribute.Private;
+    trailStudy: Schema.Attribute.JSON & Schema.Attribute.Private;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

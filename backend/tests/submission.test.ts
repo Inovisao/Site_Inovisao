@@ -305,11 +305,11 @@ test('who studied what stays inside the portal', async () => {
 
   const daPropriaPessoa = resposta();
   await attachTrailSummary(strapi as never, daPropriaPessoa, 'own', 'alguem');
-  assert.deepEqual(daPropriaPessoa[0].trailSummary, { steps: 2, items: 1, courses: 1, exercises: 3 });
+  assert.deepEqual(daPropriaPessoa[0].trailSummary, { steps: 2, items: 1, courses: 1, exercises: 3, studies: 0 });
 
   const deQuemAudita = resposta();
   await attachTrailSummary(strapi as never, deQuemAudita, 'all');
-  assert.deepEqual(deQuemAudita[0].trailSummary, { steps: 2, items: 1, courses: 1, exercises: 3 });
+  assert.deepEqual(deQuemAudita[0].trailSummary, { steps: 2, items: 1, courses: 1, exercises: 3, studies: 0 });
 });
 
 test('trail progress never lands inside a pending revision', async () => {

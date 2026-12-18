@@ -140,6 +140,10 @@ export default {
       completedTrailItems: lista(profile?.completedTrailItems),
       completedTrailCourses: lista(profile?.completedTrailCourses),
       completedTrailExercises: lista(profile?.completedTrailExercises),
+      trailStudy:
+        profile?.trailStudy && typeof profile.trailStudy === 'object' && !Array.isArray(profile.trailStudy)
+          ? profile.trailStudy
+          : {},
     };
   },
 
