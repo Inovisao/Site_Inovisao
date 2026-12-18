@@ -32,7 +32,6 @@ criada e auditoria operando.
 | **Canal para interessados** | A tela de interessados prometia avisar por e-mail e não guardava nada. Hoje ela leva à página de Integrantes; com um endereço em `frontend/src/config/contact.ts`, passa a levar direto a ele. |
 | **Seção "Sobre" da Home e contato** | Texto provisório; o endereço e o telefone do laboratório ainda não foram informados (`frontend/src/config/contact.ts`). |
 | **Exercícios em C++** | A API pública do Piston virou lista de permissão em 15/02/2026 e devolve 401. Ver [trilha.md](trilha.md) para as alternativas; hoje o portal avisa honestamente que o compilador não está configurado. |
-| **`logotipo_inovisao.png`** | 2,1 MB publicados e nenhum código usa. Some sem efeito se alguém confirmar que é sobra. |
 
 ## Fechado, não reabrir sem motivo
 
