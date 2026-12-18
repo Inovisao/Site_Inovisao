@@ -1,0 +1,29 @@
+name: Manter a API acordada
+
+# No plano gratuito do Render a API dorme depois de 15 minutos sem visitas, e
+# acordar leva até dois minutos e meio (142 s medidos em 18/12/2026). Quem
+# chega nesse intervalo espera ou vê erro. Esta chamada a cada 10 minutos
+# mantém o serviço de pé.
+#
+# As 750 horas mensais do plano gratuito cobrem um serviço ligado o mês
+# inteiro (744 h). Com outro serviço gratuito na mesma conta, a conta estoura.
+# Ao trocar para um plano pago, este arquivo pode ser apagado.
+#
+# O GitHub atrasa agendamentos em horários de pico e desliga os de repositórios
+# sem commits há 60 dias: nesse caso, reative em Actions.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  chamar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chamar a API
+        env:
+          API_URL: ${{ vars.PUBLIC_STRAPI_URL || 'https://inovisao-api.onrender.com' }}
+        run: curl --fail --silent --show-error --max-time 180 --retry 2 --retry-delay 10 -o /dev/null -w "%{http_code} em %{time_total}s\n" "$API_URL/_health"
