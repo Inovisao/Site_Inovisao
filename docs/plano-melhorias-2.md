@@ -68,8 +68,8 @@ para as páginas reagirem.
 1. **E-mail (SMTP).** Sem ele, cada aprovação exige avisar a pessoa à mão e a
    senha esquecida passa sempre pelo Host. Ver [deploy.md](deploy.md) §5.
 2. **Segredos da cópia do banco.** Ver acima.
-3. **Limpeza.** `logotipo_inovisao.png` (2 MB) não é usado por nenhum código;
-   apagar depende de alguém confirmar que é sobra.
+3. ~~**Limpeza.**~~ `logotipo_inovisao.png` (2 MB, sem uso) apagado em
+   18/12/2026, com confirmação do laboratório.
 
 ## 5. Fora do escopo por enquanto
 
