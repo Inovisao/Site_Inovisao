@@ -1,3 +1,4 @@
+import type { EstudoDaTrilha } from '../components/dashboard/estudo/tipos';
 import { authHeaders, announceExpiredSession } from './auth';
 import { invalidateStrapiCache, lerTodasAsPaginas, STRAPI_URL, StrapiError, TEMPO_LIMITE_MS } from './strapi';
 import type {
@@ -172,6 +173,8 @@ export interface SessionInfo {
   completedTrailItems: string[];
   completedTrailCourses: string[];
   completedTrailExercises: string[];
+  // Estudo por área (respostas, tarefas, relatório): ver dashboard/estudo/tipos.ts.
+  trailStudy: EstudoDaTrilha;
 }
 
 /*
@@ -193,6 +196,7 @@ export const SESSION_INFO_FIELDS = [
   'completedTrailItems',
   'completedTrailCourses',
   'completedTrailExercises',
+  'trailStudy',
 ] as const satisfies readonly (keyof SessionInfo)[];
 
 // Campo novo em SessionInfo sem entrar na lista acima quebra a compilação aqui.

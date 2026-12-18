@@ -87,8 +87,8 @@ test.describe('integrante', () => {
     // O passo abre a aba que ele descreve. Era âncora enquanto a trilha era
     // uma página só; agora o destino é outra aba, e âncora para conteúdo que
     // não está montado não leva a lugar nenhum.
-    await page.getByRole('button', { name: 'Ver os exercícios' }).click();
-    await expect(page.locator('#trail-exercises-heading')).toBeVisible();
+    await page.getByRole('button', { name: 'Ver a prática no terminal' }).click();
+    await expect(page.getByRole('heading', { name: 'Linux e terminal' })).toBeVisible();
     const abaAtiva = page.getByRole('tab', { selected: true });
     await expect(abaAtiva).not.toHaveText('Visão geral');
 
@@ -569,15 +569,17 @@ test.describe('coordenação define a trilha pela tela', () => {
 
     try {
       await page.goto('/pt-br/painel');
-      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
-      await page.mouse.move(900, 400);
+      // Os módulos cadastrados ficam na aba deles; a visão geral é a das áreas de estudo.
+      await abrirAbaDaTrilha(page, { aba: /Módulos da coordenação/ });
 
       // Com trilha cadastrada, a de demonstração sai inteira de cena.
       // Aparece no destaque do próximo módulo e na lista; basta encontrar um.
       await expect(page.getByRole('heading', { name: titulo }).first()).toBeVisible({ timeout: 15000 });
       await expect(page.getByRole('heading', { name: 'Git e GitHub' }).first()).toBeHidden();
 
-      // E a coordenação encontra os formulários dos três.
+      // E a coordenação encontra os formulários dos três, na visão geral: é lá
+      // que ela cria o primeiro módulo, quando a aba dos módulos ainda não existe.
+      await page.getByRole('tab', { name: 'Visão geral' }).click();
       for (const secao of ['Módulos da trilha', 'Competências', 'Itens das competências']) {
         await expect(page.getByText(secao, { exact: true }).first()).toBeVisible();
       }
@@ -740,8 +742,7 @@ test.describe('trilha: navegar do módulo à competência', () => {
 
   test('o botão do módulo leva às competências dele, em vez de dizer "em breve"', async ({ page }) => {
     await page.goto('/pt-br/painel');
-    await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
-    await page.mouse.move(900, 400);
+    await abrirAbaDaTrilha(page, { aba: /Módulos da coordenação/ });
 
     // Só dentro da trilha: enquanto ela carrega, o primeiro "Abrir…" da página é
     // o "Abrir menu" do site, e num servidor lento o teste clicava nele.
@@ -767,7 +768,7 @@ test.describe('trilha: nada vaza do cartão', () => {
     test(`nada na trilha ultrapassa a borda do cartão em ${largura}px`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto('/pt-br/painel');
-      await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('button', { name: /Trilha/ }).click();
+      await abrirAbaDaTrilha(page, { aba: /Módulos da coordenação/ });
       await expect(page.getByRole('button', { name: /Continuar aprendendo|Ver módulos/ }).first()).toBeVisible();
 
       const vazamentos = await page.evaluate(() => {
@@ -836,12 +837,12 @@ test.describe('trilha em abas', () => {
       await expect(page.getByRole('heading', { name: `Assunto de B ${marca}` })).toHaveCount(0);
 
       // E a aba vizinha troca o conteúdo, em vez de empilhar mais rolagem.
-      await page.getByRole('tab', { name: `Módulo B ${marca}` }).click();
+      await abrirAbaDaTrilha(page, { aba: new RegExp(`Módulo B ${marca}`) });
       await expect(page.getByRole('heading', { name: `Assunto de B ${marca}` })).toBeVisible();
       await expect(page.getByRole('heading', { name: `Assunto de A ${marca}` })).toHaveCount(0);
 
-      // O progresso continua na visão geral: é lá que a pessoa se situa.
-      await page.getByRole('tab', { name: 'Visão geral' }).click();
+      // O progresso dos módulos fica na lista deles.
+      await page.getByRole('tab', { name: 'Módulos da coordenação' }).click();
       await expect(page.getByText(/módulos concluídos|modules completed/)).toBeVisible();
     } finally {
       for (const { modulo, competencia } of criados) {
@@ -959,7 +960,7 @@ test.describe('trilha: o que a pessoa faz não se perde', () => {
       const editor = page.getByRole('textbox', { name: new RegExp(`Rascunho ${marca}`) });
       await editor.fill('print("meu raciocínio")');
       await page.getByRole('tab', { name: /Cursos e aulas/ }).click();
-      await page.getByRole('tab', { name: aba }).click();
+      await abrirAbaDaTrilha(page, { aba });
       await expect(editor).toHaveValue('print("meu raciocínio")');
 
       await page.getByRole('button', { name: 'Recomeçar' }).click();
@@ -996,9 +997,12 @@ test.describe('trilha: o que a pessoa faz não se perde', () => {
   test('"Continuar aprendendo" abre o módulo a estudar', async ({ page, request }) => {
     await comTrilha(request, async (marca) => {
       await page.goto('/pt-br/painel');
-      await abrirAbaDaTrilha(page, { aba: /Visão geral/ });
+      await abrirAbaDaTrilha(page, { aba: /Módulos da coordenação/ });
       await page.getByRole('button', { name: 'Continuar aprendendo' }).click();
-      await expect(page.getByRole('tab', { selected: true })).toHaveText(`Módulo firme ${marca}`);
+      // O módulo aberto continua sob a aba dos módulos, com o assunto dele na tela.
+      await expect(page.getByRole('tab', { selected: true })).toHaveText('Módulos da coordenação');
+      // O título aparece no módulo e na lista de exercícios dele; basta o primeiro.
+      await expect(page.getByRole('heading', { name: `Competência firme ${marca}` }).first()).toBeVisible();
     });
   });
 });

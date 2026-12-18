@@ -39,6 +39,7 @@ export const NON_REVISION_FIELDS = new Set([
   'completedTrailItems',
   'completedTrailCourses',
   'completedTrailExercises',
+  'trailStudy',
   'pendingChanges',
   'revisionDecision',
 ]);

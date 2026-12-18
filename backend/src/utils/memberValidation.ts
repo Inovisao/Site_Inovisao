@@ -88,6 +88,7 @@ export const TRAIL_PROGRESS_FIELDS = [
   'completedTrailItems',
   'completedTrailCourses',
   'completedTrailExercises',
+  'trailStudy',
 ] as const;
 
 export interface TrailSummary {
@@ -95,6 +96,8 @@ export interface TrailSummary {
   items: number;
   courses: number;
   exercises: number;
+  // Áreas de estudo com relatório final entregue.
+  studies: number;
 }
 
 const contar = (valor: unknown): number => (Array.isArray(valor) ? valor.length : 0);
@@ -104,7 +107,31 @@ export const trailSummary = (registro: Record<string, unknown> | null | undefine
   items: contar(registro?.completedTrailItems),
   courses: contar(registro?.completedTrailCourses),
   exercises: contar(registro?.completedTrailExercises),
+  studies: areasConcluidas(registro?.trailStudy),
 });
+
+const ehObjeto = (valor: unknown): valor is Record<string, unknown> =>
+  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+
+const areasConcluidas = (estudo: unknown): number =>
+  ehObjeto(estudo) ? Object.values(estudo).filter((area) => ehObjeto(area) && ehObjeto(area.relatorio)).length : 0;
+
+/*
+ * Estudo da trilha (questões, terminal e relatório de cada área), gravado pela
+ * própria pessoa. O formato é do portal, mas quem escreve é o navegador: sem
+ * teto, qualquer conta encheria o banco por este campo.
+ */
+export const ESTUDO_MAX_BYTES = 128 * 1024;
+export const ESTUDO_MAX_AREAS = 30;
+
+export function estudoValido(valor: unknown): boolean {
+  if (valor === null) return true;
+  if (!ehObjeto(valor)) return false;
+  const areas = Object.entries(valor);
+  if (areas.length > ESTUDO_MAX_AREAS) return false;
+  if (!areas.every(([id, area]) => /^[a-z0-9-]{1,40}$/.test(id) && ehObjeto(area))) return false;
+  return new TextEncoder().encode(JSON.stringify(valor)).length <= ESTUDO_MAX_BYTES;
+}
 
 /**
  * Junta a contagem a cada registro da resposta. Visitante não recebe nada:

@@ -178,6 +178,10 @@
       "type": "json",
       "private": true
     },
+    "trailStudy": {
+      "type": "json",
+      "private": true
+    },
     "reviewedByUsername": {
       "type": "string"
     },

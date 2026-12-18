@@ -216,7 +216,7 @@ export interface DashboardTranslations {
     // Página da trilha (cabeçalho, módulos, competências e cursos).
     eyebrow: string;
     intro: string;
-    tabs: { overview: string; courses: string };
+    tabs: { overview: string; courses: string; modules: string };
     overview: {
       modulesDone: string;
       paragraph: string;
@@ -244,7 +244,7 @@ export interface DashboardTranslations {
        */
       guide: {
         close: string;
-        steps: { title: string; text: string; link: string; aba: 'visao' | 'modulo' | 'cursos' }[];
+        steps: { title: string; text: string; link: string; aba: 'visao' | 'area' | 'modulos' | 'cursos' }[];
       };
     };
     modules: { heading: string; paragraph: string; openLabel: string };
@@ -1322,7 +1322,7 @@ export const translations: Record<Locale, Translations> = {
         stages: { onboarding: 'Onboarding', fundamentals: 'Fundamentals', research: 'Research', advanced: 'Advanced' },
         kinds: { video: 'Video', reading: 'Reading', course: 'Course', practice: 'Practice', other: 'Other' },
         eyebrow: 'Initial training',
-        tabs: { overview: 'Overview', courses: 'Courses and lectures' },
+        tabs: { overview: 'Overview', courses: 'Courses and lectures', modules: 'Coordination modules' },
         intro: 'New members must complete the mandatory learning trail before joining projects.',
         overview: {
           modulesDone: '{done} of {total} modules completed',
@@ -1346,22 +1346,22 @@ export const translations: Record<Locale, Translations> = {
             close: 'Close guide',
             steps: [
               {
-                title: 'Modules, in order',
-                text: 'Each module is a stage of the lab, from the terminal to scientific writing. The order is the one the lab recommends.',
-                link: 'See the modules',
+                title: 'Six areas, in order',
+                text: 'Each area is one part of the work in the lab, from the terminal to scientific writing. The order of the cards is the one the lab recommends. The study content is in Portuguese.',
+                link: 'See the areas',
                 aba: 'visao' as const,
               },
               {
-                title: 'Competencies and study material',
-                text: 'Inside each module, competencies list what to learn. Every item links to the material, and you tick it once you have studied it.',
-                link: 'See the competencies',
-                aba: 'modulo' as const,
+                title: 'Context and questions',
+                text: 'Each area starts with the core text and the official documentation, then multiple-choice questions, one per page, with a commented answer key.',
+                link: 'Open the first area',
+                aba: 'area' as const,
               },
               {
-                title: 'Exercises with a terminal',
-                text: 'Write and run the code here. The program output decides whether it is right — no grade, no attempt counter.',
-                link: 'See the exercises',
-                aba: 'modulo' as const,
+                title: 'Terminal and report',
+                text: 'Practise in a terminal that checks the result — Linux, Git, Python or LaTeX — and close the area with a report: your grade, what to review and your own summary.',
+                link: 'See the terminal practice',
+                aba: 'area' as const,
               },
               {
                 title: 'Courses and lectures',
@@ -2384,7 +2384,7 @@ export const translations: Record<Locale, Translations> = {
         stages: { onboarding: 'Boas-vindas', fundamentals: 'Fundamentos', research: 'Pesquisa', advanced: 'Avançado' },
         kinds: { video: 'Vídeo', reading: 'Leitura', course: 'Curso', practice: 'Prática', other: 'Outro' },
         eyebrow: 'Formação inicial',
-        tabs: { overview: 'Visão geral', courses: 'Cursos e aulas' },
+        tabs: { overview: 'Visão geral', courses: 'Cursos e aulas', modules: 'Módulos da coordenação' },
         intro: 'Novos integrantes devem concluir a trilha de aprendizagem obrigatória antes de participar de projetos.',
         overview: {
           modulesDone: '{done} de {total} módulos concluídos',
@@ -2408,22 +2408,22 @@ export const translations: Record<Locale, Translations> = {
             close: 'Fechar o guia',
             steps: [
               {
-                title: 'Módulos, na ordem',
-                text: 'Cada módulo é uma etapa do laboratório, do terminal à escrita científica. A ordem é a que o laboratório recomenda.',
-                link: 'Ver os módulos',
+                title: 'Seis áreas, na ordem',
+                text: 'Cada área é uma parte do trabalho no laboratório, do terminal à escrita científica. A ordem dos cartões é a que o laboratório recomenda.',
+                link: 'Ver as áreas',
                 aba: 'visao' as const,
               },
               {
-                title: 'Competências e material de estudo',
-                text: 'Dentro de cada módulo, as competências listam o que aprender. Todo item leva ao material, e você marca depois de estudar.',
-                link: 'Ver as competências',
-                aba: 'modulo' as const,
+                title: 'Contexto e questões',
+                text: 'Cada área começa pelo texto-base e pela documentação oficial, e segue com questões de múltipla escolha, uma por página, com gabarito comentado.',
+                link: 'Abrir a primeira área',
+                aba: 'area' as const,
               },
               {
-                title: 'Exercícios com terminal',
-                text: 'Escreva e rode o código aqui mesmo. Quem decide o acerto é a saída do programa — não há nota nem tentativa contada.',
-                link: 'Ver os exercícios',
-                aba: 'modulo' as const,
+                title: 'Terminal e relatório',
+                text: 'Pratique num terminal que confere o resultado — Linux, Git, Python ou LaTeX — e feche a área com um relatório: a nota, onde revisar e a sua síntese.',
+                link: 'Ver a prática no terminal',
+                aba: 'area' as const,
               },
               {
                 title: 'Cursos e aulas',

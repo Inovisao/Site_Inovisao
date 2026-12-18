@@ -23,6 +23,7 @@ import ManagePanel, { type FieldDef } from './DashboardManage';
 import DashboardReview, { StatusBadge, type DossierSection, type ReviewItem } from './DashboardReview';
 import { AgendaPanel, GreetingBar, NextStepsPanel, type NextStep } from './DashboardPanels';
 import DashboardTrail from './DashboardTrail';
+import type { EstudoDaArea } from './estudo/tipos';
 import {
   buildTrailProgress,
   competencyFromEntity,
@@ -698,6 +699,30 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
   const toggleTrailItem = useCallback((id: string, done: boolean) => marcarProgresso('completedTrailItems', id, done), [marcarProgresso]);
   const toggleTrailCourse = useCallback((id: string, done: boolean) => marcarProgresso('completedTrailCourses', id, done), [marcarProgresso]);
   const concluirExercicio = useCallback((id: string) => marcarProgresso('completedTrailExercises', id, true), [marcarProgresso]);
+
+  /*
+   * Estudo por área: aparece na hora e vai para a mesma fila do progresso.
+   * Antes de gravar, relê o que está no cadastro e aplica a mudança só na
+   * área tocada: outra aba aberta estudando outra área não perde nada.
+   */
+  const salvarEstudo = useCallback(
+    (areaId: string, mudar: (atual: EstudoDaArea) => EstudoDaArea) => {
+      if (!session || !ownMember) return;
+      setFalhaAoGravar(false);
+      setSessionInfo((atual) =>
+        atual ? { ...atual, trailStudy: { ...atual.trailStudy, [areaId]: mudar(atual.trailStudy?.[areaId] ?? {}) } } : atual,
+      );
+      filaDoProgresso.current = filaDoProgresso.current.then(async () => {
+        try {
+          const gravado = (await fetchSessionInfo(session.jwt)).trailStudy ?? {};
+          await updateEntry('members', ownMember.documentId, { trailStudy: { ...gravado, [areaId]: mudar(gravado[areaId] ?? {}) } }, session.jwt);
+        } catch {
+          setFalhaAoGravar(true);
+        }
+      });
+    },
+    [ownMember, session],
+  );
 
   /*
    * Dossiê de cada submissão: o que o auditor lê antes de decidir. Para uma
@@ -1659,6 +1684,8 @@ async function daTrilha<T>(colecao: Collection, jwt: string): Promise<T[]> {
                 rawSteps={trailSteps}
                 jwt={session.jwt}
                 onChanged={load}
+                study={sessionInfo?.trailStudy}
+                onSaveStudy={ownMember ? salvarEstudo : undefined}
               />
                 )}
 

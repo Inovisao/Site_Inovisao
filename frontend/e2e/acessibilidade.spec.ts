@@ -107,7 +107,7 @@ test.describe('portal', () => {
         page,
         '/pt-br/painel',
         async () => {
-          await abrirAbaDaTrilha(page, { aba: /Visão geral/ });
+          await abrirAbaDaTrilha(page, { aba: /Módulos da coordenação/ });
           await expect(page.getByRole('heading', { name: titulo })).toBeVisible();
         },
         '#dashboard-trail',

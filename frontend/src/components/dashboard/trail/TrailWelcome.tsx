@@ -17,7 +17,7 @@ const fluid = {
   body: 'text-[clamp(0.9rem,1.06vw,1.06rem)]',
 };
 
-export default function TrailWelcomeCard({ content, onIrPara }: { content: DashboardTranslations['trail']['welcome']; onIrPara: (aba: 'visao' | 'modulo' | 'cursos') => void }) {
+export default function TrailWelcomeCard({ content, onIrPara }: { content: DashboardTranslations['trail']['welcome']; onIrPara: (aba: 'visao' | 'area' | 'modulos' | 'cursos') => void }) {
   const [aberto, setAberto] = useState(false);
   const ctaClass = `inline-flex h-[clamp(42px,2.75vw,44px)] shrink-0 items-center justify-center gap-3 whitespace-nowrap rounded-[8px] bg-[#13206f] px-[clamp(1.1rem,1.4vw,1.4rem)] text-[clamp(0.92rem,1.06vw,1.06rem)] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(19,32,111,0.7)] transition duration-200 hover:bg-[#1c2c8a] ${FOCUS_RING}`;
   return (
