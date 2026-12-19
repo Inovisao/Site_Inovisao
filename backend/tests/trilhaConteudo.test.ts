@@ -5,6 +5,7 @@ import { AREAS } from '../../frontend/src/components/dashboard/estudo/areas';
 import { executarTudo, executarLinha, criarAmbiente, verificacoes } from '../../frontend/src/components/dashboard/estudo/shell';
 import { conferirLatex, desempenho, veredito } from '../../frontend/src/components/dashboard/estudo/conferir';
 import { saidaConfere } from '../../frontend/src/lib/execucao';
+import { acertosMinimos, areasDaTrilha, etapaAtual, etapasDaArea } from '../../frontend/src/components/dashboard/estudo/regras';
 import type { TarefaLatex, TarefaPython, TarefaShell } from '../../frontend/src/components/dashboard/estudo/tipos';
 
 /*
@@ -143,4 +144,45 @@ test('nota e veredito do relatório', () => {
   assert.equal(nada.nota, 0);
   assert.equal(veredito(nada.nota), 'refazer');
   assert.equal(veredito(60), 'revisar');
+});
+
+test('bloqueios: cada passo abre só com o anterior cumprido', () => {
+  const area = AREAS[0];
+  const certas = Object.fromEntries(area.questoes.map((q) => [q.id, q.correta]));
+  const minimo = acertosMinimos(area);
+  const quase = Object.fromEntries(area.questoes.map((q, i) => [q.id, i < minimo - 1 ? q.correta : q.correta === 'a' ? 'b' : 'a']));
+
+  const nova = etapasDaArea(area, undefined);
+  assert.deepEqual([nova.contexto.liberada, nova.questoes.liberada, nova.terminal.liberada, nova.relatorio.liberada], [true, false, false, false]);
+  assert.equal(etapaAtual(area, undefined), 'contexto');
+
+  assert.equal(etapasDaArea(area, { contextoLido: true }).questoes.liberada, true);
+  // Uma questão abaixo do mínimo não abre o terminal; o mínimo abre.
+  assert.equal(etapasDaArea(area, { contextoLido: true, respostas: quase }).terminal.liberada, false);
+  assert.match(etapasDaArea(area, { contextoLido: true, respostas: quase }).questoes.falta ?? '', /Refaça/);
+  assert.equal(etapasDaArea(area, { contextoLido: true, respostas: certas }).terminal.liberada, true);
+  // O relatório pede todas as tarefas.
+  const quaseTodas = area.tarefas.slice(1).map((t) => t.id);
+  assert.equal(etapasDaArea(area, { contextoLido: true, respostas: certas, tarefas: quaseTodas }).relatorio.liberada, false);
+  assert.equal(etapasDaArea(area, { contextoLido: true, respostas: certas, tarefas: area.tarefas.map((t) => t.id) }).relatorio.liberada, true);
+
+  // Quem coordena vê tudo aberto.
+  assert.equal(etapasDaArea(area, undefined, true).relatorio.liberada, true);
+});
+
+test('bloqueios: as áreas abrem em ordem, sem trancar quem já tinha começado', () => {
+  const [primeira, segunda, terceira] = AREAS;
+  const vazio = areasDaTrilha({});
+  assert.equal(vazio[primeira.id].liberada, true);
+  assert.equal(vazio[segunda.id].liberada, false);
+  assert.equal(vazio[segunda.id].anterior?.id, primeira.id);
+
+  const relatorio = { acertos: 10, questoes: 10, tarefas: 1, totalTarefas: 1, nota: 100, aprendi: 'x', duvidas: '', aplicacao: '', autoavaliacao: 4, entregueEm: '2026-12-18T00:00:00.000Z' };
+  const depois = areasDaTrilha({ [primeira.id]: { relatorio } });
+  assert.equal(depois[segunda.id].liberada, true);
+  assert.equal(depois[terceira.id].liberada, false);
+
+  // Progresso de antes dos bloqueios continua aberto.
+  assert.equal(areasDaTrilha({ [terceira.id]: { respostas: { x: 'a' } } })[terceira.id].liberada, true);
+  assert.equal(areasDaTrilha({}, true)[terceira.id].liberada, true);
 });

@@ -4,7 +4,6 @@ import type { AreaDeEstudo, Letra } from './tipos';
 import { BlocoDeCodigo, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO, Check, Navegador, ROTULO, Texto, Xis, type SituacaoDoItem } from './ui';
 
 const LETRAS: Letra[] = ['a', 'b', 'c', 'd', 'e'];
-const NIVEL = { basico: 'Básico', intermediario: 'Intermediário', avancado: 'Avançado' } as const;
 
 /*
  * Etapa 2: questões de múltipla escolha, uma por página, como numa prova.
@@ -18,13 +17,14 @@ export default function EtapaQuestoes({
   respostas,
   onResponder,
   onRefazer,
-  onAvancar,
+  minimo,
 }: {
   area: AreaDeEstudo;
   respostas: Partial<Record<string, Letra>>;
   onResponder: (questaoId: string, letra: Letra) => void;
   onRefazer: () => void;
-  onAvancar: () => void;
+  // Acertos exigidos para liberar o terminal (ver regras.ts).
+  minimo: number;
 }) {
   const { questoes } = area;
   const primeiraEmAberto = questoes.findIndex((q) => !respostas[q.id]);
@@ -48,22 +48,28 @@ export default function EtapaQuestoes({
   const respondidas = situacoes.filter((s) => s !== 'pendente').length;
   const acertos = situacoes.filter((s) => s === 'certo').length;
 
+  const refazer = () => {
+    if (!window.confirm('Apagar as respostas desta área e refazer as questões do zero?')) return;
+    onRefazer();
+    setIndice(0);
+    setVendoResumo(false);
+  };
+
   if (vendoResumo) {
-    const pct = Math.round((100 * acertos) / questoes.length);
+    const completo = respondidas === questoes.length;
+    const aprovado = completo && acertos >= minimo;
     return (
       <section className={`${CARTAO} px-6 py-7 sm:px-8`} aria-labelledby="questoes-resumo">
         <h3 id="questoes-resumo" ref={tituloRef} tabIndex={-1} className="text-[1.25rem] font-extrabold text-[#101d70] outline-none">
-          {respondidas === questoes.length ? 'Bloco de questões concluído' : 'Seu cartão-resposta'}
+          {!completo ? 'Seu cartão-resposta' : aprovado ? 'Bloco de questões concluído' : 'Ainda não foi desta vez'}
         </h3>
         <p className="mt-2 text-[1rem] text-[#3b4566]">
-          {respondidas === questoes.length ? (
-            <>
-              Você acertou <strong className="text-[#101d70]">{acertos} de {questoes.length}</strong> ({pct}%).{' '}
-              {pct >= 70 ? 'Bom resultado: siga para a prática no terminal.' : 'Releia os comentários das que errou antes de seguir; o relatório vai apontar os assuntos.'}
-            </>
+          {!completo ? (
+            <>Faltam {questoes.length - respondidas} questões. Clique num número para ir até ela.</>
           ) : (
             <>
-              Faltam {questoes.length - respondidas} questões. Clique num número para ir até ela.
+              Você acertou <strong className="text-[#101d70]">{acertos} de {questoes.length}</strong>.{' '}
+              {aprovado ? 'O terminal está liberado.' : `Para liberar o terminal são precisos ${minimo} acertos. Releia os comentários e refaça o bloco.`}
             </>
           )}
         </p>
@@ -79,11 +85,7 @@ export default function EtapaQuestoes({
           />
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
-          {respondidas === questoes.length ? (
-            <button type="button" onClick={onAvancar} className={BOTAO_PRIMARIO}>
-              Ir para o terminal
-            </button>
-          ) : (
+          {!completo && (
             <button
               type="button"
               onClick={() => {
@@ -96,16 +98,7 @@ export default function EtapaQuestoes({
             </button>
           )}
           {respondidas > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                if (!window.confirm('Apagar as respostas desta área e refazer as questões do zero?')) return;
-                onRefazer();
-                setIndice(0);
-                setVendoResumo(false);
-              }}
-              className={BOTAO_SECUNDARIO}
-            >
+            <button type="button" onClick={refazer} className={completo && !aprovado ? BOTAO_PRIMARIO : BOTAO_SECUNDARIO}>
               Refazer as questões
             </button>
           )}
@@ -125,7 +118,7 @@ export default function EtapaQuestoes({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Navegador rotulo="Questões" itens={situacoes} atual={indice} onIr={setIndice} />
         <p className="text-[0.88rem] font-semibold tabular-nums text-[#4a5578]">
-          {respondidas}/{questoes.length} respondidas · {acertos} acertos
+          {acertos} acertos · mínimo {minimo}
         </p>
       </div>
 
@@ -134,7 +127,6 @@ export default function EtapaQuestoes({
           Questão {indice + 1} de {questoes.length}
         </span>
         <span className="rounded-full bg-[#eef1f9] px-3 py-1 text-[0.78rem] font-semibold text-[#2c3557]">{questao.assunto}</span>
-        <span className="rounded-full border border-[#dde2ee] px-3 py-1 text-[0.78rem] font-semibold text-[#4a5578]">{NIVEL[questao.nivel]}</span>
       </div>
 
       <h3 id={`q-${questao.id}`} ref={tituloRef} tabIndex={-1} className="mt-4 text-[1.08rem] font-semibold leading-[1.65] text-[#101d70] outline-none">
