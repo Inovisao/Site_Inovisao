@@ -29,6 +29,21 @@ método, em quatro passos:
    entregue com todas as questões respondidas. Veredito: apto a partir de 70,
    revisar a partir de 50, refazer abaixo disso.
 
+**Bloqueios** (`estudo/regras.ts`, com teste em `backend/tests/trilhaConteudo.test.ts`):
+
+| Passo | Abre quando |
+| --- | --- |
+| Contexto | sempre; é lido em páginas, uma por tópico |
+| Questões | todas as páginas do contexto foram lidas |
+| Terminal | as 10 questões foram respondidas, com pelo menos 6 acertos (senão, refazer o bloco) |
+| Relatório | todas as tarefas práticas foram concluídas; elas abrem uma por vez |
+| Próxima área | o relatório da área anterior foi entregue |
+
+A resolução de referência de uma tarefa aparece depois de abrir a dica, para
+ninguém ficar preso. Quem coordena (Coordenador ou Host) vê tudo aberto, para
+revisar o conteúdo. Área em que a pessoa já tinha começado antes dos bloqueios
+continua aberta. O bloqueio é de método, feito na tela: o servidor não o confere.
+
 **O conteúdo mora no código**, em `frontend/src/components/dashboard/estudo/areas/`,
 só em português. Para mudar uma questão ou tarefa, edite o arquivo da área: o
 teste `backend/tests/trilhaConteudo.test.ts` confere que o gabarito não se

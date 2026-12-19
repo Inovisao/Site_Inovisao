@@ -129,7 +129,7 @@ export function Xis({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
-export type SituacaoDoItem = 'certo' | 'errado' | 'pendente';
+export type SituacaoDoItem = 'certo' | 'errado' | 'pendente' | 'bloqueado';
 
 /*
  * Navegador de uma questão (ou tarefa) por página: um quadradinho por item,
@@ -150,30 +150,97 @@ export function Navegador({
     <nav aria-label={rotulo}>
       <ol className="flex flex-wrap gap-1.5">
         {itens.map((situacao, i) => {
-          const cor =
-            situacao === 'certo'
+          const bloqueado = situacao === 'bloqueado';
+          const cor = bloqueado
+            ? 'border-dashed border-[#d8deec] bg-[#f6f7fb] text-[#9aa3c4]'
+            : situacao === 'certo'
               ? 'border-[#1f8a5b] bg-[#e7f6ee] text-[#14653f]'
               : situacao === 'errado'
                 ? 'border-[#c2412d] bg-[#fdecea] text-[#9b2c1d]'
                 : 'border-[#d8deec] bg-white text-[#3b4566]';
-          const nome = situacao === 'certo' ? 'concluída' : situacao === 'errado' ? 'errada' : 'pendente';
+          const nome = situacao === 'certo' ? 'concluída' : situacao === 'errado' ? 'errada' : bloqueado ? 'bloqueada' : 'pendente';
           return (
             <li key={i}>
               <button
                 type="button"
                 onClick={() => onIr(i)}
+                disabled={bloqueado}
                 aria-current={i === atual ? 'step' : undefined}
                 aria-label={`${i + 1}, ${nome}`}
                 className={`grid h-9 w-9 place-items-center rounded-[9px] border text-[0.85rem] font-bold tabular-nums transition ${cor} ${
-                  i === atual ? 'ring-2 ring-[#13206f] ring-offset-2' : 'hover:border-[#9aa6c8]'
+                  i === atual ? 'ring-2 ring-[#13206f] ring-offset-2' : bloqueado ? 'cursor-not-allowed' : 'hover:border-[#9aa6c8]'
                 } ${FOCUS_RING}`}
               >
-                {i + 1}
+                {bloqueado ? <Cadeado className="h-3.5 w-3.5" /> : i + 1}
               </button>
             </li>
           );
         })}
       </ol>
     </nav>
+  );
+}
+
+export function Cadeado({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+/*
+ * A base de cada página de estudo: sempre no mesmo lugar, colada no pé da
+ * tela, com três coisas só: voltar, o requisito do próximo passo (com quanto
+ * falta) e o botão de avançar, que só acende quando o requisito está cumprido.
+ */
+export function BaseDaEtapa({
+  voltar,
+  avancar,
+  requisito,
+  progresso,
+}: {
+  voltar?: { rotulo: string; onClick: () => void };
+  avancar?: { rotulo: string; onClick: () => void; liberado: boolean };
+  requisito: string | null;
+  progresso?: { atual: number; total: number };
+}) {
+  const pct = progresso && progresso.total ? (100 * Math.min(progresso.atual, progresso.total)) / progresso.total : 0;
+  return (
+    <div className="sticky bottom-0 z-10 mt-6 -mx-1 rounded-t-[16px] border border-b-0 border-[#e2e6f0] bg-white/95 px-4 py-3 shadow-[0_-12px_28px_-22px_rgba(16,29,112,0.45)] backdrop-blur sm:px-5">
+      <div className="flex flex-wrap items-center gap-3">
+        {voltar && (
+          <button type="button" onClick={voltar.onClick} className={BOTAO_SECUNDARIO}>
+            ← {voltar.rotulo}
+          </button>
+        )}
+        <div className="min-w-[12rem] flex-1" aria-live="polite">
+          {requisito ? (
+            <>
+              <p className="flex items-center gap-1.5 text-[0.86rem] font-semibold text-[#3b4566]">
+                <Cadeado className="h-3.5 w-3.5 shrink-0 text-[#7a84a6]" />
+                <span>{requisito}</span>
+              </p>
+              {progresso && (
+                <div className="mt-1.5 max-w-[320px]">
+                  <BarraDeProgresso valor={pct} rotulo="Requisito do próximo passo" />
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="flex items-center gap-1.5 text-[0.86rem] font-semibold text-[#14653f]">
+              <Check className="h-4 w-4" /> Requisito cumprido
+            </p>
+          )}
+        </div>
+        {avancar && (
+          <button type="button" onClick={avancar.onClick} disabled={!avancar.liberado} className={`${BOTAO_PRIMARIO} ml-auto`}>
+            {!avancar.liberado && <Cadeado className="h-4 w-4" />}
+            {avancar.rotulo}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

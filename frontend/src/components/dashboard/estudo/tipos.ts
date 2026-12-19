@@ -135,6 +135,8 @@ export interface EstudoDaArea {
   relatorio?: RelatorioDaArea;
   // Etapa em que a pessoa parou, para voltar ao mesmo lugar.
   etapa?: Etapa;
+  // Leu todas as páginas do contexto: libera as questões (ver regras.ts).
+  contextoLido?: boolean;
 }
 
 export type EstudoDaTrilha = Record<string, EstudoDaArea>;

@@ -41,6 +41,8 @@ import TrailExercise from './trail/TrailExercise';
 import TrailLectures from './trail/TrailLectures';
 import { AREAS } from './estudo/areas';
 import { TelaDaArea, VisaoGeralDoEstudo } from './estudo/EstudoDaTrilha';
+import { areasDaTrilha } from './estudo/regras';
+import { Cadeado } from './estudo/ui';
 import type { MaterialDaCoordenacao } from './estudo/EtapaContexto';
 import type { EstudoDaArea, EstudoDaTrilha } from './estudo/tipos';
 
@@ -757,6 +759,7 @@ export default function DashboardTrail({
 
   const [estudoLocal, setEstudoLocal] = useState<EstudoDaTrilha>({});
   const estudo = onSaveStudy ? (study ?? {}) : estudoLocal;
+  const trancasDasAreas = areasDaTrilha(estudo, canEdit);
   const salvarEstudo = (areaId: string, mudar: (atual: EstudoDaArea) => EstudoDaArea) => {
     if (onSaveStudy) onSaveStudy(areaId, mudar);
     else setEstudoLocal((atual) => ({ ...atual, [areaId]: mudar(atual[areaId] ?? {}) }));
@@ -874,7 +877,7 @@ export default function DashboardTrail({
       <div role="tablist" aria-label={trail.heading} className="mt-6 flex gap-2 overflow-x-auto border-b border-[#e4e8f1] p-1 pb-3 sm:flex-wrap sm:overflow-visible sm:px-3">
         {[
           { id: 'visao', rotulo: trail.tabs.overview },
-          ...AREAS.map((a) => ({ id: `area:${a.id}`, rotulo: a.rotulo })),
+          ...AREAS.map((a) => ({ id: `area:${a.id}`, rotulo: a.rotulo, bloqueada: !trancasDasAreas[a.id].liberada })),
           ...(modulos.length ? [{ id: 'modulos', rotulo: trail.tabs.modules }] : []),
           { id: 'cursos', rotulo: trail.tabs.courses },
         ].map((item) => {
@@ -888,11 +891,16 @@ export default function DashboardTrail({
               role="tab"
               aria-selected={ativa}
               onClick={() => setAbaEscolhida(item.id)}
-              className={`min-h-11 shrink-0 scroll-mx-4 scroll-mt-28 whitespace-nowrap rounded-[10px] px-4 text-[0.92rem] font-semibold transition ${FOCUS_RING} ${
+              // relative: o "(bloqueada)" do leitor de tela fica preso ao botão, e não alarga a página.
+              className={`relative min-h-11 shrink-0 scroll-mx-4 scroll-mt-28 whitespace-nowrap rounded-[10px] px-4 text-[0.92rem] font-semibold transition ${FOCUS_RING} ${
                 ativa ? 'bg-[#13206f] text-white' : 'bg-[#f1f4fb] text-[#2c3557] hover:bg-[#e4e9f7]'
               }`}
             >
-              {item.rotulo}
+              <span className="inline-flex items-center gap-1.5">
+                {'bloqueada' in item && item.bloqueada && <Cadeado className="h-3.5 w-3.5 opacity-70" />}
+                {item.rotulo}
+                {'bloqueada' in item && item.bloqueada && <span className="sr-only">(bloqueada)</span>}
+              </span>
             </button>
           );
         })}
@@ -1031,13 +1039,16 @@ export default function DashboardTrail({
         </>
       )}
 
-      {aba === 'visao' && <VisaoGeralDoEstudo estudo={estudo} onAbrir={(id) => setAbaEscolhida(`area:${id}`)} />}
+      {aba === 'visao' && <VisaoGeralDoEstudo estudo={estudo} livre={canEdit} onAbrir={(id) => setAbaEscolhida(`area:${id}`)} />}
 
       {areaAtiva && (
         <TelaDaArea
           key={areaAtiva.id}
           area={areaAtiva}
           estudo={estudo[areaAtiva.id]}
+          estudoDaTrilha={estudo}
+          livre={canEdit}
+          onAbrirArea={(id) => setAbaEscolhida(`area:${id}`)}
           salvar={(mudar) => salvarEstudo(areaAtiva.id, mudar)}
           podeGravar={Boolean(onSaveStudy)}
           materiais={materiaisDaArea[areaAtiva.id] ?? []}

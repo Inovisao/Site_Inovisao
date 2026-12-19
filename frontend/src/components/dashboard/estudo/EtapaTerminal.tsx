@@ -4,7 +4,7 @@ import { FOCUS_RING } from '../dashboardUi';
 import { conferirLatex } from './conferir';
 import { criarAmbiente, executarLinha, prompt, verificacoes, type EstadoShell } from './shell';
 import type { AreaDeEstudo, EstudoDaArea, Tarefa, TarefaLatex, TarefaPython } from './tipos';
-import { BlocoDeCodigo, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO, Check, Navegador, ROTULO, Texto } from './ui';
+import { BlocoDeCodigo, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, Cadeado, CARTAO, Check, Navegador, ROTULO, Texto, type SituacaoDoItem } from './ui';
 
 // Teto do que vai para o cadastro: o terminal é refeito a partir daqui.
 const MAX_COMANDOS = 400;
@@ -16,7 +16,8 @@ interface Props {
   onConcluirTarefa: (tarefaId: string) => void;
   onComandos: (comandos: string[]) => void;
   onRascunho: (tarefaId: string, codigo: string) => void;
-  onAvancar: () => void;
+  // Coordenação: todas as tarefas abertas, para revisar o conteúdo.
+  livre?: boolean;
 }
 
 /*
@@ -26,20 +27,23 @@ interface Props {
  *   - Python: o código roda de verdade no navegador e a saída decide.
  *   - LaTeX: o documento é conferido peça por peça.
  */
-export default function EtapaTerminal({ area, estudo, onConcluirTarefa, onComandos, onRascunho, onAvancar }: Props) {
+export default function EtapaTerminal({ area, estudo, onConcluirTarefa, onComandos, onRascunho, livre = false }: Props) {
   const feitas = useMemo(() => new Set(estudo?.tarefas ?? []), [estudo?.tarefas]);
   const primeiraEmAberto = area.tarefas.findIndex((t) => !feitas.has(t.id));
   const [indice, setIndice] = useState(primeiraEmAberto === -1 ? 0 : primeiraEmAberto);
   const tarefa = area.tarefas[indice];
   const usaShell = area.tarefas.some((t) => t.tipo === 'shell');
-  const todas = area.tarefas.every((t) => feitas.has(t.id));
+  // Uma tarefa por vez: a seguinte só abre com a atual concluída.
+  const aberta = primeiraEmAberto === -1 ? area.tarefas.length - 1 : primeiraEmAberto;
+  const situacoes: SituacaoDoItem[] = area.tarefas.map((t, i) => (feitas.has(t.id) ? 'certo' : livre || i <= aberta ? 'pendente' : 'bloqueado'));
+  const proximaLiberada = indice < area.tarefas.length - 1 && situacoes[indice + 1] !== 'bloqueado';
 
   return (
     // Linux e Git: no computador, a tarefa e o terminal lado a lado, para não rolar entre os dois.
     <div className={usaShell ? 'grid gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] xl:items-start' : 'space-y-5'}>
       <section className={`${CARTAO} px-5 py-6 sm:px-8`} aria-labelledby={`tarefa-${tarefa.id}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Navegador rotulo="Tarefas" itens={area.tarefas.map((t) => (feitas.has(t.id) ? 'certo' : 'pendente'))} atual={indice} onIr={setIndice} />
+          <Navegador rotulo="Tarefas" itens={situacoes} atual={indice} onIr={setIndice} />
           <p className="text-[0.88rem] font-semibold tabular-nums text-[#4a5578]">
             {area.tarefas.filter((t) => feitas.has(t.id)).length}/{area.tarefas.length} concluídas
           </p>
@@ -55,13 +59,10 @@ export default function EtapaTerminal({ area, estudo, onConcluirTarefa, onComand
           <button type="button" onClick={() => setIndice((i) => Math.max(0, i - 1))} disabled={indice === 0} className={BOTAO_SECUNDARIO}>
             ← Anterior
           </button>
-          {indice < area.tarefas.length - 1 ? (
-            <button type="button" onClick={() => setIndice(indice + 1)} className={feitas.has(tarefa.id) ? BOTAO_PRIMARIO : BOTAO_SECUNDARIO}>
+          {indice < area.tarefas.length - 1 && (
+            <button type="button" onClick={() => setIndice(indice + 1)} disabled={!proximaLiberada} className={BOTAO_PRIMARIO}>
+              {!proximaLiberada && <Cadeado />}
               Próxima tarefa →
-            </button>
-          ) : (
-            <button type="button" onClick={onAvancar} className={todas ? BOTAO_PRIMARIO : BOTAO_SECUNDARIO}>
-              {todas ? 'Ir para o relatório' : 'Ir para o relatório mesmo assim'}
             </button>
           )}
         </div>
@@ -105,7 +106,8 @@ function CabecalhoDaTarefa({ tarefa, numero, total, feita }: { tarefa: Tarefa; n
           <Texto>{tarefa.dica}</Texto>
         </p>
       )}
-      {feita && (
+      {/* A resolução abre depois da dica: ninguém fica preso numa tarefa sem saída. */}
+      {(feita || dica) && (
         <details className="mt-3 rounded-[12px] border border-[#e4e8f1] bg-[#f8f9fd] px-4 py-3">
           <summary className={`${FOCUS_RING} cursor-pointer text-[0.9rem] font-semibold text-[#13206f]`}>Ver resolução de referência</summary>
           <BlocoDeCodigo>{tarefa.resolucao.trimEnd()}</BlocoDeCodigo>
